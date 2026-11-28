@@ -287,9 +287,9 @@ This table lists the four original boats. The other twenty are sold in the same 
 
 All four models have their own complete hull collision footprint and draft. A wider boat needs more clearance. Motor and livewell upgrades stay with your equipment; motor upgrades improve every tiller boat (the jon boat, pontoon, River Runner Skiff and Duck Hunter Jon), while the daysailer's auxiliary remains small. Sell enough fish before changing to a boat with a smaller livewell.
 
-**Q** raises or lowers the daysailer's sail. Raising it lifts the anchor. **A/D** steers, while the sail trims to the wind. A reach across the wind is fastest; the boat cannot sail straight into the wind, so tack or use the auxiliary. The HUD shows wind direction, wind speed, and sail status. **Space** anchors and lowers the sail. **Shift** idles the auxiliary; a raised sail keeps providing wind power.
+**Q** raises or lowers the daysailer's sail. Raising it lifts the anchor only when Auto anchor is on in Settings (off by default). **A/D** steers, while the sail trims to the wind. A reach across the wind is fastest; the boat cannot sail straight into the wind, so tack or use the auxiliary. The HUD shows wind direction, wind speed, and sail status. **Space** drops or weighs the anchor and leaves the sail as it is. **Shift** idles the auxiliary; a raised sail keeps providing wind power.
 
-**Sailing burns no fuel.** Powered travel uses fuel according to the engine, boat, throttle, and lake clock. Burn is **half the boat's table rate in Cozy** and **two-thirds in Old Salt**; an active fuel-saving dish further reduces it. A lowered throttle uses less fuel, and idling or anchoring does not consume it. Fuel costs **$1.40 per litre**, sold in up-to-five-litre fills, limited by tank space and available cash. Empty tanks stop motor thrust, but the daysailer can keep sailing and the rowboat can keep rowing.
+**Sailing with the engine off burns no fuel.** Powered travel uses fuel according to the engine, boat, throttle, and lake clock. Burn is **half the boat's table rate in Cozy** and **two-thirds in Old Salt**; an active fuel-saving dish further reduces it. A lowered throttle uses less fuel. With the engine on and no throttle, a fuelled boat still burns a small idle share (4% of the burn rate) unless it is docked, so anchoring does not stop it; turn the engine off with **V** to stop it. Fuel costs **$1.40 per litre**, sold in up-to-five-litre fills, limited by tank space and available cash. Empty tanks stop motor thrust, but the daysailer can keep sailing and the rowboat can keep rowing.
 
 The rowboat runs on oars without fuel. You can fit an optional **$350 9.9 hp electric trolling motor** with an **18 kWh battery**. Charging costs **$0.35 per kWh**, up to **5 kWh per landing visit**. Leave and return to charge again; the oars still work when the battery is empty.
 
@@ -378,8 +378,8 @@ shiny that gets away leaves no Trophy and returns its reserved pity progress.
 Released or sold shinies remain recorded on the book's Trophy shelf. On that shelf, **F** hangs the selected replica on the current boat's rail, or takes it down. Only boats with a trophy rail take replicas: Deep-V Bass Skiff, Classic Mahogany Runabout, Small Sloop, Triple-Hull Party Barge, Lake Houseboat, Nebula Cruiser and Celestial Flagship.
 
 Release W or S and the throttle stays where you set it. The HUD shows forward,
-reverse, or idle and the lever percentage. Dropping the anchor resets the lever
-to idle, and existing saves resume at idle.
+reverse, or idle and the lever percentage. Dropping the anchor leaves the lever where
+it was. The lever is not saved, so a reload resumes at idle.
 
 The full 12-foot hull has collision barriers against the bank, dock piers,
 the dock crossbeam, and solid rocks and stumps. Turns and movement are checked
