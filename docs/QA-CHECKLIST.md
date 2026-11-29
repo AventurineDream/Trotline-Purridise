@@ -12,7 +12,7 @@ Use a **disposable save** for every pass: launch with `--save <scratch>` (for ex
 ### Boat controls, set / soak / haul / sell
 - [ ] Idle the boat, then press **F** at a valid spot; choose the line tier and bait if offered, and observe it on the chart/HUD. **Expect:** the bait menu opens only when the boat is slow enough (otherwise "Idle the boat before you set." appears); the line shows its state; bait and hook information are understandable.
 - [ ] **W/S** changes throttle, **A/D** steers, **Shift** returns to idle, **Space** drops or weighs the anchor; try brief taps and held inputs. **Expect:** controls respond and idle/coast is clear. With Auto anchor Off (the default), W/S does not lift the anchor; Space weighs it ("Anchor up.") and thrust returns to the throttle lever you kept. Dropping at speed gives a short hard slowdown ("Anchor down.") and the engine stays on.
-- [ ] **V** toggles the engine. **Expect:** "Engine on. V stops it." or "Engine off."; with the engine off a fuelled boat makes no thrust and burns no fuel; with it on at zero throttle it burns a small share (about 4%) of its full-burn rate, not while docked.
+- [ ] **V** toggles the engine. **Expect:** "Engine on. V stops it." or "Engine off."; with the engine off a fuelled boat makes no thrust and burns no fuel; with it on at zero throttle it burns a small share (about 4% of full-throttle burn in the current mode), not while docked.
 - [ ] Let a line soak with no bite, then check with **E**. **Expect:** empty/bait states are understandable; no penalty for an empty haul. Try rebaiting and pulling the line.
 - [ ] Haul a line with a catch. **Expect:** hook-by-hook progress and catch details are readable; resolve catches by keeping or releasing; book credit is retained either way.
 - [ ] At a landing, sell ordinary fish and inspect the result. **Expect:** money updates clearly; no unexpected loss of protected/Treasured fish.
@@ -71,7 +71,7 @@ Use a **disposable save** for every pass: launch with `--save <scratch>` (for ex
 
 ## Human pass record — 2026-11-22
 
-- Aven completed minimum-path steps 1–6 except the gamepad steps (she owns no gamepad) and filed 34 findings. Findings 1–33 became issues #138–#169 and #192; finding 34 is the note that steps 1–6 were completed.
+- Aven completed minimum-path steps 1–6 except the gamepad steps (she owns no gamepad). She filed 33 findings (items 1–33); item 34 records that steps 1–6 were completed.
 - Fixes merged to main `7135e85`. Issue → PR: #138 PR170 · #139 PR171 · #140 PR172 · #141 PR173 · #142 PR174 · #143 PR175 · #144 PR176 · #145 PR177 · #146 PR178 · #147 PR181 · #148 PR179 · #149 PR182 · #150 PR180 · #151 PR183 · #152 PR184 · #153 PR185 · #154 PR186 · #155 PR187 · #156 PR188 · #158 PR189 · #159 PR190 · #160 PR191 · #161 PR193 · #162 PR194 · #163 PR195 · #164 PR197 · #165 PR196 · #166 PR198 · #167 PR200 and PR201 · #168 PR202 · #169 PR199 · #192 PR203. **#157 is still open.**
 - No agent ran a human pass. The retest boxes below are for Aven's own run; leave them unchecked until she performs them.
 
@@ -81,13 +81,13 @@ Verified against code at `7135e85`. Gamepad is still untested by a human; nothin
 
 ### Title, loading and Field Guide
 
-- [ ] **F1 · #138 / PR170 — loading quips.** Launch on a scratch save and read the loading card; then at a landing use **E** → **Lakes** to travel to an unlocked lake. **Expect:** the card reads "Opening <lake name>..." with one quip under it; the old "Opening the Lake..." text is gone; the quip does not repeat the previous card when another is available.
+- [ ] **F1 · #138 / PR170 — loading quips.** Launch on a scratch save and read the loading card. **Expect:** the launch card shows the title and one quip, with no "Opening" line. At a landing use **E** → **Lakes** to travel to an unlocked lake. **Expect:** the travel card reads "Opening <lake name>..." with one quip under it; the old "Opening the Lake..." text is gone; a quip does not immediately repeat when another is available.
 - [ ] **F13 · #138 / PR170 — per-lake quips.** On two or more visits to different lakes, read each arrival card. **Expect:** the card names the destination lake, and its quip comes from the shared pool or that lake's own pool.
 - [ ] **F2 · #139 / PR171 — Field Guide.** In play press **H**. **Expect:** a lined notebook opens with two facing pages; a "More ›" or "Turn the page ›" cue shows where further pages exist; Left/Up and Right/Down (or the mouse wheel) turn spreads; **H** or **Esc** closes it.
 - [ ] **F3 · #140 / PR172 — offline soak text.** Pause → **Help** → **TROT LINES**. **Expect:** record the soak text; it should state the offline caps (72 real hours in Cozy, 36 in Old Salt) and the 13-game-hour hook rule. Report any mismatch.
 - [ ] **F4 · #141 / PR173 — boat information.** Pause → **Help** → **BOATS AND OTHER WATERS**. **Expect:** "Boats tab: 24 boats in 8 tiers." appears on the page.
 - [ ] **F5 · #142 / PR174 — week.** Press **J** → **Week**. **Expect:** the seven days run Sunday through Saturday; a game day changes at 6 AM.
-- [ ] **F21 · #157 — OPEN, not fixed.** Start a new game and follow the prologue to Grandmother Whiskers' book scene after your first fish. Record her words about the book, verbatim, and any choice text you pick ("What kind of note?"). **Expect:** a recorded transcript. Do not mark #157 done from this step. For comparison only, the 7135e85 asset (`fishing/assets/content_v2/quests.json`, `pro_05`) reads "the landing's old fish book, the Fishypedia" and "It's mostly stories, and not every one happened quite the way it's told."
+- [ ] **F21 · #157 — OPEN (issue not closed; requested wording is already in main).** Start a new game and follow the prologue to Grandmother Whiskers' book scene after your first fish. Record her words about the book, verbatim, and any choice text you pick ("What kind of note?"). **Expect:** a recorded transcript. The 7135e85 `pro_05` asset already says "the landing's old fish book, the Fishypedia" and "It's mostly stories, and not every one happened quite the way it's told." A matching live transcript is evidence for Aven's closure decision; do not close #157 from this step.
 
 ### Saves and menus
 
@@ -106,9 +106,9 @@ Verified against code at `7135e85`. Gamepad is still untested by a human; nothin
 ### Boat handling
 
 - [ ] **F14 · #151 / PR183 — manual anchor.** Settings → **Auto anchor** (default Off). With it Off: anchor with **Space**, then hold **W**. Turn Auto anchor On and repeat. **Expect:** Off: W does not lift the anchor; Space weighs it ("Anchor up."). On: a throttle input lifts the anchor ("Anchor up.").
-- [ ] **F16 · #151 / PR183 — drop at speed.** Drive forward with **W** above 0.4 m/s, release **W**, press **Space**. **Expect:** speed drops at once, then decays hard for about 1.4 seconds; the engine stays on and the lever keeps its setting.
+- [ ] **F16 · #151 / PR183 — drop at speed.** Drive forward with **W** until the boat is clearly moving, release **W**, then press **Space**. (The internal threshold is 0.4 m/s; no speed readout is shown.) **Expect:** speed drops at once, then decays hard for about 1.4 seconds; the engine stays on and the lever keeps its setting.
 - [ ] **F15 · #152 / PR184 — restricted water.** Hold a line and press **F** on a no-line spot (for example, at the landing). **Expect:** the warning "The landing is a no-line zone." shows for its reading time and no bait menu opens. In permitted water the bait menu still opens.
-- [ ] **F17 · #153 / PR185 — ignition.** On a fuelled hull press **V**, then idle away from the landing for a few game minutes. **Expect:** "Engine on. V stops it." or "Engine off."; engine off means no thrust and no fuel burn; engine on at zero throttle burns about 4% of the full-burn rate, not while docked. The engine state survives save and Continue.
+- [ ] **F17 · #153 / PR185 — ignition.** On a fuelled hull press **V**, then idle away from the landing for a few game minutes. **Expect:** "Engine on. V stops it." or "Engine off."; engine off means no thrust and no fuel burn; engine on at zero throttle burns about 4% of the full-throttle burn in the current mode, not while docked. The engine state survives save and Continue.
 - [ ] **F24 · #160 and #192 / PR191, PR203 — starter jon boat in third person.** Use the jon tiller step in the Skipper section above. Also check the transom and outboard. **Expect:** record whether the transom is closed and the tiller outboard is mounted on it.
 - [ ] **F25 · #161 / PR193 — reverse wake.** In open water, drive forward, then reverse with **S** while watching the wake. **Expect:** record where the wake and bow wave sit while reversing.
 - [ ] **F27 · #163 / PR195 — bait returns on pull.** Set a baited line with **F**; before any hook takes a fish, pull it with **E**. Note bait before and after. **Expect:** unused hooks' bait returns to the box, up to its capacity; the coil toast reports the returned bait (record its wording).
@@ -131,7 +131,7 @@ Verified against code at `7135e85`. Gamepad is still untested by a human; nothin
 
 - [ ] **F30 · #166 / PR198 — mouse look.** Use the Mouse look step in the smoke pass. **Expect:** as written there; Off does not turn the view.
 - [ ] **F31 · #167 / PR200, PR201 — foliage.** Visit the shorelines of Briar, Cedar, Flathead, Crater and Nebula. **Expect:** each shore's trees and leaf tint differ by lake; record what you see on each shore, including any density difference.
-- [ ] **F32 · #168 / PR202 — soundtrack and nature audio.** Listen on each lake through a few rests. **Expect:** each lake has its own rotation with 60–120 seconds of rest between pieces; record how many pieces you hear per lake. The nature layer is trimmed to 25% of its authored level. "Gentle" is your judgment: record it.
+- [ ] **F32 · #168 / PR202 — soundtrack and nature audio.** Listen on each lake through several rests. **Expect:** each lake cycles its own five-or-six-piece playlist, each piece plays once per rotation before the seeded shuffle repeats and does not immediately repeat after a return; rests are 60–120 seconds and pieces are 60–150 seconds. The nature layer is trimmed to 25% of its authored level. "Gentle" is your judgment; record the titles/count and whether the mix works for you.
 
 ### Devmode
 
