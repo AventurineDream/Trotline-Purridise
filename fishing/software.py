@@ -1019,7 +1019,9 @@ class SoftwareRenderer:
                 raster_tri(self.col, self.z, list(zip(sx, sy)), zz, rgb)
 
     def _boat_faces(self, state) -> list[Face]:
-        """Square-bow jon boat, camera space. Sides stay parallel. The bow is a flat plate."""
+        """Starter jon boat, camera space. Gunwales stay parallel and square at the bow. The bottom
+        rises to the cockpit floor at a raked stem (issue #221), so the bow stands clear of the
+        water. The top-down outline is unchanged, so the collision footprint in boat.py still holds."""
         from .boatmesh import boat_faces, glow_hull, outboard_faces, tiller_faces
         if state.boat_id!="jon":
             return glow_hull(state, boat_faces(state))
@@ -1042,6 +1044,13 @@ class SoftwareRenderer:
         z_bow = HULL_BOW
         deck_start = z_bow-0.46
         seat_half = beam-0.035
+        keel = -1.46  # lowest line of the hull's exterior, under the waterline
+        rise = 1.50  # the bottom is flat astern of this z and rises from it to the stem foot
+        rake = 0.20  # the stem foot sits this far astern of the gunwale's bow edge
+        z_stem = z_bow-rake  # where the raked stem meets the cockpit floor
+        def stem_z(y):
+            """z (m) of the raked stem at height y (m): z_stem at the floor, z_bow at the gunwale."""
+            return z_stem+rake*(y-fy)/(gy-fy)
 
         def q(pts, normal, color):
             n = np.array(normal, np.float32)
@@ -1049,27 +1058,32 @@ class SoftwareRenderer:
             return Face(np.array(pts, np.float32), n, np.array(color, np.float32), "cam")
 
         faces = [
-            # Floor, one rectangle. No taper and no center seam.
-            q([(-beam, fy, z_near), (beam, fy, z_near), (beam, fy, z_bow), (-beam, fy, z_bow)], (0, 1, 0), floor_c),
+            # Floor, one rectangle, ending at the stem foot.
+            q([(-beam, fy, z_near), (beam, fy, z_near), (beam, fy, z_stem), (-beam, fy, z_stem)], (0, 1, 0), floor_c),
             # Cross ribs.
             q([(-beam + 0.02, fy + 0.02, 1.88), (beam - 0.02, fy + 0.02, 1.88),
                (beam - 0.02, fy + 0.02, 1.96), (-beam + 0.02, fy + 0.02, 1.96)], (0, 1, 0), rib),
             q([(-beam + 0.02, fy + 0.02, 2.08), (beam - 0.02, fy + 0.02, 2.08),
                (beam - 0.02, fy + 0.02, 2.16), (-beam + 0.02, fy + 0.02, 2.16)], (0, 1, 0), rib),
-            # Inner walls, parallel the whole way.
-            q([(-beam, fy, z_near), (-beam, gy, z_near), (-beam, gy, z_bow), (-beam, fy, z_bow)], (1, 0, 0), wall),
-            q([(beam, fy, z_near), (beam, fy, z_bow), (beam, gy, z_bow), (beam, gy, z_near)], (-1, 0, 0), wall),
-            # Exterior skins continue below the waterline. Separate inner and
-            # outer faces give the rails real thickness and seal the hull.
-            q([(-rail_o,-1.46,z_near),(-rail_o,-1.46,z_bow),(-rail_o,gy,z_bow),(-rail_o,gy,z_near)],(-1,0,0),hull),
-            q([(rail_o,-1.46,z_near),(rail_o,gy,z_near),(rail_o,gy,z_bow),(rail_o,-1.46,z_bow)],(1,0,0),hull),
-            q([(-rail_o,-1.46,z_bow),(rail_o,-1.46,z_bow),(rail_o,gy,z_bow),(-rail_o,gy,z_bow)],(0,0,1),hull),
-            # Flat bow plate. Normal points back at the seat.
-            q([(-beam, fy, z_bow), (beam, fy, z_bow), (beam, gy, z_bow), (-beam, gy, z_bow)], (0, 0, -1), bow_c),
-            # Rub rail across the bow, so the end reads as a cut plate.
-            q([(-beam + 0.04, -0.74, z_bow - 0.012), (beam - 0.04, -0.74, z_bow - 0.012),
-               (beam - 0.04, -0.68, z_bow - 0.012), (-beam + 0.04, -0.68, z_bow - 0.012)],
-              (0, 0, -1), np.array([0.22, 0.24, 0.26], np.float32)),
+            # Inner walls, parallel in plan, closed by the raked stem.
+            q([(-beam, fy, z_near), (-beam, gy, z_near), (-beam, gy, z_bow), (-beam, fy, z_stem)], (1, 0, 0), wall),
+            q([(beam, fy, z_near), (beam, fy, z_stem), (beam, gy, z_bow), (beam, gy, z_near)], (-1, 0, 0), wall),
+            # Exterior skins sit on the keel line astern and rise from `rise` to the stem foot, so the bow
+            # stands clear of the waterline. Separate inner and outer faces give the rails real thickness.
+            # Each side is a quad and a triangle, the outline's two pieces. The triangle repeats its last
+            # corner, so every face keeps the four points the GL path reads.
+            q([(-rail_o, keel, z_near), (-rail_o, keel, rise), (-rail_o, fy, z_stem), (-rail_o, gy, z_near)], (-1, 0, 0), hull),
+            q([(-rail_o, fy, z_stem), (-rail_o, gy, z_bow), (-rail_o, gy, z_near), (-rail_o, gy, z_near)], (-1, 0, 0), hull),
+            q([(rail_o, keel, z_near), (rail_o, keel, rise), (rail_o, fy, z_stem), (rail_o, gy, z_near)], (1, 0, 0), hull),
+            q([(rail_o, fy, z_stem), (rail_o, gy, z_bow), (rail_o, gy, z_near), (rail_o, gy, z_near)], (1, 0, 0), hull),
+            # Raked stem, exterior: the normal points forward and down, away from the cockpit.
+            q([(-rail_o, fy, z_stem), (rail_o, fy, z_stem), (rail_o, gy, z_bow), (-rail_o, gy, z_bow)], (0, -rake, gy - fy), hull),
+            # Raked bow plate. The normal points back and up, into the cockpit.
+            q([(-beam, fy, z_stem), (beam, fy, z_stem), (beam, gy, z_bow), (-beam, gy, z_bow)], (0, rake, -(gy - fy)), bow_c),
+            # Rub rail across the bow, so the end reads as a cut plate. It sits 1.2 cm into the cockpit from the plate.
+            q([(-beam + 0.04, -0.74, stem_z(-0.74) - 0.012), (beam - 0.04, -0.74, stem_z(-0.74) - 0.012),
+               (beam - 0.04, -0.68, stem_z(-0.68) - 0.012), (-beam + 0.04, -0.68, stem_z(-0.68) - 0.012)],
+              (0, rake, -(gy - fy)), np.array([0.22, 0.24, 0.26], np.float32)),
             # Front deck, full beam, sitting on the bow.
             q([(-beam, gy, deck_start), (beam, gy, deck_start), (beam, gy, z_bow), (-beam, gy, z_bow)], (0, 1, 0), floor_c * np.float32(1.06)),
             q([(-beam, gy - 0.08, deck_start), (beam, gy - 0.08, deck_start), (beam, gy, deck_start), (-beam, gy, deck_start)],
