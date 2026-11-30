@@ -1375,11 +1375,12 @@ feet on the cockpit floor (the measured `skipperview.FLOOR` for the four hand-bu
 hulls; generated hulls use their actual deck height from `boatfamilies`—`SPECS` for
 most, the top of the six logs for the raft), facing the bow.
 Every boat but the jon uses the helm pose: it steers with the input, its wheel swings
-and its body leans with the steering. The jon's figure takes the tiller pose instead.
-It stands 3.8 cm to port and 92.1 cm forward of the eye at steer 0 and moves with the
-tiller's grip as the tiller steers, so the left paw stays on the grip. The tiller pose
-has no steer swing, no body lean and no body sway (`catmotion.weight`), which would move
-the paw off the grip. Its right paw waves in the gesture, as the helm's does.
+and its body leans with the steering. The jon instead stands planted to starboard, ahead
+of the tiller grip, facing forward and slightly inward. A short arm at the motor narrows
+the grip's sweep without reducing the outboard's steering yaw. Only the left arm reaches
+back and bends at the shoulder and elbow to follow it; the body neither slides nor leans
+with steer. The bench keep-out is unchanged, and the first-person paw uses the same grip.
+The right paw still waves independently, as the helm's does.
 Every figure turns its head toward nearby cats and waves back when the boat idles within
 hailing range. It blends the cats' directions and fades head attention as opposing looks
 cancel, so neither head-turn nor wave snaps when two cats trade places. Seated tiller and
