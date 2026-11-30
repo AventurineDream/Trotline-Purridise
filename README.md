@@ -75,7 +75,7 @@ Money, catches, gear, boats and the journal come with you.
 
 ### Your Skipper
 
-**New morning** asks for a pace, then opens the Skipper creator. Choose a row with **W/S** and change it with **A/D**. The rows are name, pattern, coat, markings, bib and mitts, eyes, ears, tail, fur, hat and specs, hat colour, neckwear, neckwear colour, jacket and jacket colour. On the name row, typing edits the name. **Q** and **E** turn the Skipper (gamepad **LB** and **RB**). **Done** starts the morning, and **Esc** goes back to the pace choice.
+**New morning** asks for a pace, then opens the Skipper creator. Choose a row with **W/S** and change it with **A/D**. The rows are name, pattern, coat, markings, bib and mitts, eyes, ears, tail, fur, hat and specs, hat colour, neckwear, neckwear colour, jacket and jacket colour. On the name row, keyboard/mouse activation keeps direct typing. With a gamepad active, **A** opens an on-screen keyboard: d-pad or left stick moves, **A** picks a key, **Done** sets the name, and **B** cancels without changing it. **Q** and **E** turn the Skipper (gamepad **LB** and **RB**). Creator **Done** starts the morning, and **Esc** goes back to the pace choice.
 
 Ears can be pointed, rounded, tufted or folded backward along the head. **Folded left**
 and **Folded right** fold both ears backward and sweep them toward the cat's own left
