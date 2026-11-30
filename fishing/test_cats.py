@@ -892,6 +892,34 @@ class SkipperLooks(unittest.TestCase):
             with self.subTest(tail=tail):
                 catmesh.build(dict(look, tail=tail), "helm", LOD0)  # every creator tail is one the rig builds
 
+    def test_curly_fur_is_no_longer_a_creator_option(self):
+        self.assertEqual(skipperlook.COATS, {"short": "Short", "long": "Long", "hairless": "Hairless"})
+        self.assertNotIn("rex", skipperlook.COATS)
+        # The roster's curly cats keep their coat kind: only the creator dropped it.
+        self.assertIn("rex", catmesh.COAT_KINDS)
+
+    def test_saved_none_tail_stays_short_and_saved_rex_falls_back_to_short(self):
+        old = skipperlook.normalize({"skipper": {"tail": "none", "coat": "rex"}})
+        self.assertEqual(old["tail"], "none")
+        self.assertEqual(skipperlook.value_label(old, "tail"), "Short")
+        self.assertEqual(old["coat"], skipperlook.DEFAULT["coat"])
+        self.assertEqual(skipperlook.value_label(old, "coat"), "Short")
+        self.assertEqual(skipperlook.normalize({"skipper": {"tail": "tailless"}})["tail"], "tailless")
+        catmesh.look_mesh(skipperlook.appearance(old), LOD0)  # the fallback look still builds
+
+    def test_cycling_the_tail_and_fur_rows_reaches_every_option_and_never_curly(self):
+        look = skipperlook.normalize({})
+        tails, coats = [], []
+        for _ in skipperlook.TAILS:
+            look = skipperlook.cycle(look, "tail", 1)
+            tails.append(skipperlook.value_label(look, "tail"))
+        for _ in skipperlook.COATS:
+            look = skipperlook.cycle(look, "coat", 1)
+            coats.append(skipperlook.value_label(look, "coat"))
+        self.assertEqual(sorted(tails), sorted(skipperlook.TAILS.values()))
+        self.assertEqual(sorted(coats), sorted(skipperlook.COATS.values()))
+        self.assertEqual(look["coat"], skipperlook.DEFAULT["coat"])
+
 
 class Skipper(unittest.TestCase):
     def _state(self, boat_id, **extra):
