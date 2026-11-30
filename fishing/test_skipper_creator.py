@@ -429,6 +429,14 @@ class SkipperCreatorTests(unittest.TestCase):
         tap(self.session, "left")
         self.assertEqual(self.look()["name"], "Fluffers")
 
+    def test_a_new_morning_drafts_fluffers_not_the_current_skippers_name(self):
+        """#206: Aven saw her own name because the new-morning draft copied the active save's."""
+        self.state.v2["skipper"] = skipperlook.normalize({"skipper": {"name": "Aven", "created": True}})
+        self.session._open_skipper("new")
+        self.assertEqual(self.look()["name"], "Fluffers")
+        self.session._open_skipper("pause")
+        self.assertEqual(self.look()["name"], "Aven")
+
     def test_attribute_buttons_stay_drawn_while_typing_and_the_name_row_has_none(self):
         self.open_from_pause()
         ui = self.session.ui

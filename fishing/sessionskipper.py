@@ -33,11 +33,15 @@ class SkipperMixin:
 
         Side effects:
             Sets the creator's UI fields and the mode to "skipper". The clock restarts at 0, so
-            the card's motion is the same on every opening.
+            the card's motion is the same on every opening. A new morning keeps the current
+            save's look as a starting point but not its name: the draft is named
+            ``skipperlook.DEFAULT_NAME`` (#206), so the last Skipper's name never carries over.
         """
         ui = self.ui
         ui.skipper_origin = origin
         ui.skipper_look = skipperlook.saved(self.state)
+        if origin == "new":
+            ui.skipper_look["name"] = skipperlook.DEFAULT_NAME
         ui.skipper_i = 0
         ui.skipper_typing = False
         ui.skipper_fresh = False

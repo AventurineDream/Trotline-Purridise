@@ -3298,8 +3298,8 @@ class UI:
                 value = self._trim(value, body, value_w)
                 width = self._measure(value, body, "mono")
                 value_x = x + m + content_w - width
-                if key == "name":
-                    value_x = box_x + box_w - 4 - width
+                if key == "name":  # text-box convention: typed text starts at the left edge
+                    value_x = box_x + 4
                 if key == "name" and ui.skipper_typing and ui.skipper_fresh:
                     # Selected on entry: the first key typed replaces the name (Session._skipper_type). A box in
                     # the row-highlight colour would vanish on the selected row, so the box is gold with the
