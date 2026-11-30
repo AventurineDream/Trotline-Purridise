@@ -157,7 +157,7 @@ SHOP_TABS = ("Sell", "Bait", "Gear", "Paint", "Boats", "Lakes", "Kitchen", "Bot"
 _TABS = SHOP_TABS
 TEXT_SIZE_SCALES = (0.9, 1.0, 1.15)
 MODES = comfort.MODES
-SETTINGS_ROW_COUNT = 15
+SETTINGS_ROW_COUNT = 16
 SETTINGS_KEYBOARD_CONTROLS_ROW = SETTINGS_ROW_COUNT - 1
 VOLUME_NAMES = ("master", "music", "ambience", "sfx")
 VOLUME_LABELS = {
@@ -510,6 +510,8 @@ class UIState:
 
     mode: str = "title"
     input_device: str = "keyboard"
+    # Mirrors whether Devmode is attached (Session.dev_mode); the Settings row shows it.
+    dev_enabled: bool = False
     pointer: pointer.Registry = field(default_factory=pointer.Registry)
     shop_tab: int = 0
     shop_i: int = 0
@@ -3064,7 +3066,7 @@ class UI:
         self._text(frame, self._trim(foot, small, pw - 36, "sans"), x + 18,
                    y + ph - small_h - 12, small, WARN if ui.note else DIM, False, "sans")
 
-    def _settings_rows(self, state):
+    def _settings_rows(self, state, dev_enabled=False):
         v2 = getattr(state, "v2", {})
         settings = v2.get("settings", {}) if isinstance(v2, dict) else {}
         profile = v2.get("profile", {}) if isinstance(v2, dict) else {}
@@ -3105,13 +3107,14 @@ class UI:
             ("Collar visibility", "Visible" if collar_visible else "Hidden"),
             ("Auto anchor", "On" if settings.get("auto_anchor") else "Off"),
             ("Mouse look", mouselook.label(mouselook.level(settings))),
+            ("Dev mode", "On (saves paused)" if dev_enabled else "Off"),
             ("Keyboard controls", "Open  >"),
         ])
         return rows
 
     def _settings(self, frame, state, ui: UIState):
         h, w = frame.shape[:2]
-        rows = self._settings_rows(state)
+        rows = self._settings_rows(state, ui.dev_enabled)
         ui.settings_i = _clamp(ui.settings_i, len(rows))
         head, body, small = (self._size(frame, key) for key in ("head", "body", "small"))
         head_h, body_h, small_h = self.cell(head)[1], self.cell(body)[1], self.cell(small)[1]

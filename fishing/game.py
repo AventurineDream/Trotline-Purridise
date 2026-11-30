@@ -80,7 +80,8 @@ class Session(StoryMixin,
         defer_travel: When True, an accepted trip only sets ``pending_lake``; the run loop
             builds the World and calls ``arrive``. False (the default) travels synchronously.
         pending_lake: Lake id of a queued, not yet committed trip, or None.
-        dev_mode: The Devmode overlay, or None. With it, ``save`` never writes.
+        dev_mode: The Devmode overlay, or None. Settings and ``--dev`` turn it on; while it is
+            set, ``save`` never writes. See ``set_dev_mode``.
 
     Invariants:
         Not thread-safe. Every method runs on the thread that ticks the Session; a worker
@@ -98,7 +99,7 @@ class Session(StoryMixin,
             save_path: Original main-save file; its parent also roots named slots.
             state: Loaded or newly-created simulation state.
             has_save: Whether a persistent save was loaded.
-            dev: Enable the overlay and disable all save writes for this session.
+            dev: Start with Devmode on (the ``--dev`` flag). Settings can turn it on or off later.
             legacy_path: Install-era save searched at startup, or None when an
                 explicit ``--save`` path bypassed it. Kept so renaming the main
                 save can retire the stale legacy copy instead of re-importing it.
@@ -110,7 +111,7 @@ class Session(StoryMixin,
         self.default_save_path = Path(save_path)
         self.slots_dir = saveslots.slot_root(self.default_save_path)
         self.save_path = self.default_save_path
-        self.dev = bool(dev)
+        self._detached_from_save = False  # set by a Devmode reset; see ``save``
         self.legacy_path = Path(legacy_path) if legacy_path is not None else None
         self.state = state
         self.dev_mode = None
@@ -123,6 +124,7 @@ class Session(StoryMixin,
         self._title_catchup_pending = bool(has_save)
         self.focused = True
         self.ui = UIState(has_save=has_save)
+        self.ui.dev_enabled = self.dev_mode is not None
         self.quit = False
         self._menu_held: set[str] = set()
         self._pointer_activate = False
@@ -204,6 +206,7 @@ class Session(StoryMixin,
         """
         self.sound = None
         self.cues = []
+        self.ui.dev_enabled = self.dev_mode is not None
         self.ui.input_device = getattr(keys, "device", self.ui.input_device)
         settings = self.state.v2.get("settings", {}) if isinstance(self.state.v2, dict) else {}
         input_source = keys
@@ -273,6 +276,37 @@ class Session(StoryMixin,
             self.state.npcs = active_npcs(self.state, self.world, self._npc_content)
             self._npc_key = key
 
+    @property
+    def dev(self) -> bool:
+        """Whether Devmode is on now, from the ``--dev`` launch flag or the Settings toggle.
+
+        Returns:
+            True while ``dev_mode`` is attached; saves and save-slot edits are read-only then.
+        """
+        return self.dev_mode is not None
+
+    def set_dev_mode(self, enabled: bool) -> None:
+        """Turn Devmode on or off in place; the simulation state is never replaced.
+
+        Args:
+            enabled: True to attach a closed Devmode panel; False to detach it.
+
+        Returns:
+            None.
+
+        Side effects:
+            Turning it on pauses saves. Turning it off makes ``save`` write the current
+            in-memory state again, including any cheats applied while Devmode was on, so
+            play continues from exactly where it stood. Persisted settings are untouched:
+            the toggle is session state and never reaches the save's ``v2`` data, so a
+            normal launch starts with Devmode off unless ``--dev`` is given.
+        """
+        if enabled == self.dev:
+            return
+        from .devmode import DevMode
+        self.dev_mode = DevMode(self) if enabled else None
+        self.ui.dev_enabled = enabled
+
     def save(self) -> None:
         """Persist the active game, not Devmode or an unsaved browser preview.
 
@@ -284,10 +318,10 @@ class Session(StoryMixin,
 
         Side effects:
             Writes ``state`` to ``save_path`` (an atomic temp-file replace) unless Devmode
-            is enabled or a pre-game screen (the save browser, the mode chooser, the
-            new-morning Skipper creator, or help opened from the title) is showing a
-            bootstrap state with no existing active save; that also keeps a just-deleted
-            active save from coming back.
+            is enabled, after a Devmode reset has detached the session from its save file, or
+            a pre-game screen (the save browser, the mode chooser, the new-morning Skipper
+            creator, or help opened from the title) is showing a bootstrap state with no
+            existing active save; that also keeps a just-deleted active save from coming back.
             An offline catch-up still pending from the title screen is applied
             first, measured to when the title opened, so time spent there never counts.
             Refreshes the lake's NPC roster and sets ``ui.has_save``.
@@ -299,7 +333,8 @@ class Session(StoryMixin,
         pre_game = (ui.mode in {"saves", "new_mode"}
                     or (ui.mode == "skipper" and ui.skipper_origin == "new")
                     or (ui.mode == "help" and ui.help_from == "title"))
-        if self.dev_mode is not None or (pre_game and not ui.has_save):
+        if (self.dev_mode is not None or self._detached_from_save
+                or (pre_game and not ui.has_save)):
             return
         if self._title_catchup_pending and self.ui.has_save:
             self.state.catch_up(now=self._continue_catchup_at)

@@ -44,6 +44,7 @@ class SavesMixin:
                 if self.dev_mode is None:
                     try:
                         self.state = State.load(self.save_path, self.world)
+                        self._detached_from_save = False
                     except (OSError, ValueError, KeyError):
                         self.state.toast("That save could not be read.")
                         return
@@ -223,6 +224,7 @@ class SavesMixin:
             return
         self._close_dialogue()
         self.world, self.state, self.save_path = world, state, slot.path
+        self._detached_from_save = False
         autostart_story(self.state, self._npc_content)
         self._replays = self._saved_pending()
         self._attach_quest_manager()
