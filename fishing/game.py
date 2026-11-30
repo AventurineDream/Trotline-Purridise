@@ -136,6 +136,41 @@ class MenuKeys:
 
 
 class Session:
+    """One player's game: the save, the lake, the UI state and every screen's input handling.
+
+    ``run`` drives a Session once per window frame; headless callers (tests, ``pacing``,
+    ``expansionchecks``, ``boatchecks``, ``bot``) drive it the same way with ``Keys``. Each
+    ``tick`` turns one frame of input into menu changes and, while the world is running,
+    simulation time. The caller then renders ``state``, ``ui`` and the camera, plays
+    ``sound`` and ``cues``, and reports mixer output back through ``hear_ambient``.
+
+    Public attributes the caller reads or sets:
+        world: The current lake's ``World``. Replaced by ``arrive``, a save-slot load, a new
+            game or a Devmode reset; compare by identity to notice a lake swap.
+        state: The simulation ``State`` bound to ``world``. Replaced on Continue, a slot
+            load, a new game or a Devmode reset, so never cache it across ticks.
+        ui: The ``UIState`` the UI draws; ``ui.mode`` names the screen that owns input.
+            A slot load replaces it too.
+        sound: One SFX kind from the last tick, or None. Set at the start of every tick, so
+            it exists only once the first tick has run.
+        cues: Music, calendar and other bus cues from the last tick (V1-38). Reset at the
+            start of every tick.
+        quit: Set when the player quits (saving first, unless on a title with no save) or
+            the window closes during a load; the caller stops ticking.
+        focused: Whether the last tick's input had window focus. The world, scenes and
+            timers hold while it is False.
+        defer_travel: When True, an accepted trip only sets ``pending_lake``; the run loop
+            builds the World and calls ``arrive``. False (the default) travels synchronously.
+        pending_lake: Lake id of a queued, not yet committed trip, or None.
+        dev_mode: The Devmode overlay, or None. With it, ``save`` never writes.
+
+    Invariants:
+        Not thread-safe. Every method runs on the thread that ticks the Session; a worker
+        thread may build a ``World`` for ``arrive`` but never touches the Session.
+        ``state`` is always bound to ``world``. Game time advances only while
+        ``world_running()``; menus, lost focus and scenes pause it (the pause-world rule).
+    """
+
     def __init__(self, world: World, save_path: Path, state: State, has_save: bool, *,
                  dev=False, legacy_path=None):
         """Create a gameplay session with optional unsaved playtest controls.
@@ -209,22 +244,44 @@ class Session:
         return {sid for sid, st in states.items() if st == "pending"} if isinstance(states, dict) else set()
 
     def cue(self, kind: str) -> None:
-        """Play a sound this tick on its own bus, alongside `sound` (V1-38)."""
-        self.cues.append(kind)
-
-    def tick(self, keys, dt: float) -> None:
-        """Advance one input frame and its simulation state.
+        """Queue a sound for this tick on its own bus, alongside ``sound`` (V1-38).
 
         Args:
-            keys: Platform or headless input object for this frame.
-            dt: Elapsed real time in seconds, clamped by the caller.
+            kind: A ``soundscape`` sound kind, or ``soundscape.MUSIC_CUE`` to start the
+                lake's next piece.
 
         Returns:
             None.
 
         Side effects:
-            Updates UI/simulation and displayed pointer focus. Menu pointer edges
-            are consumed before native activation; Devmode may consume all input.
+            Appends to ``cues``, which the caller plays and captions after ``tick``. Only
+            meaningful while a tick runs: the next ``tick`` clears ``cues`` first, so a cue
+            queued between ticks is dropped.
+        """
+        self.cues.append(kind)
+
+    def tick(self, keys, dt: float) -> None:
+        """Advance one input frame: route input to the current screen, then run the world.
+
+        Args:
+            keys: Platform or headless input object for this frame (``Keys`` or the
+                platform's input). When Devmode consumes the frame it may clear this
+                input, including the source's wheel remainder.
+            dt: Elapsed real time in seconds. The caller clamps it (``run`` caps it at
+                0.25 s); game time advances by ``dt`` times the time scale, and only while
+                ``world_running()``.
+
+        Returns:
+            None.
+
+        Side effects:
+            Resets ``sound`` and ``cues`` and refills them for this frame. Updates ``ui``,
+            ``state`` and displayed pointer focus; menu pointer edges are consumed before
+            native activation, and Devmode may consume all input. A quit request saves
+            (except on a title screen with no save) and sets ``quit``. A trip queued this
+            frame (``pending_lake``) stops the tick right after input, so the departing
+            lake's clock, scenes and whale do not run on. May save on screen changes,
+            scene milestones and comfort prompts.
         """
         self.sound = None
         self.cues = []
@@ -406,9 +463,22 @@ class Session:
             self.cue("cookout")
 
     def hear_ambient(self, kind: str) -> None:
-        """An ambient call or a song start the mixer played, captioned when nothing else is
-        showing (V1-38). A song start waits like a call: a caption already on screen, such as a
-        bite's, is never replaced, and a start that finds one showing is not captioned (#168)."""
+        """Caption a sound the mixer played on its own: an ambient call or a song start (V1-38).
+
+        A song start waits like a call: a caption already on screen, such as a bite's, is
+        never replaced, and a start that finds one showing is not captioned (#168).
+
+        Args:
+            kind: The played sound's ``soundscape`` kind, from ``Audio.take_played``.
+
+        Returns:
+            None.
+
+        Side effects:
+            Sets ``ui.caption`` and its reading time when captions are on and no caption is
+            showing; otherwise does nothing. Safe between ticks: the run loop calls it after
+            each frame's audio update.
+        """
         settings = self.state.v2.get("settings", {}) if isinstance(self.state.v2, dict) else {}
         if not settings.get("captions", True):
             return
@@ -465,7 +535,13 @@ class Session:
                 current["t"] += dt
 
     def stage_skippable(self) -> bool:
-        """A scene replayed from the save can skip the rest of its staging (V1-35)."""
+        """Whether Esc (B) may skip the rest of the current staging (V1-35).
+
+        Returns:
+            True while a scene replayed from the save (its clock's ``repeat``) still has
+            staging left; False with no staging or on a first viewing. A returning whale is
+            skipped separately. Pure query.
+        """
         clock = self.stage
         return clock is not None and clock.repeat and clock.t < clock.stage.duration
 
@@ -621,12 +697,21 @@ class Session:
     def save(self) -> None:
         """Persist the active game, not Devmode or an unsaved browser preview.
 
+        Safe at any point between or inside ticks; the run loop also saves every 45 s of
+        play and on quit.
+
         Returns:
             None.
 
         Side effects:
-            Writes to ``save_path`` unless Devmode is enabled or the save browser
-            is showing a bootstrap state with no existing active save.
+            Writes ``state`` to ``save_path`` (an atomic temp-file replace) unless Devmode
+            is enabled or the save browser is showing a bootstrap state with no existing
+            active save. An offline catch-up still pending from the title screen is applied
+            first, measured to when the title opened, so time spent there never counts.
+            Refreshes the lake's NPC roster and sets ``ui.has_save``.
+
+        Raises:
+            OSError: The save file could not be written.
         """
         if self.dev_mode is not None or (self.ui.mode == "saves" and not self.ui.has_save):
             return
@@ -641,11 +726,32 @@ class Session:
         self.state._quest_event_handler = self.quest_manager.handle_event
 
     def world_running(self) -> bool:
-        """Whether this frame may advance the shared world simulation."""
+        """Whether game time may advance now: the window is focused and the player is in play.
+
+        Returns:
+            True only in ``play`` mode with focus. Every menu, scene, the map and the book
+            pause the world (the pause-world rule). Pure query.
+        """
         return self.focused and self.ui.mode == "play"
 
     def advance_bulk(self, game_minutes: int) -> tuple[int, int]:
-        """Advance online world time for actions such as a future catnap."""
+        """Advance online world time in one step, for actions such as a catnap or Devmode.
+
+        Args:
+            game_minutes: Whole game minutes to advance; a non-negative ``int``.
+
+        Returns:
+            ``(hooked, spoiled)``: fish hooked and catches spoiled during the advance, or
+            ``(0, 0)`` with no time passing when ``world_running()`` is False.
+
+        Side effects:
+            Advances ``state`` (needs, plans, spoilage toast) and emits the
+            ``anchor.sample`` quest event and calendar ticks for the span, as a frame of
+            play would.
+
+        Raises:
+            ValueError: ``game_minutes`` is not a non-negative int.
+        """
         if not self.world_running():
             return 0, 0
         before = self.state.game_minutes
@@ -1512,13 +1618,21 @@ class Session:
             self.state.toast(error)
 
     def change_lake(self,lake_id):
-        """Tow the boat to `lake_id`.
+        """Tow the boat to ``lake_id``, the landing's travel and Devmode's lake jump.
+
+        Args:
+            lake_id: Destination ``LAKES`` key.
 
         Returns:
-            An error string when the trip is refused (lines deployed, boat not docked, same
-            lake, locked, or another trip already queued), and None when accepted. With
-            `defer_travel` an accepted trip is only queued in `pending_lake` and becomes
-            current when the run loop commits it, so None does not mean the lake is loaded.
+            An error string when the trip is refused (lines deployed, boat not docked or
+            still moving, same lake, locked, or another trip already queued), and None when
+            accepted. With ``defer_travel`` an accepted trip is only queued in
+            ``pending_lake`` and becomes current when the run loop commits it, so None does
+            not mean the lake is loaded.
+
+        Side effects:
+            Synchronous travel builds the ``World`` on this thread and calls ``arrive``.
+            A refused trip changes nothing.
         """
         if self.state.lines:
             return "Pick up your deployed lines before towing to another lake."
@@ -1560,12 +1674,22 @@ class Session:
         return None
 
     def arrive(self, destination: World) -> None:
-        """Commit a trip to the already-built `destination`: bind, park, save and announce it.
+        """Commit a trip to the already-built ``destination``: bind, park, save and announce it.
+
+        Call only for an accepted trip, on the Session's thread, once ``destination`` is
+        fully built. The run loop calls it after its worker finishes; synchronous travel
+        calls it directly.
+
+        Args:
+            destination: The new lake's ``World``.
+
+        Returns:
+            None.
 
         Side effects:
-            Replaces `world` and rebinds state to it, parks the boat at the new landing,
-            resets Bot and the visit's rowboat charge, clears `pending_lake`, the open
-            conversation, `stage`, `ui.settling` and `ui.note`, returns the UI to play,
+            Replaces ``world`` and rebinds state to it, parks the boat at the new landing,
+            resets Bot and the visit's rowboat charge, clears ``pending_lake``, the open
+            conversation, ``stage``, ``ui.settling`` and ``ui.note``, returns the UI to play,
             toasts the travel caption, and saves.
         """
         caption = travel_caption(self.world.id, destination.id)
