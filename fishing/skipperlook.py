@@ -58,20 +58,32 @@ EYE_SWATCHES = (
     ("Violet", (0.65, 0.45, 0.80)),
     ("Grey", (0.55, 0.55, 0.58)),
 )
+# Cloth for the hat, neckwear and jacket rows, in cycling order: warm to cool, then neutrals. Colours are
+# saved as RGB, so each entry here only needs to be a stable preset; old saves map to their nearest swatch.
 CLOTH_SWATCHES = (
     ("Oilskin yellow", (0.93, 0.74, 0.16)),
-    ("Harbour red", (0.72, 0.20, 0.20)),
-    ("Navy", (0.16, 0.22, 0.40)),
-    ("Moss", (0.36, 0.48, 0.26)),
-    ("Heather", (0.62, 0.52, 0.70)),
-    ("Teal", (0.18, 0.52, 0.52)),
-    ("Oatmeal", (0.84, 0.78, 0.64)),
-    ("Rust", (0.70, 0.36, 0.18)),
-    ("Sky blue", (0.35, 0.60, 0.85)),
-    ("Forest green", (0.15, 0.38, 0.22)),
-    ("Plum", (0.45, 0.25, 0.50)),
     ("Mustard", (0.80, 0.60, 0.15)),
+    ("Rust", (0.70, 0.36, 0.18)),
+    ("Coral", (0.94, 0.50, 0.42)),
+    ("Harbour red", (0.72, 0.20, 0.20)),
+    ("Burgundy", (0.40, 0.12, 0.18)),
+    ("Pink", (0.92, 0.56, 0.68)),
+    ("Dusky rose", (0.70, 0.42, 0.46)),
+    ("Plum", (0.45, 0.25, 0.50)),
+    ("Lavender", (0.76, 0.70, 0.88)),
+    ("Heather", (0.62, 0.52, 0.70)),
+    ("Navy", (0.16, 0.22, 0.40)),
+    ("Denim", (0.30, 0.42, 0.58)),
+    ("Sky blue", (0.35, 0.60, 0.85)),
+    ("Teal", (0.18, 0.52, 0.52)),
+    ("Mint", (0.62, 0.84, 0.72)),
+    ("Forest green", (0.15, 0.38, 0.22)),
+    ("Moss", (0.36, 0.48, 0.26)),
+    ("Sage", (0.58, 0.66, 0.52)),
+    ("Oatmeal", (0.84, 0.78, 0.64)),
+    ("Cream", (0.97, 0.94, 0.84)),
     ("Charcoal", (0.18, 0.18, 0.20)),
+    ("Black", (0.06, 0.06, 0.07)),
 )
 BRASS = (0.76, 0.72, 0.60)  # spectacle and goggle frames, as the roster's
 
