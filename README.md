@@ -177,15 +177,20 @@ from currently available RAM, and the low tier is forced for the CPU fallback
 and Mesa software OpenGL. `TROTLINE_DETAIL=<tier>` can pin a tier for a
 repeatable capture or benchmark.
 
-For an opt-in playtest overlay, launch interactive play with `./play.sh --dev`.
+For an opt-in playtest overlay, launch interactive play with `./play.sh --dev`, or turn
+**Dev mode** on in **Settings** during play (its row sits above Keyboard controls).
 It adds a persistent **DEV** marker naming its key by the character your keyboard layout
 types there (``[`] tools`` on a US layout; ``[Grave] tools`` where that key is a dead key,
 as on German); press that key (**grave**, left of 1) from any screen to
 open or close the panel. **Up/Down** (or W/S) selects a command, **Left/Right** (or A/D)
 chooses a fish or any authored lake, **Enter/Space** runs it, and **Esc/grave**
 closes it. While open, panel input is intercepted instead of reaching game
-screens or controls. A `--dev` run never writes the loaded save; cheats and
-ordinary play remain in memory only; title cheats carry through **Continue**.
+screens or controls. While Devmode is on, a run never writes the loaded save; cheats and
+ordinary play remain in memory, and title cheats carry through **Continue**. Turning
+Dev mode off in Settings removes the marker and panel and resumes saving the current
+state, so cheats applied while it was on are kept. The exception is a **Reset in-memory
+session**: its fresh session is never written over the save file, so saving stays paused
+until **Continue** from the title or loading a save or starting a new game.
 Reset requires an explicit confirmation and never deletes the save file.
 The panel offers **+$1,000**, **Refill bait**, **Starter kit** ($1,000 and a
 bait-box refill), **Advance 1 game hour**, **Catch standard fish**, **Fill first

@@ -156,7 +156,26 @@ class SettingsMixin:
         elif row == 13:
             step = 1 if direction >= 0 else -1
             settings["mouse_look"] = mouselook.cycle(mouselook.level(settings), step)
+        elif row == 14:
+            self._toggle_dev_mode()
         self.save()
+
+    def _toggle_dev_mode(self) -> None:
+        """Flip Devmode from Settings and toast what saving will do about it.
+
+        Side effects:
+            Calls ``set_dev_mode``; the toast says whether saves pause or resume, and that a
+            reset made by Devmode stays unsaved until its save is reloaded.
+        """
+        if self.dev_mode is None:
+            self.set_dev_mode(True)
+            self.state.toast("Dev mode on. Saves pause until it is turned off.")
+        elif self._detached_from_save:
+            self.set_dev_mode(False)
+            self.state.toast("Dev mode off. The reset stays unsaved; Main menu, then Continue, loads your save.")
+        else:
+            self.set_dev_mode(False)
+            self.state.toast("Dev mode off. Saves resume.")
 
     def _keybindings_keys(self, keys, dt: float) -> None:
         settings = self.state.v2.setdefault("settings", {})

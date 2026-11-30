@@ -1,7 +1,7 @@
 """Regression tests for opt-in Devmode routing and its in-memory reset guard.
 
-These tests use a real headless Session but never open a window. Devmode itself does not save;
-one Continue test seeds a disposable temporary save to compare its bytes.
+These tests use a real headless Session but never open a window. Devmode itself does not save
+while it is on; one Continue test seeds a disposable temporary save to compare its bytes.
 """
 
 from copy import deepcopy
@@ -18,7 +18,7 @@ from .world import World
 
 
 class DevModeTests(unittest.TestCase):
-    """Exercise toggle interception, flag-off inertness, and reset confirmation."""
+    """Exercise toggle interception, flag-off inertness, Settings on/off and reset confirmation."""
 
     def setUp(self):
         """Build a seeded headless session against a temporary, unused save path."""
@@ -534,5 +534,92 @@ class DevModeTests(unittest.TestCase):
         self.assertEqual(session.ui.mode, "play")
         self.assertEqual(session.state.money, expected_money)
         self.assertEqual(self.save_path.read_bytes(), saved_bytes)
+
+    def settings_session(self):
+        """A Devmode-off session on the Settings page; no save file exists yet."""
+        session = self.session(dev=False)
+        session.ui.mode = "settings"
+        return session
+
+    def test_settings_row_attaches_and_detaches_devmode_without_replacing_state(self):
+        """The Settings row adds the DEV badge and panel, and removes both again, in place."""
+        session = self.settings_session()
+        state = session.state
+        session._adjust_setting(14, 1)
+        self.assertIsNotNone(session.dev_mode)
+        self.assertTrue(session.dev)
+        self.assertTrue(session.ui.dev_enabled)
+        texts, _panels, _ui = self.drawn(session.dev_mode)
+        self.assertTrue(any(text.startswith("DEV") for text in texts))
+        session._adjust_setting(14, -1)
+        self.assertIsNone(session.dev_mode)
+        self.assertFalse(session.dev)
+        self.assertFalse(session.ui.dev_enabled)
+        self.assertIs(session.state, state)
+
+    def test_settings_rows_show_devmode_state_and_keep_keyboard_controls_last(self):
+        """Row 14 reports the toggle; pointer and keyboard order reach it before Keyboard controls."""
+        from .ui import SETTINGS_KEYBOARD_CONTROLS_ROW, SETTINGS_ROW_COUNT, UI
+        session = self.settings_session()
+        rows = UI.__new__(UI)._settings_rows(session.state, session.ui.dev_enabled)
+        self.assertEqual(rows[14], ("Dev mode", "Off"))
+        self.assertEqual(SETTINGS_KEYBOARD_CONTROLS_ROW, SETTINGS_ROW_COUNT - 1)
+        self.assertEqual(rows[SETTINGS_KEYBOARD_CONTROLS_ROW][0], "Keyboard controls")
+        self.assertEqual(len(rows), SETTINGS_ROW_COUNT)
+        session._adjust_setting(14, 1)
+        rows = UI.__new__(UI)._settings_rows(session.state, session.ui.dev_enabled)
+        self.assertEqual(rows[14], ("Dev mode", "On (saves paused)"))
+        session.ui.settings_i = 13
+        session.tick(Keys(pressed={"down"}, held={"down"}), 0.0)
+        self.assertEqual(session.ui.settings_i, 14)
+        session.tick(Keys(pressed={"down"}, held={"down"}), 0.0)
+        self.assertEqual(session.ui.settings_i, SETTINGS_KEYBOARD_CONTROLS_ROW)
+
+    def test_saves_pause_while_on_and_resume_with_the_current_state_when_off(self):
+        """Turning Devmode off keeps cheats in memory and writes them; no dev key reaches the save."""
+        session = self.settings_session()
+        session._adjust_setting(14, 1)
+        session.dev_mode.execute(0)  # +$1,000
+        session.save()
+        self.assertFalse(self.save_path.exists())
+        money = session.state.money
+        session._adjust_setting(14, -1)
+        self.assertEqual(session.state.money, money)
+        loaded = State.load(self.save_path, self.world)
+        self.assertEqual(loaded.money, money)
+        self.assertFalse(any("dev" in key.lower() for key in loaded.v2.get("settings", {})))
+
+    def test_devmode_reset_is_not_written_over_the_save_after_devmode_is_turned_off(self):
+        """A Devmode reset detaches saving, so turning Devmode off cannot overwrite the save."""
+        session = self.session(dev=False)
+        session.save()
+        saved_bytes = self.save_path.read_bytes()
+        session._adjust_setting(14, 1)
+        session.dev_mode.execute(8)
+        self.assertTrue(session.dev_mode.confirm_reset(True))
+        session._adjust_setting(14, -1)
+        session.save()
+        self.assertEqual(self.save_path.read_bytes(), saved_bytes)
+        self.assertEqual(session.state.money, 46.0)
+
+    def test_title_continue_reloads_the_save_and_clears_the_reset_detachment(self):
+        """Continue from the title, with Devmode off, replaces the reset state with the saved one."""
+        session = self.session(dev=False)
+        session.save()
+        session._adjust_setting(14, 1)
+        session.dev_mode.execute(8)
+        session.dev_mode.confirm_reset(True)
+        session._adjust_setting(14, -1)
+        session.ui.mode = "title"
+        session.ui.has_save = True
+        session.ui.title_i = 0  # Continue
+        session._title_keys(Keys(pressed={"return"}), 0.0)
+        self.assertEqual(session.ui.mode, "play")
+        self.assertFalse(session._detached_from_save)
+        self.assertEqual(session.state.money, 46.0)
+        session.state.money += 1.0
+        session.save()
+        self.assertEqual(State.load(self.save_path, self.world).money, 47.0)
+
 if __name__ == "__main__":
     unittest.main()

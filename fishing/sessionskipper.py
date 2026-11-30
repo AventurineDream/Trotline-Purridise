@@ -197,6 +197,7 @@ class SkipperMixin:
         saveslots.stamp_slot_name(state, display)
         self.save_path = slot_path
         self.state = state
+        self._detached_from_save = False
         self._replays = set()
         self._attach_quest_manager()
         self._title_catchup_pending = False

@@ -388,7 +388,11 @@ class DevMode:
         self.message = "Old Lantern is ready on the line."
 
     def confirm_reset(self, confirmed: bool) -> bool:
-        """Complete the explicit reset prompt without writing or deleting any save.
+        """Complete the explicit reset prompt, detaching the session from its save file.
+
+        The fresh session is not written: the save file keeps the player's progress, and
+        saving stays off (``Session._detached_from_save``) until a save is reloaded or a
+        new game starts, so turning Devmode off cannot overwrite it with the reset state.
 
         Args:
             confirmed: True to start a fresh Briar session; False to cancel.
@@ -411,6 +415,7 @@ class DevMode:
         settings = deepcopy(session.state.v2.get("settings", {}))
         session.world = World("briar")
         session.pending_lake = None  # a queued trip belongs to the session being reset
+        session._detached_from_save = True
         session.state = State.new(session.world, seed=1)
         session.state.v2["settings"] = settings
         begin_prologue(session.state)

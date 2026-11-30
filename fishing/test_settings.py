@@ -406,6 +406,7 @@ class SettingsPresentationChecks(unittest.TestCase):
             ("Collar visibility", "Hidden"),
             ("Auto anchor", "Off"),
             ("Mouse look", "Quick"),
+            ("Dev mode", "Off"),
             ("Keyboard controls", "Open  >"),
         ])
 

@@ -42,8 +42,9 @@ def main(argv: list[str] | None = None) -> int:
         malformed save or detail arguments.
 
     Side effects:
-        Interactive normal play may write its save; ``--dev`` does not. Screenshot
-        modes write images to their requested output paths.
+        Interactive normal play may write its save. ``--dev`` starts with Devmode on, so it
+        writes nothing until Devmode is turned off in Settings. Screenshot modes write images
+        to their requested output paths.
 
     Examples:
         ``python -m fishing --dev --save /tmp/trotline-dev.json``
