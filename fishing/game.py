@@ -11,8 +11,8 @@ import threading
 import time
 import traceback
 
+import shutil
 import numpy as np
-
 from .bundle import is_frozen
 from .content import load_content
 from .quests import QuestManager, autostart_story, scene_state
@@ -1176,6 +1176,18 @@ class Session:
             ui.new_mode_i = 0
             ui.mode = "new_mode"
         elif ui.slot_action_i == 3:
+            # Delete selected slot (cannot delete main save)
+            slot = ui.slots[ui.slot_i % len(ui.slots)]
+            if slot.is_default:
+                ui.note = "Cannot delete main save."
+            else:
+                import shutil
+                shutil.rmtree(slot.path.parent)
+                ui.note = f"Deleted save {slot.name}."
+                # Refresh slot list after deletion
+                ui.slots = saveslots.list_slots(self.default_save_path)
+                ui.slot_i = _clamp(ui.slot_i, len(ui.slots))
+        elif ui.slot_action_i == 4:
             ui.mode = "title"
         elif ui.slots:
             slot = ui.slots[ui.slot_i % len(ui.slots)]

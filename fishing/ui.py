@@ -2461,7 +2461,7 @@ class UI:
                    x + m, y + m, head, INK, False, "sans")
         content_w = pw - 2 * m
         ui.slot_i = _clamp(ui.slot_i, len(ui.slots))
-        ui.slot_action_i %= 4
+        ui.slot_action_i %= 5
         list_top = y + m + head_h + 14
         button_h = max(26, small_h + 12)
         footer_y = y + ph - m - small_h
@@ -2505,7 +2505,7 @@ class UI:
                                   "D-pad up/down saves · Left/right actions · A select · B back")
             gap = 8
             button_w = (content_w - 3 * gap) // 4
-            for index, label in enumerate(("Continue", "Rename", "New save", "Back")):
+            for index, label in enumerate(("Continue", "Rename", "New save", "Delete", "Back")):
                 self._pointer_button(frame, ui, label,
                                      (x + m + index * (button_w + gap), button_y, button_w, button_h),
                                      "activate", "slot_action_i", index,
