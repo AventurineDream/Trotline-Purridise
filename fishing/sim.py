@@ -82,6 +82,11 @@ SAVE_VERSION = 2
 # Dense reed beds (`reeds` zones) slow every boat to a crawl. Lines still need
 # the Reed Anchor there; see State.try_set.
 REEDS_CRAWL_SPEED = 0.6  # m/s
+# Issue #226: a dragging anchor lets held throttle creep the hull at this share of
+# powered top speed. Speed relaxes toward that creep (or to zero when no throttle is
+# held) at ANCHOR_DRAG_RATE per second, so a dropped hull bleeds off over seconds.
+ANCHOR_DRAG_FRACTION = 0.2
+ANCHOR_DRAG_RATE = 1.2  # 1/s
 # Issue #155: Bot gameplay toasts hold this much longer than other notices.
 BOT_TOAST_BONUS = 3.0
 # Issue #153: ignited idle burn, as a fraction of full-throttle fuel_burn.
@@ -675,9 +680,6 @@ class State:
     stage_light: dict | None = field(default=None, repr=False, compare=False)
     # A legendary's scene stills the lake under the haul (V1-37), 0..1. Not saved.
     encounter_still: float = field(default=0.0, repr=False, compare=False)
-    # Seconds of hard decel left after dropping anchor at speed (issue #151 jerk).
-    # Runtime only; not saved.
-    _anchor_settle: float = field(default=0.0, repr=False, compare=False)
     # Brief visual only; guardian_seen is the persisted encounter latch.
     guardian_sighting_pending: bool = field(default=False, repr=False, compare=False)
     guardian_sighting_started_at: float | None = field(default=None, repr=False, compare=False)
@@ -789,21 +791,17 @@ class State:
     def set_anchored(self, value: bool) -> None:
         """Weigh or lift the anchor, preserving propulsion state.
 
-        Dropping at speed kicks off ``_anchor_settle`` so ``drive`` applies a
-        short hard decel (the readable jerk) before the usual crawl decay.
-        Throttle setting and sail are left untouched: the engine is not
-        idled or shut off, and propulsion resumes when the anchor comes up.
+        Dropping at speed does not stop the hull at once: ``drive`` relaxes speed
+        toward the anchor drag (issue #226). Throttle setting and sail are left
+        untouched: the engine is not idled or shut off, and propulsion resumes
+        when the anchor comes up.
         """
         if value == self.anchored:
             return
         self.anchored = value
         if value:
-            if abs(self.speed) > 0.4:
-                self.speed *= 0.55
-                self._anchor_settle = 1.4
             self.toast("Anchor down.")
         else:
-            self._anchor_settle = 0.0
             self.toast("Anchor up.")
 
     def toggle_sail(self) -> str | None:
@@ -1288,14 +1286,15 @@ class State:
             self.throttle = 0.0
         self.steer += (steer_in - self.steer) * min(1.0, dt * 6.0)
         if self.anchored:
-            # Issue #151: dropping at speed gets a short hard decel (the jerk),
-            # then the usual crawl. Throttle setting and sail survive the drop:
-            # the engine idles at zero thrust but is not shut off.
-            if self._anchor_settle > 0.0:
-                self._anchor_settle = max(0.0, self._anchor_settle - dt)
-                self.speed *= math.exp(-dt * 5.0)
-            else:
-                self.speed *= math.exp(-dt * 2.8)
+            # Issue #226: the anchor drags. Only a throttle held this tick sets a
+            # slow creep; released or idle, speed bleeds to a stop, so an anchored
+            # hull neither sails on the wind nor stops dead the instant it drops.
+            pulling = not idle and abs(throttle_in) > 0.01
+            drag_target = (self.throttle_setting*ANCHOR_DRAG_FRACTION*self.max_speed()
+                           if pulling else 0.0)
+            self.speed += (drag_target - self.speed) * min(1.0, dt * ANCHOR_DRAG_RATE)
+            if drag_target == 0.0 and abs(self.speed) < 0.01:
+                self.speed = 0.0
             self.throttle = 0.0
         else:
             engine = self.throttle

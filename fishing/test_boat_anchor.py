@@ -1,14 +1,15 @@
 """Issue #151: manual anchoring, drop-at-speed jerk, and preserved propulsion.
 
 Anchoring is manual by default; ``settings.auto_anchor`` restores the old
-throttle-lift convenience. Dropping anchor at speed applies a short hard
-decel, and throttle/sail state survives the drop so the engine is never
-idled or shut off by the anchor itself.
+throttle-lift convenience. Dropping anchor at speed bleeds speed off over a
+few seconds (issue #226), and held throttle creeps the hull at a capped
+fraction of powered speed while throttle/sail state survives the drop so the
+engine is never idled or shut off by the anchor itself.
 """
 import unittest
 
 from .savepaths import merge_v2_defaults
-from .sim import State
+from .sim import ANCHOR_DRAG_FRACTION, State
 from .world import World
 
 
@@ -39,7 +40,8 @@ class ManualAnchorTests(unittest.TestCase):
         state.set_anchored(True)
         _drive(state, world, 2.0, throttle=1.0)
         self.assertTrue(state.anchored)
-        self.assertEqual(state.speed, 0.0)
+        self.assertGreater(state.speed, 0.0, "held throttle should drag the anchor")
+        self.assertLess(state.speed, 0.5 * state.max_speed())
 
     def test_auto_anchor_setting_restores_throttle_lift(self):
         state = _state()
@@ -63,7 +65,7 @@ class ManualAnchorTests(unittest.TestCase):
         state.toggle_sail()
         self.assertFalse(state.anchored)
 
-    def test_drop_at_speed_jerks_then_crawls_without_killing_engine(self):
+    def test_drop_at_speed_bleeds_off_over_bounded_time(self):
         state = _state()
         world = World("briar")
         _drive(state, world, 8.0, throttle=1.0)
@@ -72,15 +74,49 @@ class ManualAnchorTests(unittest.TestCase):
         state.sail_raised = True
         before = state.speed
         state.set_anchored(True)
-        self.assertAlmostEqual(state.speed, before * 0.55, places=6)
-        self.assertGreater(state._anchor_settle, 0.0)
+        self.assertEqual(state.speed, before, "dropping must not stop the hull at once")
+        _drive(state, world, 0.1)
+        self.assertGreater(state.speed, 0.5 * before, "decel must not be a dead stop")
+        self.assertLess(state.speed, before)
+        _drive(state, world, 4.0)
+        self.assertLess(state.speed, 0.02, "dropped hull never came to rest")
+        self.assertEqual(state.throttle, 0.0)
         self.assertEqual(state.throttle_setting, 0.8, "lever must survive the drop")
         self.assertTrue(state.sail_raised, "sail must survive the drop")
+
+    def test_held_throttle_creeps_at_a_fraction_of_powered_speed(self):
+        world = World("briar")
+        powered = _state()
+        _drive(powered, world, 10.0, throttle=1.0)
+        dragging = _state()
+        dragging.set_anchored(True)
+        start = (dragging.x, dragging.z)
+        _drive(dragging, world, 10.0, throttle=1.0)
+        self.assertGreater(dragging.speed, 0.0)
+        self.assertLess(dragging.speed, 0.5 * powered.speed, "drag must read as dragging")
+        self.assertAlmostEqual(dragging.speed, ANCHOR_DRAG_FRACTION * dragging.max_speed(),
+                               places=3)
+        self.assertNotEqual((dragging.x, dragging.z), start, "the hull should move")
+
+    def test_released_throttle_stops_the_drag(self):
+        state = _state()
+        world = World("briar")
+        state.set_anchored(True)
+        _drive(state, world, 4.0, throttle=1.0)
+        self.assertGreater(state.speed, 0.0)
         _drive(state, world, 6.0)
-        self.assertLess(state.speed, 0.2, "anchored hull never settled")
-        self.assertEqual(state.throttle, 0.0)
-        self.assertEqual(state.throttle_setting, 0.8)
-        self.assertTrue(state.sail_raised)
+        self.assertLess(state.speed, 0.02)
+
+    def test_idle_anchored_boat_stays_put(self):
+        state = _state()
+        world = World("briar")
+        state.sail_raised = True
+        state.set_anchored(True)
+        start = (state.x, state.z)
+        for _ in range(100):
+            state.drive(0.1, 0.0, 0.0, world, idle=True)
+        self.assertEqual(state.speed, 0.0)
+        self.assertEqual((state.x, state.z), start)
 
     def test_anchor_lift_resumes_saved_propulsion(self):
         state = _state()
@@ -93,10 +129,9 @@ class ManualAnchorTests(unittest.TestCase):
         _drive(state, world, 6.0)
         self.assertGreater(state.speed, 0.4, "engine never came back after anchor up")
 
-    def test_idle_drop_has_no_jerk(self):
+    def test_idle_drop_stays_at_rest(self):
         state = _state()
         state.set_anchored(True)
-        self.assertEqual(state._anchor_settle, 0.0)
         self.assertEqual(state.speed, 0.0)
 
     def test_auto_anchor_setting_survives_save_defaults(self):

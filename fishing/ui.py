@@ -3369,7 +3369,7 @@ _HELP = (
         "Power stays set       Shift returns it to idle",
         "A D or arrows steer   arrows look up and down",
         "Mouse: move to turn the view. Settings: Mouse look sets how far.",
-        "Space drops or raises the anchor",
+        "Space anchors; held W drags the anchor",
         "Settings: Auto anchor lets W/S pull it up too",
         "",
         "F sets a trotline     E checks a line or the landing",
@@ -3661,8 +3661,8 @@ _GAMEPAD_HELP_CONTROLS = {
         "Left stick steers. The pad has no look control.",
     "Mouse: move to turn the view. Settings: Mouse look sets how far.":
         "Mouse look needs a mouse. The pad has no look control.",
-    "Space drops or raises the anchor":
-        "Space anchors (keyboard)",
+    "Space anchors; held W drags the anchor":
+        "Space anchors (keyboard). Held power drags it slowly.",
     "Settings: Auto anchor lets W/S pull it up too":
         "Auto anchor in Settings lets the stick lift it too",
     "F sets a trotline     E checks a line or the landing":
