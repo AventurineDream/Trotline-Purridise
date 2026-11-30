@@ -269,6 +269,20 @@ class HintLayoutChecks(SessionChecks):
                 self.assertEqual(len(hidden), 1)
                 self.assertLessEqual(hidden_h, shown_h)
 
+    def test_a_bar_too_tall_for_its_room_drops_phrases_but_keeps_the_hide_key(self):
+        # Wide fonts at 320x180 used to wrap the bar so tall the chart left the frame.
+        state = self.make_session().state
+        bindings = normalize_key_bindings(None)
+        lines, block_h = self.ui._control_hints(state, UIState(input_device="keyboard"),
+                                                bindings, 11, 120, 45)
+        self.assertLessEqual(block_h, 45)
+        self.assertTrue(lines[-1].endswith(f"{_glyph(bindings['hide_hints'])} Hide hints"), lines)
+        self.assertTrue(lines[0].startswith(play_hint_phrases(bindings, fuelled=True, sailing=False)[0]))
+
+    def test_the_play_hud_draws_at_the_smallest_window(self):
+        # The bar stays within its quarter of the height (12 px is the margin below it).
+        self.assertGreaterEqual(self.hud_top(320, 180), 180 - 12 - 180 // 4)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1668,8 +1668,10 @@ class UI:
         m = max(12,int(26*unit))
         # The control-hint bar (or its hidden chip) is the bottom-most HUD row. The corner
         # panels stack above it, so a wide bar never covers the chart or the Aboard card.
+        # A quarter of the height at most: wider fonts (DejaVu on Ubuntu) wrap more lines,
+        # and at 320x180 an unbounded bar pushed the lake chart off the top of the frame.
         bindings = normalize_key_bindings(_saved_bindings(state))
-        hints, hints_h = (self._control_hints(state, ui, bindings, small, w - 2 * m - 24)
+        hints, hints_h = (self._control_hints(state, ui, bindings, small, w - 2 * m - 24, h // 4)
                           if interactions else ((), 0))
         bottom = h - m - (hints_h + HINT_BAR_GAP if hints else 0)
         from . import calendar
@@ -1849,7 +1851,8 @@ class UI:
             self._text(frame,prompt,px+16,py+5,small+2,INK,False,"sans")
         return self._draw_control_hints(frame, hints, hints_h, small, m)
 
-    def _control_hints(self, state, ui: UIState, bindings, size: int, max_w: int) -> tuple[list[str], int]:
+    def _control_hints(self, state, ui: UIState, bindings, size: int, max_w: int,
+                       max_h: int | None = None) -> tuple[list[str], int]:
         """The lines of the bottom control-hint bar, and the bar's total height in pixels.
 
         Keyboard hints name the keys bound in the saved settings, through play_hint_phrases;
@@ -1862,6 +1865,10 @@ class UI:
             bindings: Normalized key bindings (normalize_key_bindings), so remapped keys show.
             size: Font size of the small HUD text, in pixels.
             max_w: Widest line allowed, in pixels, before phrases wrap onto a new line.
+            max_h: Tallest bar allowed, in pixels, or None for no limit. When the wrapped
+                hints are taller, phrases are dropped from the end of the list (the least
+                used ones), always keeping the last phrase, the Hide key, so a tiny or
+                wide-font window still leaves room for the chart and the Aboard card.
 
         Returns:
             (lines, height): the lines top to bottom, and the bar's height in pixels including
@@ -1880,8 +1887,14 @@ class UI:
         else:
             phrases = play_hint_phrases(bindings, fuelled=fuelled,
                                         sailing=state.boat.power == "sail")
-        lines = self._wrap_phrases(phrases, size, max_w)
         line_h = self.cell(size)[1]
+        lines = self._wrap_phrases(phrases, size, max_w)
+        if max_h is not None:
+            max_lines = max(1, (max_h - 12) // (line_h + 2))
+            kept = list(phrases)
+            while len(lines) > max_lines and len(kept) > 1:
+                del kept[-2]
+                lines = self._wrap_phrases(kept, size, max_w)
         return lines, len(lines) * (line_h + 2) + 12
 
     def _wrap_phrases(self, phrases, size: int, max_w: int) -> list[str]:
