@@ -406,8 +406,8 @@ class SkipperCreatorTests(unittest.TestCase):
         tap(session, "up", device="gamepad")  # Name
         tap(session, "return", device="gamepad")  # A starts typing
         self.assertTrue(session.ui.skipper_typing)
-        tap(session, "right", device="gamepad")  # the D-pad cycles suggested names
-        self.assertEqual(self.look()["name"], "Mochi")
+        tap(session, "right", device="gamepad")  # the name has no options: the D-pad changes nothing
+        self.assertEqual(self.look()["name"], skipperlook.DEFAULT_NAME)
         tap(session, "esc", device="gamepad")  # B ends typing
         self.assertFalse(session.ui.skipper_typing)
         tap(session, held=("c",), dt=0.5, device="gamepad")  # RB turns the card one way
@@ -416,8 +416,43 @@ class SkipperCreatorTests(unittest.TestCase):
         self.assertAlmostEqual(session.ui.skipper_turn, 0.0)
         finish_creator(session, device="gamepad")
         self.assertEqual(session.ui.mode, "pause")
-        self.assertEqual(self.state.v2["skipper"]["name"], "Mochi")
+        self.assertEqual(self.state.v2["skipper"]["name"], skipperlook.DEFAULT_NAME)
         self.assertTrue(self.state.v2["skipper"]["created"])
+
+    def test_a_new_skipper_is_named_fluffers_and_the_name_row_has_no_options(self):
+        self.assertEqual(skipperlook.DEFAULT_NAME, "Fluffers")
+        self.assertEqual(skipperlook.normalize({})["name"], "Fluffers")
+        self.assertEqual(skipperlook.cycle(skipperlook.normalize({}), "name", 1)["name"], "Fluffers")
+        self.open_from_pause()
+        self.assertEqual(self.look()["name"], "Fluffers")
+        tap(self.session, "right")  # the Name row is selected: a step changes nothing
+        tap(self.session, "left")
+        self.assertEqual(self.look()["name"], "Fluffers")
+
+    def test_attribute_buttons_stay_drawn_while_typing_and_the_name_row_has_none(self):
+        self.open_from_pause()
+        ui = self.session.ui
+
+        def buttons():
+            """The (action, row index) of every +/- the creator published on its last frame."""
+            self.ui.draw(self.frame(), self.state, ui)
+            return {(t.action, t.value) for t in ui.pointer.targets if t.action in ("adjust_minus", "adjust_plus")}
+
+        idle = buttons()
+        self.assertTrue(idle)
+        self.assertFalse(any(index == ROW["name"] for _action, index in idle))
+        tap(self.session, "return")  # start typing
+        self.assertTrue(ui.skipper_typing)
+        self.assertEqual(buttons(), idle)
+
+    def test_creator_labels_are_capitals_and_spell_color_the_american_way(self):
+        for _key, label in skipperlook.ROWS:
+            self.assertEqual(label, label.upper())
+        labels = [label for _key, label in skipperlook.ROWS] + list(skipperlook.PATTERN_LABELS.values())
+        for label in labels:
+            self.assertNotIn("COLOUR", label.upper())
+        self.assertIn("HAT COLOR", [label for _key, label in skipperlook.ROWS])
+        self.assertIn("Colorpoint", skipperlook.PATTERN_LABELS.values())
 
     # --- the card, the frame and the world ---------------------------------------------
     def test_reduced_motion_holds_the_card_still(self):

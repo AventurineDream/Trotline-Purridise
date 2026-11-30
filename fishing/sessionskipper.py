@@ -70,7 +70,7 @@ class SkipperMixin:
             ui.skipper_i = (ui.skipper_i + 1) % count
         key = skipperlook.ROWS[ui.skipper_i][0]
         step = int(keys.tap("right", dt)) - int(keys.tap("left", dt))
-        if step and key != "done":
+        if step and key not in ("done", "name"):
             self._skipper_change(key, step)
         if self._menu_selected(keys):
             if key == "done":
@@ -88,7 +88,7 @@ class SkipperMixin:
 
         Letters, digits, space, minus, apostrophe and period type; Backspace deletes. Physical Return,
         Esc, Up and Down end typing; gamepad A, B and d-pad directions retain those controls. Remapped
-        keyboard actions are ignored while typing. Only the gamepad's left/right d-pad cycles suggestions.
+        keyboard actions are ignored while typing. The name has no options, so the d-pad does nothing here.
         """
         ui = self.ui
         draft = ui.skipper_look
@@ -114,10 +114,6 @@ class SkipperMixin:
             if direction_keys:
                 ui.skipper_i = (ui.skipper_i + (1 if "down" in direction_keys else -1)) % len(skipperlook.ROWS)
             return
-        if "left" in gamepad:
-            self._skipper_change("name", -1)
-        elif "right" in gamepad:
-            self._skipper_change("name", 1)
 
     def _skipper_change(self, key: str, step: int) -> None:
         """Move row `key` one option (skipperlook.cycle). The card waves only if the look changed."""
@@ -192,7 +188,7 @@ class SkipperMixin:
         state.v2["profile"]["collar"]["visible"] = previous.get("collar_visible", True)
         state.v2["skipper"] = look
         begin_prologue(state)
-        name = skipperlook.clean_name(look.get("name")) or "Skipper"
+        name = skipperlook.clean_name(look.get("name")) or skipperlook.DEFAULT_NAME
         slot_path, display = saveslots.allocate_slot(self.default_save_path, name)
         saveslots.stamp_slot_name(state, display)
         self.save_path = slot_path

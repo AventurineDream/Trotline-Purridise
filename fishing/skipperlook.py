@@ -12,7 +12,7 @@ and the reflection are placed for a size-1 cat, so size, build and legs are not
 player options.
 
 Saves written before the creator existed have no `v2.skipper`; `normalize`
-gives them `DEFAULT`, the dusk-brown tabby the game always drew, named Skipper.
+gives them `DEFAULT`, the dusk-brown tabby the game always drew, named Fluffers.
 Unknown future fields are kept; malformed known fields fall back one by one.
 """
 
@@ -22,7 +22,7 @@ from copy import deepcopy
 import math
 import re
 
-DEFAULT_NAME = "Skipper"
+DEFAULT_NAME = "Fluffers"
 NAME_MAX = 16
 
 # Natural coat colours, shared by the base, markings and accent rows (linear 0-1 RGB).
@@ -99,8 +99,8 @@ FRAME_FINISHES = (
 )
 
 PATTERN_LABELS = {"solid": "Solid", "tabby": "Tabby", "mackerel": "Mackerel", "calico": "Calico",
-                  "tortoiseshell": "Tortoiseshell", "tuxedo": "Tuxedo", "point": "Colourpoint",
-                  "spotted": "Spotted", "bicolor": "Bicolour"}
+                  "tortoiseshell": "Tortoiseshell", "tuxedo": "Tuxedo", "point": "Colorpoint",
+                  "spotted": "Spotted", "bicolor": "Bicolor"}
 # Which coat colours each pattern shows (catmesh.coat_weights): the creator dims the rest.
 PATTERN_COLORS = {"solid": ("base",), "tabby": ("base", "secondary"), "mackerel": ("base", "secondary"),
                   "spotted": ("base", "secondary"), "point": ("base", "secondary"),
@@ -121,8 +121,6 @@ SLOTS = {
     "body": {"none": "None", "oilskin": "Oilskin", "parka": "Parka", "sweater": "Sweater", "vest": "Vest",
              "life_jacket": "Life jacket", "shawl": "Shawl"},
 }
-NAME_SUGGESTIONS = ("Skipper", "Mochi", "Juniper", "Biscuit", "Pepper", "Marlow", "Tansy", "Rook", "Clementine",
-                    "Moss", "Sorrel", "Wren", "Bramble", "Otto")
 
 DEFAULT = {
     "name": DEFAULT_NAME,
@@ -137,11 +135,11 @@ DEFAULT = {
 }
 
 # The creator's rows, top to bottom: (key, label). "done" confirms.
-ROWS = (("name", "Name"), ("pattern", "Pattern"), ("base", "Coat"), ("secondary", "Markings"),
-        ("accent", "Bib & mitts"), ("eyes", "Eyes"), ("ears", "Ears"), ("tail", "Tail"), ("coat", "Fur"),
-        ("head", "Hat & specs"), ("head_color", "Hat colour"), ("neck", "Neckwear"),
-        ("neck_color", "Neckwear colour"),
-        ("body", "Jacket"), ("body_color", "Jacket colour"), ("done", "Done"))
+ROWS = (("name", "NAME"), ("pattern", "PATTERN"), ("base", "COAT"), ("secondary", "MARKINGS"),
+        ("accent", "BIB & MITTS"), ("eyes", "EYES"), ("ears", "EARS"), ("tail", "TAIL"), ("coat", "FUR"),
+        ("head", "HAT & SPECS"), ("head_color", "HAT COLOR"), ("neck", "NECKWEAR"),
+        ("neck_color", "NECKWEAR COLOR"),
+        ("body", "JACKET"), ("body_color", "JACKET COLOR"), ("done", "DONE"))
 
 COLOR_ROWS = ("head_color", "neck_color", "body_color")  # each recolours its slot's item
 _NAME_CHARS = re.compile(r"[^A-Za-z0-9 '.\-]")
@@ -317,14 +315,11 @@ def _cycle(options, current, step):
 def cycle(look: dict, key: str, step: int) -> dict:
     """A new look with row `key` moved `step` options (±1) along its list.
 
-    The name row steps through NAME_SUGGESTIONS (the gamepad's way to name the
-    cat); typed names use `type_name`. Rows without options return a copy.
+    Typed names use `type_name`; the name row has no options, so it returns a copy.
     """
     from .catmesh import PATTERNS
     out = deepcopy(look)
-    if key == "name":
-        out["name"] = _cycle(NAME_SUGGESTIONS, out["name"], step)
-    elif key == "pattern":
+    if key == "pattern":
         out["pattern"] = _cycle(PATTERNS, out["pattern"], step)
     elif key in ("base", "secondary", "accent"):
         index = (_nearest(COAT_SWATCHES, out["colors"][key]) + step) % len(COAT_SWATCHES)
