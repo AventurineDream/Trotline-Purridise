@@ -111,6 +111,27 @@ class BookNavigationChecks(unittest.TestCase):
         self.assertEqual(self.session.ui.book_prompt_species, "")
         self.assertEqual(self.state.journal["bluegill"]["count"], 1)
 
+    def test_journal_header_reads_journal_and_fish_tab_reads_fishypedia(self):
+        """The header names the journal while the book's title ceremony keeps its own names (#227)."""
+        text = Text()
+        self.addCleanup(text.close)
+        renderer = UI(text, self.world)
+        drawn = []
+        original = renderer._text
+        def record(frame, label, x, y, size, color, shadow=True, family='mono'):
+            drawn.append(label)
+            return original(frame, label, x, y, size, color, shadow, family)
+        renderer._text = record
+        self.state.set_book_title("book_of_five_waters")
+        for w, h in ((960, 540), (480, 270)):
+            with self.subTest(width=w):
+                drawn.clear()
+                renderer.draw(np.zeros((h, w, 3), np.uint8), self.state, UIState(mode="journal", journal_page=0))
+                self.assertIn("Journal", drawn)
+                self.assertNotIn("The Book of Five Waters", drawn)
+                self.assertIn("Fishypedia", drawn)
+                self.assertEqual(BOOK_TABS[0], "Fishypedia")
+
     def test_title_ceremony_waits_for_the_landing_and_is_once_after_reload(self):
         self.state.set_book_title("book_of_five_waters")
         self.state.x = self.state.z = 0

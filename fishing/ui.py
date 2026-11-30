@@ -3479,7 +3479,7 @@ _HELP = (
     ("THE BOOK", (
         "J opens the book. A/D changes tabs, W/S chooses.",
         "Enter opens a fish or turns a page. J closes it.",
-        "Tabs: Fish, Book, Ripples & Keepsakes, Story,",
+        "Tabs: Fishypedia, Book, Ripples & Keepsakes, Story,",
         "Watch and Week.",
         "Stages: Rumor, Identified (1 catch), Bait known (3),",
         "Verified (5), Mastered (10). Each one toasts.",

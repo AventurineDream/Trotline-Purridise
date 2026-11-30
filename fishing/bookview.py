@@ -11,7 +11,7 @@ from .data import BAIT_BY_ID, LAKES, SPECIES_BY_ID, weight_string
 from .imageops import resize_rgb
 from .narrative import QUEST_IDS, RIPPLE_BY_QUEST
 
-BOOK_TABS = ("Fish", "Book", "Ripples & Keepsakes", "Story", "Watch", "Week")
+BOOK_TABS = ("Fishypedia", "Book", "Ripples & Keepsakes", "Story", "Watch", "Week")
 BOOK_TITLES = {"fishypedia": "Fishypedia", "book_of_five_waters": "The Book of Five Waters",
                "pescapedia": "Pescapedia"}
 ENTRY_IDS = BOOK_SPECIES_IDS + LEGENDARY_IDS
@@ -51,7 +51,8 @@ def book_layout(width, height):
     margin = max(8, min(28, width // 35))
     x, y, w, h = margin, margin, width - margin * 2, height - margin * 2
     pad = 20 if width >= 700 else 10
-    weights = (0.75, 0.75, 1.65, 0.8, 0.8, 0.7)
+    # The narrow layout widens the Fishypedia tab so its name fits beside the other five.
+    weights = (0.75, 0.75, 1.65, 0.8, 0.8, 0.7) if width >= 700 else (1.2, 0.7, 1.5, 0.75, 0.75, 0.65)
     tabs, tx = [], x + pad
     for weight in weights:
         tw = int((w - pad * 2) * weight / sum(weights))
@@ -372,7 +373,8 @@ class BookView:
         self.ui.book_detail_pages = 1
         self.fill((l.x - 5, l.y - 5, l.w + 10, l.h + 10), LEATHER)
         self.fill((l.x, l.y, l.w, l.h), PAPER)
-        title = BOOK_TITLES.get(self.state.v2["book"].get("title"), "Fishypedia")
+        # The header names the journal itself; the Fish tab carries the Fishypedia name (#227).
+        title = "Journal"
         title_size = self.head
         while title_size > 1 and self.u.cell(title_size)[1] > (36 if self.frame.shape[1] >= 700 else 26):
             title_size -= 1
