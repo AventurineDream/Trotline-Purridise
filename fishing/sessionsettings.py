@@ -175,7 +175,8 @@ class SettingsMixin:
             self.state.toast("Dev mode off. The reset stays unsaved; Main menu, then Continue, loads your save.")
         else:
             self.set_dev_mode(False)
-            self.state.toast("Dev mode off. Saves resume.")
+            # Said plainly because the next save keeps whatever the panel changed (#229).
+            self.state.toast("Dev mode off. Saves resume and keep dev changes.")
 
     def _keybindings_keys(self, keys, dt: float) -> None:
         settings = self.state.v2.setdefault("settings", {})
