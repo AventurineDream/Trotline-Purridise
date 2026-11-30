@@ -200,7 +200,7 @@ def run(*, software=False, save_path: str | Path | None = None, dev=False,
                 audio.blip(kind)
             if session.quit:
                 break
-            platform.set_pointer_visible(session.ui.mode != "play" or session.ui.whale_return)
+            _sync_pointer(platform, session)
             viewport = keys.viewport
             if viewport[0] <= 0 or viewport[1] <= 0:
                 # Keep consuming window/input events without allocating empty render targets.
@@ -291,6 +291,8 @@ def run(*, software=False, save_path: str | Path | None = None, dev=False,
             else:
                 frame_deadline += math.ceil(-remaining / period) * period
     finally:
+        # Free a confined pointer before anything below can raise (#224).
+        platform.set_pointer_grab(False)
         # Frozen builds run on threads the interpreter joins at exit: stop them first (#168).
         shutdown_stores()
         if session.ui.mode != "title":
@@ -376,7 +378,9 @@ def _await_world(platform, session, load: _WorldLoad, frame) -> World | None:
     """
     # Re-present and poll at 30 Hz: the card stays current and the OS sees window events
     # far more often than its not-responding timeout. done.wait returns as soon as the
-    # World is ready, so this cadence adds no delay to the swap.
+    # World is ready, so this cadence adds no delay to the swap. The pointer is freed first:
+    # this loop never syncs the grab, so a focus loss here must not leave it confined (#224).
+    platform.set_pointer_grab(False)
     while not load.done.wait(1 / 30):
         if platform.poll(0.0).quit:
             session.quit = True
@@ -496,6 +500,9 @@ def _play_starlight(platform, session, source, destination, start, end, reduced,
     """
     from . import starlight
     begin = platform.ticks()
+    # A trip can start from play with the pointer confined; this loop never syncs the grab,
+    # so free it now and let the main loop re-apply the play policy on arrival (#224).
+    platform.set_pointer_grab(False)
     while True:
         frame_started = time.perf_counter()
         elapsed = (platform.ticks() - begin) / 1000.0
@@ -524,6 +531,26 @@ def _play_starlight(platform, session, source, destination, start, end, reduced,
         remaining = period - (time.perf_counter() - frame_started)
         if remaining > 0:
             time.sleep(remaining)
+
+
+def _sync_pointer(platform, session: Session) -> None:
+    """Show the pointer outside play, and confine it to the window while playing with focus.
+
+    Play hides the pointer (mouse look turns the view with it) and keeps it inside the window,
+    so a sweep cannot carry it onto another display. Menus, the chart and the pause screen show
+    it and leave it free. Whale return shows it too, but it stays in play, so it stays confined.
+    Losing focus releases the grab, since `session.focused` is false then.
+
+    Args:
+        platform: The Platform (or a stand-in with the same two setters).
+        session: The Session whose mode, whale return and focus decide both states.
+
+    Side effects:
+        Calls the platform's cursor and grab setters; each is a no-op when unchanged.
+    """
+    playing = session.ui.mode == "play"
+    platform.set_pointer_visible(not playing or session.ui.whale_return)
+    platform.set_pointer_grab(playing and session.focused)
 
 
 def _camera(renderer: Renderer, session: Session):

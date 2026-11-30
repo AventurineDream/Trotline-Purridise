@@ -6,8 +6,9 @@ turn as a yaw and pitch offset in radians. That offset is runtime state and is n
 These helpers hold the arithmetic, away from SDL and the renderers, so the tests can pin
 gain, clamps and recentring exactly.
 
-Constraints: the pointer is hidden during play but not captured (no relative mouse mode), so a
-sweep stops where the pointer reaches the window edge. Menus and the whale return show it again.
+Constraints: in play the pointer is hidden and confined to the window (Platform.set_pointer_grab),
+so a sweep stops at the window edge and cannot cross to another display. Menus show the pointer
+and release it. The whale return shows it but stays confined, as it is still play.
 A turn never passes the keyboard look's pitch bounds or YAW_LIMIT.
 """
 import math

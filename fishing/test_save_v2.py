@@ -181,6 +181,7 @@ class SaveV2Checks(unittest.TestCase):
                         "ambience": 1.0, "sfx": 1.0},
             "collar_visible": True,
             "third_person": False,
+            "hide_hints": False,
             "auto_anchor": False,
             "mouse_look": "normal",
             "key_bindings": default_key_bindings(),

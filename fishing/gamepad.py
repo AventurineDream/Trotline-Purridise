@@ -28,6 +28,7 @@ BUTTON_X = 2
 BUTTON_Y = 3
 BUTTON_BACK = 4
 BUTTON_START = 6
+BUTTON_LEFTSTICK = 7  # pressing the left stick in
 BUTTON_RIGHTSTICK = 8  # pressing the right stick in
 BUTTON_LEFTSHOULDER = 9
 BUTTON_RIGHTSHOULDER = 10
@@ -79,6 +80,7 @@ ACTION_SYMBOLS = {
     "menu_up": "up", "menu_down": "down", "menu_left": "left",
     "menu_right": "right",
     "select": "return", "alternate_select": "space", "cancel": "esc",
+    "camera_view": "p", "hide_hints": "u",
 }
 
 DEFAULT_KEY_BINDINGS = {
@@ -93,6 +95,7 @@ DEFAULT_KEY_BINDINGS = {
     "menu_up": "up", "menu_down": "down", "menu_left": "left",
     "menu_right": "right",
     "select": "return", "alternate_select": "space", "cancel": "esc",
+    "camera_view": "p", "hide_hints": "u",
 }
 
 # These actions share the same canonical game key in different contexts. Keep
@@ -117,6 +120,7 @@ BUTTON_ACTIONS = {
     BUTTON_B: ("esc",),
     BUTTON_X: ("f",),
     BUTTON_BACK: ("tab",),
+    BUTTON_LEFTSTICK: ("u",),
     BUTTON_RIGHTSTICK: ("x",),
     BUTTON_START: ("esc",),
     BUTTON_LEFTSHOULDER: ("g",),

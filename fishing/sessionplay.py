@@ -69,12 +69,33 @@ class PlayMixin:
             self._open_e()
         if "x" in keys.pressed:
             self._cycle_chart_zoom()
+        if "p" in keys.pressed:
+            self._toggle_camera_view()
+        if "u" in keys.pressed:
+            self._toggle_hints()
 
     def _cycle_chart_zoom(self):
         """Step the corner chart to its next CHART_ZOOMS level, back to 1x after the last."""
         zooms = CHART_ZOOMS
         current = self.ui.chart_zoom if self.ui.chart_zoom in zooms else zooms[0]
         self.ui.chart_zoom = zooms[(zooms.index(current) + 1) % len(zooms)]
+
+    def _toggle_camera_view(self):
+        """Switch between first and third person, as the Settings Camera view row does, and save.
+
+        The toast names the view now in use, since a hotkey change is easy to miss.
+        """
+        settings = self.state.v2.setdefault("settings", {})
+        third = settings.get("third_person") is not True
+        settings["third_person"] = third
+        self.state.toast("Third-person view." if third else "First-person view.")
+        self.save()
+
+    def _toggle_hints(self):
+        """Show or hide the play control-hint bar, and save the choice with the settings."""
+        settings = self.state.v2.setdefault("settings", {})
+        settings["hide_hints"] = settings.get("hide_hints") is not True
+        self.save()
 
     def _open_well(self):
         self.ui.mode = "well"

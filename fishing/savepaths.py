@@ -294,6 +294,7 @@ def default_v2(state=None) -> dict:
                         "ambience": 1.0, "sfx": 1.0},
             "collar_visible": True,
             "third_person": False,
+            "hide_hints": False,
             "auto_anchor": False,
             "mouse_look": "normal",
             "key_bindings": default_key_bindings(),
@@ -368,7 +369,8 @@ def _valid_leaf(value, default, path: str) -> bool:
         return value in MOUSE_LOOK_LEVELS
     if path in ("v2.settings.dyslexia_font", "v2.settings.reduced_motion",
                 "v2.settings.captions", "v2.settings.collar_visible",
-                "v2.settings.third_person", "v2.profile.collar.visible"):
+                "v2.settings.third_person", "v2.settings.hide_hints",
+                "v2.profile.collar.visible"):
         return type(value) is bool
     if path.startswith("v2.settings.volumes."):
         try:

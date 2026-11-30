@@ -47,7 +47,8 @@ from .world import ZONE_NAME, World
 from .gamepad import (
     ACTION_ALIASES, ACTION_SYMBOLS, BUTTON_A, BUTTON_B, BUTTON_BACK,
     BUTTON_DPAD_DOWN, BUTTON_DPAD_LEFT, BUTTON_DPAD_RIGHT, BUTTON_DPAD_UP,
-    BUTTON_LEFTSHOULDER, BUTTON_RIGHTSHOULDER, BUTTON_RIGHTSTICK, BUTTON_START, BUTTON_X, BUTTON_Y,
+    BUTTON_LEFTSHOULDER, BUTTON_LEFTSTICK, BUTTON_RIGHTSHOULDER, BUTTON_RIGHTSTICK,
+    BUTTON_START, BUTTON_X, BUTTON_Y,
     default_key_bindings, normalize_key_bindings,
 )
 from .boat import (
@@ -148,6 +149,8 @@ TEXT_BACKING = (9, 17, 19)
 TEXT_BACKING_ALPHA = 0.80
 # HUD panels: dark enough that DIM text keeps 4.5:1 over a white noon sky.
 HUD_PANEL_ALPHA = 0.74
+# Pixels between the play HUD's control-hint bar and the corner panels stacked above it.
+HINT_BAR_GAP = 8
 GAME_TITLE = "Trotline Purridise"
 BOOK_STAGE_UP_COUNTS = frozenset(
     threshold for threshold, _stage in BOOK_STAGES if threshold >= 3
@@ -180,6 +183,8 @@ KEY_ACTION_LABELS = {
     "menu_up": "Menu up", "menu_down": "Menu down",
     "menu_left": "Menu left", "menu_right": "Menu right",
     "select": "Select",
+    "camera_view": "Camera: first or third person",
+    "hide_hints": "Hide control hints",
 }
 
 _ZONE_LABELS = {
@@ -902,7 +907,8 @@ class UI:
             text_size = 1
         self._text_scale = TEXT_SIZE_SCALES[text_size]
         self._dyslexia_font = bool(settings.get("dyslexia_font", False))
-        self._hud_rects = []  # the HUD's top panels this frame; toasts keep clear of them
+        # HUD top panels and play prompts this frame; toasts keep clear of them.
+        self._hud_rects = []
         mode = ui.mode
         h, w = frame.shape[:2]
         scroll = {"title": "title", "saves": "saves", "pause": "pause", "settings": "settings",
@@ -1660,6 +1666,14 @@ class UI:
         unit = h / 720 * scale
         size,small = max(16,int(22*unit/scale)),max(11,int(12*unit/scale))
         m = max(12,int(26*unit))
+        # The control-hint bar (or its hidden chip) is the bottom-most HUD row. The corner
+        # panels stack above it, so a wide bar never covers the chart or the Aboard card.
+        # A quarter of the height at most: wider fonts (DejaVu on Ubuntu) wrap more lines,
+        # and at 320x180 an unbounded bar pushed the lake chart off the top of the frame.
+        bindings = normalize_key_bindings(_saved_bindings(state))
+        hints, hints_h = (self._control_hints(state, ui, bindings, small, w - 2 * m - 24, h // 4)
+                          if interactions else ((), 0))
+        bottom = h - m - (hints_h + HINT_BAR_GAP if hints else 0)
         from . import calendar
         weather = calendar.weather_at(state).replace("_", " ").upper()
         clock = calendar.day_name(state.game_minutes)[:3] + " " + clock_string(state.game_minutes)
@@ -1761,7 +1775,7 @@ class UI:
                        WARN if state.fuel<state.boat.tank*0.15 else DIM,False,"sans")
         if state.boat.fuelled and state.boat.tank > 0 and state.fuel < state.boat.tank * 0.15:
             level = "EMPTY" if state.fuel <= 0.001 else "LOW FUEL"
-            recovery = self._controls(ui, "R tow · Boats", "Call tow · Boats")
+            recovery = self._controls(ui, f"{_glyph(bindings['tow'])} tow · Boats", "Call tow · Boats")
             label = self._trim(f"{level} · {recovery}", small, rw - 32)
             self._text(frame, label, rx + 16, m + int(151 * unit), small, WARN, False, "sans")
         elif state.boat.power == "sail":
@@ -1787,7 +1801,7 @@ class UI:
             label = self._trim(" · ".join(parts), small, rw - 32) if parts else state.boat.name
             self._text(frame, label, rx+16, m+int(151*unit), small, GOLD if parts else DIM, False, "sans")
         sw,stat_h = int(208*unit)+32,int(106*unit)+12
-        sx,sy = w-m-sw,h-m-stat_h
+        sx,sy = w-m-sw,bottom-stat_h
         self._panel(frame,sx,sy,sw,stat_h,0.80)
         self._text(frame,"ABOARD",sx+16,sy+12,small,GOLD,False,"sans")
         self._text(frame,dollars(state.money),sx+sw-self._measure(dollars(state.money),size,"serif")-16,
@@ -1803,22 +1817,24 @@ class UI:
         self._text(frame,f"{bait}  {state.bait.get(state.preferred_bait,0)}",
                    sx+16,sy+int(95*unit),small,DIM,False,"sans")
         lines_h = self._lines_panel(frame, state, sx, sy - 8, sw, small)
-        map_h = self._minimap(frame, state, m, h - m, ui.input_device, ui.chart_zoom)
+        map_h = self._minimap(frame, state, m, bottom, ui.input_device, ui.chart_zoom)
         if not interactions:
             return
         npc = nearby_npc(state)
         if npc is None and ui.settle_prompt:
             # Settle In (V1-34) uses the hail key while no cat is in range.
-            hail = "RB" if ui.input_device == "gamepad" else "C"
+            hail = "RB" if ui.input_device == "gamepad" else _glyph(bindings["hail"])
             label = ui.settle_prompt.replace("{key}", hail)
-            px, py = m, h - m - max(map_h, stat_h + lines_h) - 34 - 8
+            px, py = m, bottom - max(map_h, stat_h + lines_h) - 34 - 8
             self._panel(frame, px, py, self._measure(label, small) + 32, 34)
+            self._hud_rects.append((px, py, self._measure(label, small) + 32, 34))
             self._text(frame, label, px+16, py+7, small, INK, False, "sans")
         if npc is not None:
-            hail = "RB" if ui.input_device == "gamepad" else "C"
+            hail = "RB" if ui.input_device == "gamepad" else _glyph(bindings["hail"])
             label = f"{hail}  Hail {npc.name}"
-            px, py = m, h - m - max(map_h, stat_h + lines_h) - 34 - 8
+            px, py = m, bottom - max(map_h, stat_h + lines_h) - 34 - 8
             self._panel(frame, px, py, self._measure(label, small) + 56, 34)
+            self._hud_rects.append((px, py, self._measure(label, small) + 56, 34))
             # A small procedural paw wave avoids a font-dependent emoji.
             self._round_fill(frame, px+9, py+16, 14, 10, GOLD, 1.0)
             for dx, dy in ((7, 9), (13, 5), (20, 6), (26, 11)):
@@ -1827,21 +1843,108 @@ class UI:
         prompt = _prompt_for_device(state.prompt(self.world), ui.input_device)
         if prompt:
             pw = self._measure(prompt,small+2)+32
-            px,py = (w-pw)//2,h-m-max(map_h,stat_h+lines_h)-int(35*unit)-8
+            px,py = (w-pw)//2,bottom-max(map_h,stat_h+lines_h)-int(35*unit)-8
             if npc is not None:
                 py -= 42
             self._panel(frame,px,py,pw,int(30*unit)+8,0.72)
+            self._hud_rects.append((px, py, pw, int(30*unit)+8))
             self._text(frame,prompt,px+16,py+5,small+2,INK,False,"sans")
+        return self._draw_control_hints(frame, hints, hints_h, small, m)
+
+    def _control_hints(self, state, ui: UIState, bindings, size: int, max_w: int,
+                       max_h: int | None = None) -> tuple[list[str], int]:
+        """The lines of the bottom control-hint bar, and the bar's total height in pixels.
+
+        Keyboard hints name the keys bound in the saved settings, through play_hint_phrases;
+        a pad gets its fixed wording. With the hints hidden the bar shrinks to one chip that
+        names the key which shows them again, so the player can always bring them back.
+
+        Args:
+            state: The game state, whose boat decides the Engine and Sail phrases.
+            ui: Supplies the input device that picks keyboard or pad wording.
+            bindings: Normalized key bindings (normalize_key_bindings), so remapped keys show.
+            size: Font size of the small HUD text, in pixels.
+            max_w: Widest line allowed, in pixels, before phrases wrap onto a new line.
+            max_h: Tallest bar allowed, in pixels, or None for no limit. When the wrapped
+                hints are taller, phrases are dropped from the end of the list (the least
+                used ones), always keeping the last phrase, the Hide key, so a tiny or
+                wide-font window still leaves room for the chart and the Aboard card.
+
+        Returns:
+            (lines, height): the lines top to bottom, and the bar's height in pixels including
+            its padding. Empty lines never occur.
+        """
+        settings = state.v2.get("settings", {}) if isinstance(state.v2, dict) else {}
+        fuelled = state.boat.fuelled
         if ui.input_device == "gamepad":
-            hint = "LS drive  LT/RT lever  Y Bot / hold Nap  X Set  A Check  RB Hail  Back Chart  Start Pause"
+            hide = "LS click"
         else:
-            hint = "B Bot  Shift Idle Q Sail  F Set  E Landing  Z Nap  C Hail  H Help" if state.boat.power=="sail" else "B Bot  Shift Idle  F Set  E Check  R Tow  Z Nap  C Hail  H Help"
-        hint_w = self._measure(hint,small)
-        hint_h = small + 16
-        hint_x, hint_y = (w-hint_w-24)//2, h-m-hint_h
-        self._panel(frame,hint_x,hint_y,hint_w+24,hint_h,0.88)
-        self._center(frame,hint,w/2,hint_y+6,small,INK)
-        return hint_y
+            hide = _glyph(bindings["hide_hints"])
+        if settings.get("hide_hints") is True:
+            phrases = (f"{hide}  Show hints",)
+        elif ui.input_device == "gamepad":
+            phrases = pad_hint_phrases(fuelled=fuelled)
+        else:
+            phrases = play_hint_phrases(bindings, fuelled=fuelled,
+                                        sailing=state.boat.power == "sail")
+        line_h = self.cell(size)[1]
+        lines = self._wrap_phrases(phrases, size, max_w)
+        if max_h is not None:
+            max_lines = max(1, (max_h - 12) // (line_h + 2))
+            kept = list(phrases)
+            while len(lines) > max_lines and len(kept) > 1:
+                del kept[-2]
+                lines = self._wrap_phrases(kept, size, max_w)
+        return lines, len(lines) * (line_h + 2) + 12
+
+    def _wrap_phrases(self, phrases, size: int, max_w: int) -> list[str]:
+        """Join phrases with the hint separator, breaking lines only between phrases.
+
+        A key stays with its action, so a phrase is never split. A phrase wider than
+        `max_w` on its own is trimmed, which only happens at tiny sizes.
+
+        Args:
+            phrases: The hint's phrases, in reading order.
+            size: Font size in pixels of the sans text they are drawn in.
+            max_w: Widest line in pixels.
+
+        Returns:
+            The lines top to bottom; an empty list for no phrases.
+        """
+        lines: list[str] = []
+        line = ""
+        for phrase in phrases:
+            trial = phrase if not line else line + "  ·  " + phrase
+            if line and self._measure(trial, size, "sans") > max_w:
+                lines.append(line)
+                line = phrase
+            else:
+                line = trial
+        if line:
+            lines.append(line)
+        return [self._trim(text, size, max_w, "sans") for text in lines]
+
+    def _draw_control_hints(self, frame, lines, block_h: int, size: int, margin: int) -> int:
+        """Paint the control-hint bar centred on the frame's foot, above the margin.
+
+        Args:
+            frame: RGB UI frame, drawn in place.
+            lines: The bar's lines from _control_hints, top to bottom.
+            block_h: The bar's height in pixels, from _control_hints.
+            size: Font size in pixels of the sans text.
+            margin: Distance in pixels from the frame's bottom edge to the bar.
+
+        Returns:
+            The bar's top edge in pixels, which captions stack above.
+        """
+        h, w = frame.shape[:2]
+        widest = max(self._measure(line, size, "sans") for line in lines)
+        top = h - margin - block_h
+        self._panel(frame, (w - widest - 24) // 2, top, widest + 24, block_h, 0.88)
+        line_h = self.cell(size)[1]
+        for index, line in enumerate(lines):
+            self._center(frame, line, w / 2, top + 6 + index * (line_h + 2), size, INK)
+        return top
 
     def _minimap(self, frame, state, margin, bottom, input_device="keyboard", zoom=1) -> int:
         """Draw the corner chart; return its height in pixels, panel included.
@@ -3825,7 +3928,8 @@ _KEYBOARD_ROWS = (
         (("Check/land", ("check_or_land",)), ("Raise sail", ("sail",))),
         (("Call a tow", ("tow",)), ("Bot out/back", ("bot",))),
         (("Bot's chime", ("bot_tool",)), ("Hail, talk", ("hail",))),
-        (("Engine", ("engine",)), None),
+        (("Engine", ("engine",)), ("Camera view", ("camera_view",))),
+        (("Hide hints", ("hide_hints",)), None),
     )),
     ("KEYBOARD: THE REST", (
         (("Time scale", ("time_scale",)), ("Catnap", ("catnap",))),
@@ -3851,6 +3955,7 @@ _PAD_BUTTON_ROWS = (
     ((BUTTON_RIGHTSHOULDER,), "RB", "Hail a cat; go on talking"),
     ((BUTTON_START,), "Start", "Pause"),
     ((BUTTON_BACK,), "Back", "Chart"),
+    ((BUTTON_LEFTSTICK,), "LS click", "Hide or show the control hints"),
     ((BUTTON_RIGHTSTICK,), "RS click", "Zoom the corner chart: 1x, 2x, 4x"),
     ((BUTTON_DPAD_UP, BUTTON_DPAD_DOWN, BUTTON_DPAD_LEFT, BUTTON_DPAD_RIGHT),
      "D-pad", "Move through menus, tabs and pages"),
@@ -3867,6 +3972,60 @@ _PAD_STICK_ROWS = (
 
 def _glyph(key: str) -> str:
     return _KEY_GLYPHS.get(key) or UI._key_name(key)
+
+
+def play_hint_phrases(bindings, *, fuelled: bool, sailing: bool) -> tuple[str, ...]:
+    """The keyboard phrases of the play control-hint bar, each naming the key bound to its action.
+
+    Args:
+        bindings: Normalized key bindings (normalize_key_bindings), so a remapped key shows.
+        fuelled: Whether the boat has an engine. The Engine phrase shows only then, as the
+            pause menu's engine row does.
+        sailing: Whether the boat is under sail. Sail shows and Landing replaces Check, and
+            Tow drops out, as the bar has always read on a sailboat.
+
+    Returns:
+        The phrases in reading order. The HUD joins and wraps them.
+    """
+    def key(action: str) -> str:
+        return _glyph(bindings[action])
+
+    phrases = [
+        f"{key('throttle_up')}/{key('throttle_down')} Throttle",
+        f"{key('steer_left')}/{key('steer_right')} Steer",
+        f"{key('idle')} Idle",
+    ]
+    if fuelled:
+        phrases.append(f"{key('engine')} Engine")
+    if sailing:
+        phrases.append(f"{key('sail')} Sail")
+    phrases.append(f"{key('set_line')} Set")
+    phrases.append(f"{key('check_or_land')} {'Landing' if sailing else 'Check'}")
+    if not sailing:
+        phrases.append(f"{key('tow')} Tow")
+    phrases += [
+        f"{key('bot')} Bot", f"{key('catnap')} Nap", f"{key('hail')} Hail",
+        f"{key('pause')} Pause", f"{key('camera_view')} Camera", f"{key('help')} Help",
+        f"{key('hide_hints')} Hide hints",
+    ]
+    return tuple(phrases)
+
+
+def pad_hint_phrases(*, fuelled: bool) -> tuple[str, ...]:
+    """The gamepad phrases of the play control-hint bar, in fixed pad wording.
+
+    The pad has no engine or camera button of its own: the engine is in the pause menu that
+    Start opens, and the camera stays a Settings choice. Left stick clicks hide the hints.
+
+    Args:
+        fuelled: Whether the boat has an engine, so the pause menu offers one.
+
+    Returns:
+        The phrases in reading order.
+    """
+    pause = "Start Pause, Engine" if fuelled else "Start Pause"
+    return ("LS steer", "LT/RT throttle", "Y Bot / hold Nap", "X Set", "A Check",
+            "RB Hail", "Back Chart", pause, "LS click Hide hints")
 
 
 def _keyboard_cell(bindings, item) -> tuple:
