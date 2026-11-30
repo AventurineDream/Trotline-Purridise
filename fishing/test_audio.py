@@ -232,6 +232,15 @@ class Mixer(unittest.TestCase):
                                      volumes={**quiet, "music": 0.0}, cues=cue)
         self.assertEqual(int(np.max(np.abs(muted))), 0)
 
+    def test_an_offline_render_cue_at_time_zero_starts_the_piece_at_zero(self):
+        """render_offline fires cues before its first mixed block; a cue at t=0 must still
+        start the piece at zero instead of after the 60-120 s opening rest (#202 review)."""
+        quiet = {"ambience": 0.0, "sfx": 0.0}
+        audio = Audio(device=False, tier="low")
+        heard = unit(audio.render_offline(4.0, lake_id="cedar", hour=12.0, volumes=quiet,
+                                          cues=[(0.0, soundscape.MUSIC_CUE)]))
+        self.assertGreater(dbfs(heard[:audio.rate]), -40.0)
+
     def test_a_bite_ducks_the_music_as_it_ducks_the_ambience(self):
         """#168: a priority cue turns the music down by DUCK_GAIN, as it does the ambience, so
         the bite stays clear over a piece. The bite is muted here, so only its duck is heard."""

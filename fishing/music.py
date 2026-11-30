@@ -18,7 +18,8 @@ Constraints:
   equal power), a SWITCH_SECONDS dip follows, and the new lake's first piece fades in. Nothing
   is cut, and the two lakes never sound together.
 - A cue starts the queued piece now if the layer is resting. During a piece it removes the
-  rest after that piece, so the next piece follows as soon as this one has faded out.
+  rest after that piece, so the next piece follows as soon as this one has faded out. A cue
+  that arrives before the first block is held and starts the first piece at once.
 - Mute drops the sounding piece at once (`stop`) and cancels any crossover.
 - The store holds at most RESIDENT_PIECES pieces: the sounding one and the next one.
 """
@@ -102,6 +103,7 @@ class Layer:
         self._active: _Playlist | None = None  # the lake whose rotation is playing
         self._switch: _Playlist | None = None  # the lake being crossed over to, if any
         self._rest = 0.0                       # silence left before the queued piece may start
+        self._cued = False                     # a cue held until the first lake is playing
         self._piece: songs.Song | None = None  # the sounding piece
         self._bed: synth.Bed | None = None
         self._cursor = 0
@@ -112,9 +114,13 @@ class Layer:
         """Dawn, dusk or a staged story moment: the queued piece starts as soon as it may.
 
         While resting that is now. While a piece sounds, the rest after it is dropped, so the
-        next piece follows as soon as this one has faded out.
+        next piece follows as soon as this one has faded out. Before the first block has
+        mixed (no lake visited yet) the cue is held and applied to the first rest, so a scene's
+        opening beat is not lost to the 60-120 s opening rest.
         """
-        if self._active is not None:
+        if self._active is None:
+            self._cued = True
+        else:
             self._rest = 0.0
 
     def stop(self) -> None:
@@ -147,7 +153,10 @@ class Layer:
         """
         if self._active is None:
             self._active = self._playlist(lake)
-            self._rest = self._active.rotation.rest()
+            self._rest = self._active.rotation.rest()  # drawn even when cued: keeps the stream
+            if self._cued:
+                self._rest = 0.0
+                self._cued = False
         elif lake == self._active.lake:
             self._switch = None  # back on the lake that was playing: its piece fades back in
         elif self._piece is None:

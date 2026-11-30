@@ -393,6 +393,15 @@ class Layer(unittest.TestCase):
         self.assertEqual(len(clock.starts), 1)
         self.assertLess(clock.starts[0][0], 1.0 + 2 * BLOCK_S)
 
+    def test_a_cue_before_the_first_advance_starts_the_requested_piece_at_once(self):
+        """A cue that arrives before the mixer's first block (a scene-start story beat) must
+        not be lost: the first piece is the one requested, with no opening rest (#202 review)."""
+        self.layer.cue()
+        clock = Clock(self.layer).run(1.0, "briar")
+        self.assertEqual(len(clock.starts), 1)
+        self.assertLess(clock.starts[0][0], 2 * BLOCK_S)
+        self.assertEqual(clock.starts[0][1], songs.key(music.Rotation("briar").next()))
+
     def test_a_cue_during_a_piece_removes_the_rest_after_it(self):
         clock = Clock(self.layer).run(1.0, "briar")
         self.layer.cue()
