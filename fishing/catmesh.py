@@ -36,6 +36,11 @@ HEAD_CHANNELS = (RIG_HEAD, RIG_EAR, RIG_EAR_R, RIG_EYE)
 HEAD_ATTIRE = ("cap", "spectacles", "goggles")
 HEAD_PARTS = (HEAD, MUZZLE, NOSE, EYE, EAR, INNER_EAR, WHISKER, PUPIL)
 HEAD_SCALE = 1.15  # a big, friendly head
+# The head ellipsoid's semi-axes in head units (times HEAD_SCALE and the cat's size), shared by the skull
+# and the ears' root seating so the two cannot drift apart.
+SKULL_RADII = (0.105, 0.092, 0.095)
+# Fraction of an ear's height over which its root is pulled onto the skull (see _seat_root).
+ROOT_SEAT_ALONG = 0.35
 # Authored idle poses (npcs.json). Each has a gesture pose it blends to as the player comes
 # near: sitters and crafters wave, the helmsman waves from the wheel, a napper rouses and
 # looks up. A waving cat is already mid-gesture.
@@ -378,6 +383,37 @@ def _ear(base, tip, width, depth, kind, lod, rot):
     return outer, inner
 
 
+def _seat_root(pos, nrm, along, head_c, head_rot, hs):
+    """Pull the ear points that stand outside the skull back onto its surface, near the root.
+
+    An ear's outer root can start a little outside the head ellipsoid, which leaves its lower edge
+    floating beside the face. Such points move radially onto the skull: fully at the root (along 0),
+    fading to nothing at ROOT_SEAT_ALONG, so the tip and every point already inside the skull keep
+    their place. Their normals blend toward the skull's, so the root shades as the head does.
+
+    Args:
+        pos: (n, 3) ear positions in metres, in the cat frame; nrm: (n, 3) unit normals.
+        along: (n,) 0-1 fraction of each point's way up its ear.
+        head_c: the head's centre in metres; head_rot: its 3×3 rotation; hs: HEAD_SCALE times the cat's size.
+
+    Returns:
+        New float32 (positions, normals) arrays; points not moved keep their input values.
+    """
+    radii = np.asarray(SKULL_RADII, np.float64)
+    local = ((np.asarray(pos, np.float64) - head_c) @ head_rot) / hs  # head units, as build() places them
+    q = np.sum((local / radii) ** 2, axis=1)
+    # Radial projection onto the ellipsoid: a point at ellipsoid radius sqrt(q) moves to radius 1.
+    on_skull = local / np.sqrt(np.maximum(q, 1.0))[:, None]
+    weight = (np.clip(1 - np.asarray(along, np.float64) / ROOT_SEAT_ALONG, 0, 1) * (q > 1))[:, None]
+    seated = np.asarray(head_c, np.float64) + (on_skull * hs) @ head_rot.T
+    normal = on_skull / radii ** 2
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+    out_nrm = np.asarray(nrm, np.float64) * (1 - weight) + (normal @ head_rot.T) * weight
+    out_nrm /= np.maximum(np.linalg.norm(out_nrm, axis=1, keepdims=True), 1e-9)
+    out_pos = np.asarray(pos, np.float64) * (1 - weight) + seated * weight
+    return out_pos.astype(np.float32), out_nrm.astype(np.float32)
+
+
 def _box(centre, half, rot):
     corners = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], np.float32) * half
     pos = corners @ rot.T + centre
@@ -463,7 +499,8 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
         wide = 1.0 + 0.14 * np.clip(v - 0.45, 0, 1) * 2
         return np.stack([wide, np.where(v < 0.3, 0.94, 1.0) * np.ones_like(wide), np.ones_like(wide)], -1)
 
-    p, n, f, a = _ellipsoid(head_c, (0.105 * hs, 0.092 * hs, 0.095 * hs), head_rot, *c["head"], shape=cheeks)
+    skull_r = tuple(r * hs for r in SKULL_RADII)
+    p, n, f, a = _ellipsoid(head_c, skull_r, head_rot, *c["head"], shape=cheeks)
     out.add(p, n, f, HEAD, a)
 
     def on_head(local):
@@ -493,6 +530,9 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
         base = on_head((side * 0.058, 0.062, -0.005))
         tip = on_head((side * 0.078, 0.062 + height, -0.01))
         (op, on_, of, oa), (ip, in_, inf, ia) = _ear(base, tip, 0.036 * hs, 0.018 * hs, kind, lod, head_rot)
+        # Root points that stand off the skull are seated on it, so the outer edge meets the face for every kind.
+        op, on_ = _seat_root(op, on_, oa, head_c, head_rot, hs)
+        ip, in_ = _seat_root(ip, in_, ia, head_c, head_rot, hs)
         out.add(op, on_, of, EAR, oa)
         out.add(ip, in_, inf, INNER_EAR, ia)
         if kind == "tufted":

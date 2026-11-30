@@ -413,6 +413,23 @@ class Rig(unittest.TestCase):
         self.assertGreater(float(spacing.std() / spacing.mean()), 0.15, "forehead bars are evenly spaced")
         self.assertGreater(float(width.std() / width.mean()), 0.15, "forehead bars are one width")
 
+    def test_ear_roots_sit_on_the_skull_for_every_creator_ear(self):
+        """Each ear's root lies on or inside the head ellipsoid, so the outer edge meets the face."""
+        look = skipperlook.appearance(skipperlook.normalize({}), "helm")
+        (hx, hy, hz), hpitch, _hyaw = catmesh.POSE_JOINTS["helm"]["head"]
+        head_c, head_rot = np.array([hx, hy + 0.012, hz], np.float32), catmesh._rot(pitch=hpitch)
+        hs = catmesh.HEAD_SCALE
+        for ears in skipperlook.EARS:
+            for lod in (LOD0, LOD1):
+                with self.subTest(ears=ears, lod=lod):
+                    pos, _n, part, along, _tris, _tags, _pivots = catmesh.build(dict(look, ears=ears), "helm", lod)
+                    local = ((pos - head_c) @ head_rot) / hs
+                    # The tufted tip's tube also starts at along 0, but it sits high above the root.
+                    root = np.isin(part, (catmesh.EAR, catmesh.INNER_EAR)) & (along <= 0.05) & (local[:, 1] < 0.08)
+                    self.assertTrue(root.any())
+                    q = np.sum((local[root] / np.asarray(catmesh.SKULL_RADII)) ** 2, axis=1)
+                    self.assertLessEqual(float(q.max()), 1.0 + 1e-4)
+
     def test_tailless_cats_have_no_tail_geometry_and_keep_the_rest_of_the_body(self):
         """A "tailless" look drops exactly the tail part; every other vertex matches the short-tail cat's."""
         look = skipperlook.appearance(skipperlook.normalize({}))
