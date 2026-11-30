@@ -495,8 +495,8 @@ class Session(StoryMixin,
         self._pointer_activate = False
         if self._route_pointer(keys):
             return
-        # Names use M and Shift as text, not mute or throttle actions.
-        typing = ((mode == "skipper" and self.ui.skipper_typing)
+        # Both name-entry surfaces own input, not the global mute/throttle shortcuts.
+        typing = ((mode == "skipper" and (self.ui.skipper_typing or self.ui.skipper_keyboard))
                   or (mode == "saves" and self.ui.slot_renaming))
         if mode!="title" and not typing and keys.held & {"shift","rshift"}:
             self.state.throttle_setting = 0.0

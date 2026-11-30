@@ -86,6 +86,16 @@ class SkipperCreatorTests(unittest.TestCase):
     def frame(self, width: int = 1280, height: int = 720) -> np.ndarray:
         return np.zeros((height, width, 3), np.uint8)
 
+    def pick_name_key(self, key: str, *, stick: bool = False) -> None:
+        """Reach and press one visible keyboard key through pad directions (or stick aliases)."""
+        target_row, target_col = next((r, row.index(key)) for r, row in enumerate(skipperlook.NAME_GRID) if key in row)
+        ui = self.session.ui
+        while ui.skipper_key[0] != target_row:
+            tap(self.session, "s" if stick else "down", device="gamepad")
+        while ui.skipper_key[1] != target_col:
+            tap(self.session, "d" if stick else "right", device="gamepad")
+        tap(self.session, "return", "e", device="gamepad")
+
     # --- entry, rows and the card -----------------------------------------------------
     def test_the_pause_menu_offers_your_skipper_after_the_livewell(self):
         options = pause_options(self.state)
@@ -404,12 +414,12 @@ class SkipperCreatorTests(unittest.TestCase):
         tap(session, "down", device="gamepad")  # Pattern
         tap(session, "right", device="gamepad")
         tap(session, "up", device="gamepad")  # Name
-        tap(session, "return", device="gamepad")  # A starts typing
-        self.assertTrue(session.ui.skipper_typing)
-        tap(session, "right", device="gamepad")  # the name has no options: the D-pad changes nothing
+        tap(session, "return", device="gamepad")  # A opens the pad keyboard, not physical typing
+        self.assertTrue(session.ui.skipper_keyboard)
+        tap(session, "right", device="gamepad")
         self.assertEqual(self.look()["name"], skipperlook.DEFAULT_NAME)
-        tap(session, "esc", device="gamepad")  # B ends typing
-        self.assertFalse(session.ui.skipper_typing)
+        tap(session, "esc", device="gamepad")  # B discards only the keyboard candidate
+        self.assertFalse(session.ui.skipper_keyboard)
         tap(session, held=("c",), dt=0.5, device="gamepad")  # RB turns the card one way
         self.assertGreater(session.ui.skipper_turn, 0.0)
         tap(session, held=("g",), dt=0.5, device="gamepad")  # LB turns it back
@@ -418,6 +428,77 @@ class SkipperCreatorTests(unittest.TestCase):
         self.assertEqual(session.ui.mode, "pause")
         self.assertEqual(self.state.v2["skipper"]["name"], skipperlook.DEFAULT_NAME)
         self.assertTrue(self.state.v2["skipper"]["created"])
+
+    def test_a_pad_enters_a_distinct_name_and_done_persists_it(self):
+        self.open_from_pause(device="gamepad")
+        tap(self.session, "return", "e", device="gamepad")
+        for key in "milo":
+            self.pick_name_key(key)
+        self.assertEqual(self.look()["name"], skipperlook.DEFAULT_NAME)
+        self.pick_name_key("done")
+        self.assertEqual(self.look()["name"], "Milo")
+        self.assertEqual(self.session.ui.mode, "skipper")
+        finish_creator(self.session, device="gamepad")
+        self.assertEqual(State.load(self.path, self.world).v2["skipper"]["name"], "Milo")
+
+    def test_pad_cancel_discards_the_candidate_and_keeps_the_creator_open(self):
+        self.open_from_pause(device="gamepad")
+        original = deepcopy(self.look())
+        tap(self.session, "return", device="gamepad")
+        self.pick_name_key("x")
+        self.state.throttle_setting = 0.5
+        tap(self.session, "m", held=("shift",))
+        self.assertFalse(self.state.muted)
+        self.assertEqual(self.state.throttle_setting, 0.5)
+        tap(self.session, "esc", device="gamepad")
+        self.assertEqual(self.look(), original)
+        self.assertEqual(self.session.ui.mode, "skipper")
+        self.assertFalse(self.path.exists())
+
+    def test_stick_entry_deletion_empty_default_and_name_limit(self):
+        self.open_from_pause(device="gamepad")
+        tap(self.session, "return", device="gamepad")
+        self.pick_name_key("q", stick=True)
+        self.pick_name_key("w", stick=True)
+        self.pick_name_key("backspace", stick=True)
+        self.pick_name_key("done", stick=True)
+        self.assertEqual(self.look()["name"], "Q")
+        tap(self.session, "return", device="gamepad")
+        for _ in range(skipperlook.NAME_MAX + 1):
+            self.pick_name_key("q")
+        self.pick_name_key("done")
+        self.assertEqual(self.look()["name"], "Q" + "q" * (skipperlook.NAME_MAX - 1))
+        tap(self.session, "return", device="gamepad")
+        self.pick_name_key("clear")
+        self.pick_name_key("done")
+        self.assertEqual(self.look()["name"], skipperlook.DEFAULT_NAME)
+
+    def test_the_pad_keyboard_publishes_only_visible_modal_keys_at_small_sizes(self):
+        self.open_from_pause(device="gamepad")
+        tap(self.session, "return", device="gamepad")
+        for width, height, size in ((w, h, s) for w, h in ((960, 540), (480, 270), (320, 180))
+                                    for s in range(3)):
+            self.state.v2["settings"]["text_size"] = size
+            frame = self.frame(width, height)
+            self.ui.draw(frame, self.state, self.session.ui)
+            targets = self.session.ui.pointer.targets
+            self.assertTrue(all(t.field == "skipper_key" for t in targets))
+            for target in targets:
+                x, y, w, h = target.rect
+                self.assertTrue(0 <= x < x + w <= width and 0 <= y < y + h <= height, target)
+            # Click a real displayed letter, then the displayed Done: only the candidate
+            # changes until Done, and creator save/exit controls cannot leak through.
+            q = next(t for t in targets if t.value == (0, 0))
+            x, y, w, h = q.rect
+            self.session.tick(Keys(mouse_click=(x + w // 2, y + h // 2), viewport=(width, height)), 0.05)
+            self.ui.draw(frame, self.state, self.session.ui)
+            done = next(t for t in self.session.ui.pointer.targets
+                        if skipperlook.NAME_GRID[t.value[0]][t.value[1]] == "done")
+            x, y, w, h = done.rect
+            self.session.tick(Keys(mouse_click=(x + w // 2, y + h // 2), viewport=(width, height)), 0.05)
+            self.assertEqual(self.look()["name"], "Q")
+            self.assertEqual(self.session.ui.mode, "skipper")
+            tap(self.session, "return", device="gamepad")
 
     def test_a_new_skipper_is_named_fluffers_and_the_name_row_has_no_options(self):
         self.assertEqual(skipperlook.DEFAULT_NAME, "Fluffers")

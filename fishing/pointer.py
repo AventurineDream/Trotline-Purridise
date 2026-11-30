@@ -50,7 +50,7 @@ def context(state, ui):
     return (ui.mode, ui.has_save, ui.confirm_new, ui.settings_page, ui.capturing_key,
             ui.shop_tab, ui.set_line, ui.set_sections, ui.set_section,
             ui.journal_page, ui.book_detail_page, ui.book_shelf, ui.book_ceremony,
-            ui.help_spread, ui.skipper_typing, ui.cook_kind, ui.cook_arg,
+            ui.help_spread, ui.skipper_typing, ui.skipper_keyboard, ui.cook_kind, ui.cook_arg,
             getattr(chat, "node_id", None), getattr(chat, "npc_id", None),
             repr(settings), content, ui.check_line, ui.needs_kind, ui.skipper_origin,
             ui.kitchen_from, ui.cook_from, ui.help_from, ui.stage_skip, ui.whale_return,
