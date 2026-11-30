@@ -565,6 +565,7 @@ class UIState:
     slot_i: int = 0
     slot_action_i: int = 0
     slot_renaming: bool = False
+    slot_deleting: bool = False
     slot_name_buf: str = ""
     slot_name_fresh: bool = False
     new_mode_i: int = 0
@@ -823,6 +824,11 @@ def pause_options(state) -> list[str]:
     scale = getattr(state, "time_scale", 1)
     items += ["Call a tow", f"Time {scale}x", "Settings", "Help", "Main menu", "Quit"]
     return items
+
+
+# The save browser's action row in keyboard and pointer order (#205: Delete sits
+# between New save and Back).
+SLOT_ACTIONS = ("Continue", "Rename", "New save", "Delete", "Back")
 
 
 def title_options(has_save: bool) -> list[str]:
@@ -2445,7 +2451,7 @@ class UI:
             self._backed(frame,mark,w-x-self._measure(mark,small,"sans"),guide_y-20,small,DIM,"sans")
 
     def _saves(self, frame, state, ui: UIState):
-        """Draw the scrollable slot browser or its rename draft in frame pixels.
+        """Draw the scrollable slot browser, its rename draft or its delete confirmation.
 
         ui owns the selected slot, action and draft; state is not mutated. Each
         visible row and button publishes pointer geometry for Session to route.
@@ -2457,16 +2463,18 @@ class UI:
         pw, ph = min(w - 20, max(int(w * 0.74), 760)), h - 24
         x, y = (w - pw) // 2, (h - ph) // 2
         self._panel(frame, x, y, pw, ph, 0.96)
-        self._text(frame, "RENAME SAVE" if ui.slot_renaming else "SAVES",
-                   x + m, y + m, head, INK, False, "sans")
+        heading = ("RENAME SAVE" if ui.slot_renaming
+                   else "DELETE SAVE" if ui.slot_deleting else "SAVES")
+        self._text(frame, heading, x + m, y + m, head, INK, False, "sans")
         content_w = pw - 2 * m
         ui.slot_i = _clamp(ui.slot_i, len(ui.slots))
-        ui.slot_action_i %= 4
+        ui.slot_action_i %= len(SLOT_ACTIONS)
         list_top = y + m + head_h + 14
         button_h = max(26, small_h + 12)
         footer_y = y + ph - m - small_h
         button_y = footer_y - button_h - 12
         note_y = button_y - small_h - 10
+        warning = ""
         if ui.slot_renaming:
             name = ui.slot_name_buf + "_"
             self._round_fill(frame, x + m, list_top, content_w, body_h + 16,
@@ -2498,22 +2506,35 @@ class UI:
                     label += " · main save"
                 self._text(frame, self._trim(label, body, content_w - 16), x + m + 8,
                            ry + 3, body, GOLD if selected else INK, False)
-                ui.pointer.add((x + m, ry, content_w, row_h - 2), "activate", "slot_i", index)
+                if not ui.slot_deleting:  # rows must not retarget a pending delete
+                    ui.pointer.add((x + m, ry, content_w, row_h - 2), "activate", "slot_i", index)
             if not ui.slots:
                 self._text(frame, "No saves yet.", x + m, list_top, body, DIM, False)
-            hint = self._controls(ui, "W/S saves · A/D actions · Enter selects · Esc back",
-                                  "D-pad up/down saves · Left/right actions · A select · B back")
-            gap = 8
-            button_w = (content_w - 3 * gap) // 4
-            for index, label in enumerate(("Continue", "Rename", "New save", "Back")):
-                self._pointer_button(frame, ui, label,
-                                     (x + m + index * (button_w + gap), button_y, button_w, button_h),
-                                     "activate", "slot_action_i", index,
-                                     selected=index == ui.slot_action_i)
-        note = ui.note or ("The first typed key replaces the name." if ui.slot_renaming
-                           else "New mornings get their own save.")
+            if ui.slot_deleting and ui.slots:
+                hint = self._controls(ui, "Enter deletes · Esc cancels", "A deletes · B cancels")
+                gap = 12
+                button_w = (content_w - gap) // 2
+                self._pointer_button(frame, ui, "Delete", (x + m, button_y, button_w, button_h),
+                                     "activate", selected=True)
+                self._pointer_button(frame, ui, "Cancel",
+                                     (x + m + button_w + gap, button_y, button_w, button_h))
+                warning = f"Delete {ui.slots[ui.slot_i].name}? This cannot be undone."
+            else:
+                hint = self._controls(ui, "W/S saves · A/D actions · Enter selects · Esc back",
+                                      "D-pad up/down saves · Left/right actions · A select · B back")
+                gap = 8
+                count = len(SLOT_ACTIONS)
+                button_w = (content_w - (count - 1) * gap) // count
+                for index, label in enumerate(SLOT_ACTIONS):
+                    self._pointer_button(frame, ui, label,
+                                         (x + m + index * (button_w + gap), button_y, button_w,
+                                          button_h),
+                                         "activate", "slot_action_i", index,
+                                         selected=index == ui.slot_action_i)
+        note = ui.note or warning or ("The first typed key replaces the name." if ui.slot_renaming
+                                      else "New mornings get their own save.")
         self._text(frame, self._trim(note, small, content_w, "sans"), x + m, note_y,
-                   small, WARN if ui.note else DIM, False, "sans")
+                   small, WARN if ui.note or warning else DIM, False, "sans")
         self._text(frame, self._trim(hint, small, content_w, "sans"), x + m, footer_y,
                    small, DIM, False, "sans")
 

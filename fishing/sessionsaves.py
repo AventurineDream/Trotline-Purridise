@@ -13,7 +13,7 @@ from . import saveslots, skipperlook
 from .quests import autostart_story
 from .savepaths import load_game_save
 from .sim import State
-from .ui import UIState, title_options
+from .ui import SLOT_ACTIONS, UIState, title_options
 from .world import World
 
 
@@ -75,7 +75,7 @@ class SavesMixin:
         ui.slot_i = next((i for i, slot in enumerate(ui.slots)
                           if slot.path == self.save_path), 0)
         ui.slot_action_i = 0
-        ui.slot_renaming = ui.slot_name_fresh = False
+        ui.slot_renaming = ui.slot_name_fresh = ui.slot_deleting = False
         ui.slot_name_buf = ui.note = ""
         ui.mode = "saves"
 
@@ -100,6 +100,14 @@ class SavesMixin:
             if "return" in physical or "return" in gamepad:
                 self._finish_slot_rename()
             return
+        if ui.slot_deleting:
+            # Mirrors the title's New-morning confirmation: Enter/A confirms, Esc/B cancels.
+            if "esc" in keys.pressed:
+                ui.slot_deleting = False
+                ui.note = ""
+            elif self._menu_selected(keys):
+                self._finish_slot_delete()
+            return
         if "esc" in keys.pressed:
             ui.mode = "title"
             return
@@ -111,18 +119,19 @@ class SavesMixin:
                 ui.note = ""
         step = int(keys.tap("right", dt)) - int(keys.tap("left", dt))
         if step:
-            ui.slot_action_i = (ui.slot_action_i + step) % 4
+            ui.slot_action_i = (ui.slot_action_i + step) % len(SLOT_ACTIONS)
             ui.note = ""
         if not self._menu_selected(keys):
             return
-        if ui.slot_action_i == 2:
+        action = SLOT_ACTIONS[ui.slot_action_i % len(SLOT_ACTIONS)]
+        if action == "New save":
             ui.new_mode_i = 0
             ui.mode = "new_mode"
-        elif ui.slot_action_i == 3:
+        elif action == "Back":
             ui.mode = "title"
         elif ui.slots:
             slot = ui.slots[ui.slot_i % len(ui.slots)]
-            if ui.slot_action_i == 1:
+            if action == "Rename":
                 if self.dev:
                     ui.note = "Devmode does not rename saves."
                 elif not slot.path.is_file():
@@ -130,11 +139,48 @@ class SavesMixin:
                 else:
                     ui.slot_name_buf = slot.name
                     ui.slot_renaming = ui.slot_name_fresh = True
+            elif action == "Delete":
+                if self.dev:
+                    ui.note = "Devmode does not delete saves."
+                elif not slot.path.is_file():
+                    ui.note = "No save to delete yet."
+                else:
+                    ui.slot_deleting = True
+                    ui.note = ""
             else:
                 try:
                     self._load_slot(slot)
                 except (OSError, ValueError, KeyError) as error:
                     ui.note = f"That save could not be loaded: {error}"
+
+    def _finish_slot_delete(self):
+        """Delete the selected slot after confirmation and refresh the browser.
+
+        Deleting the save currently in play drops the session back to an unsaved
+        bootstrap (``has_save`` False), so neither autosave nor quit can recreate the
+        file; the in-memory State stays only until a slot is loaded or a morning starts.
+        """
+        ui = self.ui
+        ui.slot_deleting = False
+        if self.dev or not ui.slots:
+            return
+        slot = ui.slots[ui.slot_i % len(ui.slots)]
+        try:
+            deleted = saveslots.delete_slot(self.default_save_path, slot.slug,
+                                            legacy_path=self.legacy_path)
+        except OSError as error:
+            ui.note = f"That save could not be deleted: {error}"
+            return
+        if not deleted:
+            ui.note = "That save is no longer there."
+            return
+        if self.save_path == slot.path:
+            ui.has_save = False
+            self._title_catchup_pending = False
+        index = ui.slot_i
+        self._open_saves()
+        ui.slot_i = min(index, len(ui.slots) - 1)
+        ui.note = f"Deleted {slot.name}."
 
     def _finish_slot_rename(self):
         """Commit the browser's draft and keep the active path and metadata in sync."""

@@ -284,15 +284,22 @@ class Session(StoryMixin,
 
         Side effects:
             Writes ``state`` to ``save_path`` (an atomic temp-file replace) unless Devmode
-            is enabled or the save browser is showing a bootstrap state with no existing
-            active save. An offline catch-up still pending from the title screen is applied
+            is enabled or a pre-game screen (the save browser, the mode chooser, the
+            new-morning Skipper creator, or help opened from the title) is showing a
+            bootstrap state with no existing active save; that also keeps a just-deleted
+            active save from coming back.
+            An offline catch-up still pending from the title screen is applied
             first, measured to when the title opened, so time spent there never counts.
             Refreshes the lake's NPC roster and sets ``ui.has_save``.
 
         Raises:
             OSError: The save file could not be written.
         """
-        if self.dev_mode is not None or (self.ui.mode == "saves" and not self.ui.has_save):
+        ui = self.ui
+        pre_game = (ui.mode in {"saves", "new_mode"}
+                    or (ui.mode == "skipper" and ui.skipper_origin == "new")
+                    or (ui.mode == "help" and ui.help_from == "title"))
+        if self.dev_mode is not None or (pre_game and not ui.has_save):
             return
         if self._title_catchup_pending and self.ui.has_save:
             self.state.catch_up(now=self._continue_catchup_at)
