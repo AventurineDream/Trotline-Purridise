@@ -487,6 +487,30 @@ class Rig(unittest.TestCase):
                     self.assertAlmostEqual(hem, 0.0669, delta=0.001)
         self.assertEqual(counts["helm"], counts["sit_fish"])
 
+    def test_shawl_back_drop_is_half_as_long_again_and_its_front_is_unchanged(self):
+        """The drape hangs about 1.5 times its first-draft drop; the cape's front ATTIRE is untouched."""
+        item = {"kind": "shawl", "color": [0.5, 0.5, 0.5]}
+        # First-draft tip heights of the back drape, and the front cape's (count, min, max) per pose.
+        first_draft_tip = {"helm": 0.39658, "sit_fish": 0.15008}
+        front = {"helm": (40, (-0.12657, 0.51433, 0.00037), (0.12657, 0.64254, 0.11150)),
+                 "sit_fish": (42, (-0.12657, 0.28312, 0.00320), (0.12657, 0.41203, 0.11379))}
+        for pose in ("helm", "sit_fish"):
+            with self.subTest(pose=pose):
+                look = skipperlook.normalize({})
+                look["attire"] = [item]
+                pos, _n, part, _a, _t, tags, pivots = catmesh.build(skipperlook.appearance(look, pose), pose, LOD0)
+                attire = (tags == 0) & (part == catmesh.ATTIRE)
+                back = pos[attire & (pos[:, 2] < 0)]
+                # The drape is rooted just below the neck pivot (see the shawl branch of _attire).
+                root_y = float(pivots.neck[1]) - 0.01
+                ratio = (root_y - float(back[:, 1].min())) / (root_y - first_draft_tip[pose])
+                self.assertAlmostEqual(ratio, 1.5, delta=0.07)
+                count, lo, hi = front[pose]
+                cape = pos[attire & (pos[:, 2] >= 0)]
+                self.assertEqual(len(cape), count)
+                np.testing.assert_allclose(cape.min(axis=0), lo, atol=2e-4)
+                np.testing.assert_allclose(cape.max(axis=0), hi, atol=2e-4)
+
 
 def _luma(rgb) -> float:
     """Rec. 709 luma of an RGB triple in 0..1: the perceived brightness used to judge trim contrast."""

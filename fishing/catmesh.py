@@ -724,12 +724,14 @@ def _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, t
                 p, n, f, a = _box(whistle, np.array([0.008, 0.008, 0.008]) * s, torso_rot)
                 out.add(p, n, f, TRIM, a)
             elif kind == "shawl":
-                # The drape: a tapered tail hanging down the back from the cape.
+                # The drape: a tapered tail hanging down the back from the cape. Its drop is 50% longer than its
+                # first draft (the back panel was too short); its depth and the cape's front are unchanged.
                 root = neck + torso_rot @ np.array([0.0, -0.01 * s, -0.06 * s * build_])
+                drape = 1.5
                 pts = [root,
-                       root + torso_rot @ np.array([0.0, -0.08 * s, -0.11 * s * build_]),
-                       root + torso_rot @ np.array([0.0, -0.16 * s, -0.07 * s * build_]),
-                       root + torso_rot @ np.array([0.0, -0.22 * s, -0.02 * s * build_])]
+                       root + torso_rot @ np.array([0.0, -0.08 * s * drape, -0.11 * s * build_]),
+                       root + torso_rot @ np.array([0.0, -0.16 * s * drape, -0.07 * s * build_]),
+                       root + torso_rot @ np.array([0.0, -0.22 * s * drape, -0.02 * s * build_])]
                 p, n, f, a = _tube(pts, [0.042 * s, 0.038 * s, 0.024 * s, 0.008 * s], max(3, counts["tube"] - 3))
                 out.add(p, n, f, ATTIRE, a)
                 # Trim in the secondary colour: a band round the cape's lower edge and one on the drape's tip.
