@@ -2155,6 +2155,11 @@ class _ContentV2Validator:
                     self.bubbles(filename, f"{where}.story[{i}]", part)
 
     def cat_look(self, filename, where, look, *, twin_allowed):
+        """Validate one shared cat appearance and collect diagnostics; return None.
+
+        `filename` and `where` locate errors in content; `look` includes linear 0-1 RGB
+        attire colours and optional stored trim. `twin_allowed` controls nested cats.
+        """
         if not isinstance(look, dict):
             self.error(filename, where, "expected an object")
             return
@@ -2194,12 +2199,15 @@ class _ContentV2Validator:
         else:
             kinds = []
             for i, item in enumerate(attire):
-                if not isinstance(item, dict) or set(item) != {"kind", "color"}:
-                    self.error(filename, f"{at}attire[{i}]", "expected kind and color")
+                if (not isinstance(item, dict) or not {"kind", "color"} <= item.keys()
+                        or item.keys() - {"kind", "color", "trim_color"}):
+                    self.error(filename, f"{at}attire[{i}]", "expected kind, color and optional trim_color")
                     continue
                 if self.enum(filename, f"{at}attire[{i}].kind", item["kind"], _CAT_ATTIRE):
                     kinds.append(item["kind"])
                 colour(f"attire[{i}].color", item["color"])
+                if "trim_color" in item:
+                    colour(f"attire[{i}].trim_color", item["trim_color"])
             if len(set(kinds)) != len(kinds):
                 self.error(filename, at + "attire", "expected each attire kind once")
         pose = look.get("pose")

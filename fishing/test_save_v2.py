@@ -243,6 +243,32 @@ class SaveV2Checks(unittest.TestCase):
         self.assertEqual(loaded.v2["skipper"], state.v2["skipper"])
         self.assertEqual(format_text("Morning, {Skipper}.", loaded), "Morning, Mochi.")
 
+    def test_legacy_jacket_trim_is_derived_once_then_saved_independently(self):
+        """Loading preserves the old look, and later primary edits never recouple the saved trim."""
+        from .catmesh import trim_rgb
+        from .skipperlook import cycle
+        self.migrate_fixture("mid_game.json")
+        raw = self.read(self.save_path)
+        primary = [0.16, 0.22, 0.40]
+        raw["v2"]["skipper"] = {"name": "Legacy", "attire": [{"kind": "parka", "color": primary}]}
+        self.save_path.write_text(json.dumps(raw), encoding="utf-8")
+        _world, state, has_save = load_game_save(self.save_path, State, World)
+        self.assertTrue(has_save)
+        expected = trim_rgb(primary).tolist()
+        self.assertEqual(state.v2["skipper"]["attire"][0]["trim_color"], expected)
+        state.v2["skipper"] = cycle(state.v2["skipper"], "body_color", 1)
+        self.assertNotEqual(state.v2["skipper"]["attire"][0]["color"], primary)
+        state.save(self.save_path)
+        self.assertEqual(self.read(self.save_path)["v2"]["skipper"]["attire"][0]["trim_color"], expected)
+        _world, loaded, _has = load_game_save(self.save_path, State, World)
+        self.assertEqual(loaded.v2["skipper"]["attire"][0]["trim_color"], expected)
+        # Like the primary RGB, a valid non-preset trim is data, not a palette index.
+        explicit = [0.31, 0.47, 0.59]
+        loaded.v2["skipper"]["attire"][0]["trim_color"] = explicit
+        loaded.save(self.save_path)
+        _world, reloaded, _has = load_game_save(self.save_path, State, World)
+        self.assertEqual(reloaded.v2["skipper"]["attire"][0]["trim_color"], explicit)
+
     def test_backward_fold_values_survive_normalization_and_save_roundtrips(self):
         """Legacy symmetric folds and new windswept folds persist without a schema migration."""
         from .skipperlook import normalize
@@ -265,7 +291,8 @@ class SaveV2Checks(unittest.TestCase):
             "colors": {"base": [0.1, 0.2, 0.3], "secondary": "red", "accent": [1.5, 0, 0], "future": 1},
             "eyes": [True, 0.5, 0.5], "ears": "folded", "tail": "propeller", "coat": "long",
             "attire": [{"kind": "cap", "color": [0.2, 0.2, 0.5]}, {"kind": "goggles"},
-                       {"kind": "parka", "color": [0.5, 0.5, 0.5]}, {"kind": "jetpack"}, "scarf",
+                       {"kind": "parka", "color": [0.5, 0.5, 0.5], "trim_color": ["bad"]},
+                       {"kind": "jetpack"}, "scarf",
                        {"kind": "oilskin", "color": [0.9, 0.8, 0.1]}],
             "future_field": {"kept": True}}}
         look = merge_v2_defaults(None, saved)["skipper"]
@@ -281,6 +308,8 @@ class SaveV2Checks(unittest.TestCase):
         # One item per slot (head, neck, body): the first of each wins, unknown kinds drop.
         self.assertEqual([item["kind"] for item in look["attire"]], ["cap", "parka"])
         self.assertEqual(look["future_field"], {"kept": True})
+        from .catmesh import trim_rgb
+        self.assertEqual(look["attire"][1]["trim_color"], trim_rgb([0.5, 0.5, 0.5]).tolist())
         for name in ("", "!!!", "1234", None, 7):
             self.assertEqual(merge_v2_defaults(None, {"skipper": {"name": name}})["skipper"]["name"],
                              DEFAULT["name"])

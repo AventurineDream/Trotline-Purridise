@@ -139,9 +139,9 @@ ROWS = (("name", "NAME"), ("pattern", "PATTERN"), ("base", "COAT"), ("secondary"
         ("accent", "BIB & MITTS"), ("eyes", "EYES"), ("ears", "EARS"), ("tail", "TAIL"), ("coat", "FUR"),
         ("head", "HAT & SPECS"), ("head_color", "HAT COLOR"), ("neck", "NECKWEAR"),
         ("neck_color", "NECKWEAR COLOR"),
-        ("body", "JACKET"), ("body_color", "JACKET COLOR"), ("done", "DONE"))
+        ("body", "JACKET"), ("body_color", "JACKET COLOR"), ("body_trim", "TRIM COLOR"), ("done", "DONE"))
 
-COLOR_ROWS = ("head_color", "neck_color", "body_color")  # each recolours its slot's item
+COLOR_ROWS = ("head_color", "neck_color", "body_color", "body_trim")
 _NAME_CHARS = re.compile(r"[^A-Za-z0-9 '.\-]")
 
 
@@ -176,8 +176,10 @@ def normalize(v2: dict) -> dict:
     A missing or non-dict entry becomes a copy of DEFAULT (the migration for saves
     from before the creator). Each known field is validated on its own, so one bad
     colour keeps the rest of the look; unknown fields are kept for newer builds.
+    Body attire gains a stored trim RGB once when missing or malformed. Valid trim is
+    preserved independently of the primary colour, including off-swatch saved colours.
     """
-    from .catmesh import PATTERNS
+    from .catmesh import PATTERNS, trim_rgb
     saved = v2.get("skipper")
     look = deepcopy(saved) if isinstance(saved, dict) else {}
     look["name"] = clean_name(look.get("name"))
@@ -202,7 +204,10 @@ def normalize(v2: dict) -> dict:
         if slot is None or slot in taken:
             continue
         taken.add(slot)
-        attire.append({"kind": item["kind"], "color": _rgb(item.get("color"), _default_color(item["kind"]))})
+        clean = {"kind": item["kind"], "color": _rgb(item.get("color"), _default_color(item["kind"]))}
+        if slot == "body":
+            clean["trim_color"] = _rgb(item.get("trim_color"), trim_rgb(clean["color"]).tolist())
+        attire.append(clean)
     look["attire"] = attire
     v2["skipper"] = look
     return look
@@ -252,12 +257,15 @@ def appearance(look: dict, pose: str = "helm") -> dict:
         A new dict with fixed size, build, legs and whiskers. With prop "none", `cat_look` accepts only
         poses whose `_CAT_POSE_PROPS` entry includes "none" (`helm`, `wave`, `nap_curl`); `tiller` has no
         entry, while `sit_fish` and `craft` require another prop.
+        Body attire carries its stored trim RGB to both renderers and the creator preview.
     """
     return {"breed": "Skipper", "size": 1.0, "build": 1.0, "legs": 1.0, "coat": look["coat"],
             "ears": look["ears"], "tail": look["tail"], "pattern": look["pattern"],
             "colors": {key: list(look["colors"][key]) for key in ("base", "secondary", "accent")},
             "eyes": list(look["eyes"]), "whiskers": 1.0,
-            "attire": [{"kind": item["kind"], "color": list(item["color"])} for item in look["attire"]],
+            "attire": [{"kind": item["kind"], "color": list(item["color"]),
+                        **({"trim_color": list(item["trim_color"])} if "trim_color" in item else {})}
+                       for item in look["attire"]],
             "pose": pose, "prop": "none"}
 
 
@@ -292,7 +300,8 @@ def value_label(look: dict, key: str) -> str:
             return "—"
         if item["kind"] in ("spectacles", "goggles"):
             return FRAME_FINISHES[_nearest(FRAME_FINISHES, item["color"])][0]
-        return CLOTH_SWATCHES[_nearest(CLOTH_SWATCHES, item["color"])][0]
+        colour = item["trim_color"] if key == "body_trim" else item["color"]
+        return CLOTH_SWATCHES[_nearest(CLOTH_SWATCHES, colour)][0]
     return ""
 
 
@@ -316,8 +325,9 @@ def cycle(look: dict, key: str, step: int) -> dict:
     """A new look with row `key` moved `step` options (±1) along its list.
 
     Typed names use `type_name`; the name row has no options, so it returns a copy.
+    Jacket primary and trim rows edit independent RGB values; changing the garment keeps both.
     """
-    from .catmesh import PATTERNS
+    from .catmesh import PATTERNS, trim_rgb
     out = deepcopy(look)
     if key == "pattern":
         out["pattern"] = _cycle(PATTERNS, out["pattern"], step)
@@ -331,20 +341,25 @@ def cycle(look: dict, key: str, step: int) -> dict:
     elif key in SLOTS:
         item = _item(out, key)
         kind = _cycle(SLOTS[key], item["kind"] if item else "none", step)
-        # Keep the slot's colour when changing what is worn in it.
+        # Keep both chosen colours across garment changes, not just across save/reload.
         colour = item["color"] if item and kind not in ("spectacles", "goggles") and item["kind"] not in (
             "spectacles", "goggles") else _default_color(kind)
         out["attire"] = [i for i in out["attire"] if _slot_of(i["kind"]) != key]
         if kind != "none":
-            out["attire"].append({"kind": kind, "color": list(colour)})
+            new_item = {"kind": kind, "color": list(colour)}
+            if key == "body":
+                new_item["trim_color"] = (list(item["trim_color"]) if item and "trim_color" in item
+                                          else trim_rgb(colour).tolist())
+            out["attire"].append(new_item)
             # A stable order (head, neck, body) keeps attire tags, and so the mesh cache key, steady.
             out["attire"].sort(key=lambda i: tuple(SLOTS).index(_slot_of(i["kind"])))
     elif key in COLOR_ROWS:
         item = _item(out, key[:4])
         if item is not None:
             swatches = FRAME_FINISHES if item["kind"] in ("spectacles", "goggles") else CLOTH_SWATCHES
-            index = (_nearest(swatches, item["color"]) + step) % len(swatches)
-            item["color"] = list(swatches[index][1])
+            field = "trim_color" if key == "body_trim" else "color"
+            index = (_nearest(swatches, item[field]) + step) % len(swatches)
+            item[field] = list(swatches[index][1])
     return out
 
 
