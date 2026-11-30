@@ -15,7 +15,12 @@ from .data import (BOT_COLLAR_STAGES, BOT_KNOTS, BOT_PREFIXES, BOT_SHELLS,
 
 
 def generated_name(schedule_seed):
-    """Two private RNG draws; never advance fishing or NPC scheduling."""
+    """Element name plus 3-digit number for one save, e.g. 'Argon-385'.
+
+    `schedule_seed` is the save's own seed (State.new passes its per-save seed, so each
+    new save differs); non-int values fall back to 0. Deterministic for a given seed.
+    Uses two private RNG draws and never advances fishing or NPC scheduling.
+    """
     from .sim import RNG
     seed = schedule_seed if type(schedule_seed) is int else 0
     digest = hashlib.sha256(f'bot-name:v1:{seed}'.encode()).digest()
@@ -26,11 +31,11 @@ def generated_name(schedule_seed):
 
 
 def _valid_name(value):
-    # Retain an already assigned name, including a future prefix; the generator
-    # alone owns the current twelve-prefix roster. Repair the old Copper-000.
+    # Any saved 'Word-NNN' is kept, including names from older rosters (Cobalt-774,
+    # Quark-123); only a malformed value or the zero placeholder (Copper-000) is replaced.
     if not isinstance(value, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9]*-[0-9]{3}', value):
         return False
-    return BOT_SUFFIX_MIN <= int(value.rsplit('-', 1)[1]) <= BOT_SUFFIX_MAX
+    return 1 <= int(value.rsplit('-', 1)[1]) <= 999
 
 
 def default_profile(schedule_seed=0):

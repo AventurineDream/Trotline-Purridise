@@ -465,6 +465,26 @@ def validate_content(raw, *, source="<content>") -> NarrativeContent:
     return NarrativeContent(npcs, quests, rewards, dialogue)
 
 
+# Bot's generated name draws its word from this list (botidentity.generated_name);
+# the list is the periodic table's standard English names, so a saved name always reads as an element.
+BOT_ELEMENT_NAMES = frozenset({
+    "Hydrogen", "Helium", "Lithium", "Beryllium", "Boron", "Carbon", "Nitrogen", "Oxygen",
+    "Fluorine", "Neon", "Sodium", "Magnesium", "Aluminum", "Silicon", "Phosphorus", "Sulfur",
+    "Chlorine", "Argon", "Potassium", "Calcium", "Scandium", "Titanium", "Vanadium", "Chromium",
+    "Manganese", "Iron", "Cobalt", "Nickel", "Copper", "Zinc", "Gallium", "Germanium", "Arsenic",
+    "Selenium", "Bromine", "Krypton", "Rubidium", "Strontium", "Yttrium", "Zirconium", "Niobium",
+    "Molybdenum", "Technetium", "Ruthenium", "Rhodium", "Palladium", "Silver", "Cadmium", "Indium",
+    "Tin", "Antimony", "Tellurium", "Iodine", "Xenon", "Cesium", "Barium", "Lanthanum", "Cerium",
+    "Praseodymium", "Neodymium", "Promethium", "Samarium", "Europium", "Gadolinium", "Terbium",
+    "Dysprosium", "Holmium", "Erbium", "Thulium", "Ytterbium", "Lutetium", "Hafnium", "Tantalum",
+    "Tungsten", "Rhenium", "Osmium", "Iridium", "Platinum", "Gold", "Mercury", "Thallium", "Lead",
+    "Bismuth", "Polonium", "Astatine", "Radon", "Francium", "Radium", "Actinium", "Thorium",
+    "Protactinium", "Uranium", "Neptunium", "Plutonium", "Americium", "Curium", "Berkelium",
+    "Californium", "Einsteinium", "Fermium", "Mendelevium", "Nobelium", "Lawrencium", "Rutherfordium",
+    "Dubnium", "Seaborgium", "Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Roentgenium",
+    "Copernicium", "Nihonium", "Flerovium", "Moscovium", "Livermorium", "Tennessine", "Oganesson",
+})
+
 _SPECIES_FOODS = {"none", "panfish", "catfish", "hearty", "bass", "trout", "fillet", "cosmic"}
 _SPECIES_TAGS = {"surface", "cold", "shy", "current", "protected"}
 _SHINY_PALETTES = {"albino", "golden", "starry", "glow", "ink", "rose"}
@@ -2235,13 +2255,11 @@ class _ContentV2Validator:
         if filename in self.unavailable_files:
             return {}, {}
         prefixes = raw.get("name_prefixes")
-        expected = {"Copper", "Quark", "Zed", "Brass", "Sprocket", "Clinker", "Whirly",
-                    "Widget", "Cobalt", "Anchor", "Rivet", "Echo"}
-        if (not isinstance(prefixes, list) or len(prefixes) != 12
-                or any(not isinstance(p, str) for p in prefixes)
-                or set(prefixes) != expected):
-            self.error(filename, "name_prefixes", "expected the twelve canonical prefixes, including Rivet and excluding Pebble")
-        self.number(filename, "suffix_min", raw.get("suffix_min"), integer=True, minimum=11, maximum=11)
+        if (not isinstance(prefixes, list) or not prefixes
+                or any(not isinstance(p, str) or p not in BOT_ELEMENT_NAMES for p in prefixes)
+                or len(set(prefixes)) != len(prefixes)):
+            self.error(filename, "name_prefixes", "expected unique real chemical element names (Hydrogen, Argon, ...), not invented words")
+        self.number(filename, "suffix_min", raw.get("suffix_min"), integer=True, minimum=100, maximum=100)
         self.number(filename, "suffix_max", raw.get("suffix_max"), integer=True, minimum=999, maximum=999)
         shells = self.table(docs, filename, "shells", {"id", "name", "chapter", "tool_id", "body", "trim", "secondary", "chime", "caption"})
         tools = self.table(docs, filename, "tools", {"id", "name", "price", "requires_finder"})
