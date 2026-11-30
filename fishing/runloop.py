@@ -200,7 +200,7 @@ def run(*, software=False, save_path: str | Path | None = None, dev=False,
                 audio.blip(kind)
             if session.quit:
                 break
-            platform.set_pointer_visible(session.ui.mode != "play" or session.ui.whale_return)
+            _sync_pointer(platform, session)
             viewport = keys.viewport
             if viewport[0] <= 0 or viewport[1] <= 0:
                 # Keep consuming window/input events without allocating empty render targets.
@@ -524,6 +524,26 @@ def _play_starlight(platform, session, source, destination, start, end, reduced,
         remaining = period - (time.perf_counter() - frame_started)
         if remaining > 0:
             time.sleep(remaining)
+
+
+def _sync_pointer(platform, session: Session) -> None:
+    """Show the pointer outside play, and confine it to the window while playing with focus.
+
+    Play hides the pointer (mouse look turns the view with it) and keeps it inside the window,
+    so a sweep cannot carry it onto another display. Menus, the chart and the pause screen show
+    it and leave it free. Whale return shows it too, but it stays in play, so it stays confined.
+    Losing focus releases the grab, since `session.focused` is false then.
+
+    Args:
+        platform: The Platform (or a stand-in with the same two setters).
+        session: The Session whose mode, whale return and focus decide both states.
+
+    Side effects:
+        Calls the platform's cursor and grab setters; each is a no-op when unchanged.
+    """
+    playing = session.ui.mode == "play"
+    platform.set_pointer_visible(not playing or session.ui.whale_return)
+    platform.set_pointer_grab(playing and session.focused)
 
 
 def _camera(renderer: Renderer, session: Session):

@@ -469,6 +469,12 @@ class Platform:
         s.SDL_GetWindowSize.restype = None
         s.SDL_ShowCursor.argtypes = [c_int]
         s.SDL_ShowCursor.restype = c_int
+        # Mouse-only grabs need SDL 2.0.16. SDL_SetWindowGrab would also grab the keyboard, so
+        # an older SDL gets no grab rather than that. Looked up, not bound, so it may be absent.
+        self._set_mouse_grab = getattr(s, "SDL_SetWindowMouseGrab", None)
+        if self._set_mouse_grab is not None:
+            self._set_mouse_grab.argtypes = [c_void_p, c_int]
+            self._set_mouse_grab.restype = None
         s.SDL_GetWindowSurface.argtypes = [c_void_p]
         s.SDL_GetWindowSurface.restype = ctypes.POINTER(SDL_Surface)
         s.SDL_UpdateWindowSurface.argtypes = [c_void_p]
@@ -524,6 +530,7 @@ class Platform:
         self._resize_pending = False
         self._mouse_window_pos = None
         self._pointer_visible = None
+        self._pointer_grabbed = None
         window_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
         # Video and audio initialization are idempotent.
         if s.SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK
@@ -597,6 +604,24 @@ class Platform:
         if self.sdl.SDL_ShowCursor(int(visible)) < 0:
             raise RuntimeError(self._err())
         self._pointer_visible = visible
+
+    def set_pointer_grab(self, grabbed: bool) -> None:
+        """Confine the pointer to this window, or release it, without changing keyboard input.
+
+        Used so that, in play, a look-around sweep cannot drag the pointer onto another
+        display. Menus release it.
+
+        Args:
+            grabbed: True keeps the pointer inside the window; False frees it.
+        Side effects:
+            Calls SDL only when the state changes. Does nothing when the linked SDL lacks
+            SDL_SetWindowMouseGrab (before 2.0.16), so the pointer is then left free.
+        """
+        grabbed = bool(grabbed)
+        if self._set_mouse_grab is None or self._pointer_grabbed == grabbed:
+            return
+        self._set_mouse_grab(self.window, int(grabbed))
+        self._pointer_grabbed = grabbed
 
     def _refresh_viewport(self):
         """Refresh logical-to-presentation mapping; return the software surface."""
