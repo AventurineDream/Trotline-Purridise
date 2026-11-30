@@ -508,6 +508,81 @@ class Rig(unittest.TestCase):
         tail = pos[worn]
         self.assertLess(float(tail[:, 2].min()), -0.15)
 
+    def test_each_jacket_kind_paints_a_contrasting_secondary_trim(self):
+        """Pockets, buttons and edge bands take the derived trim; the shell keeps the chosen colour."""
+        navy = [0.16, 0.22, 0.40]
+        look = deepcopy(next(iter(ROSTER.values()))["appearance"])
+        look.pop("twin", None)
+        for kind in ("oilskin", "parka", "sweater", "vest", "life_jacket", "shawl"):
+            with self.subTest(kind=kind):
+                look.update(attire=[{"kind": kind, "color": navy}], prop="none")
+                mesh = catmesh.look_mesh(look, LOD0)
+                rgb, _glow = catmesh.paint(mesh)
+                shell = (mesh.tags == 0) & (mesh.part == catmesh.ATTIRE)
+                trim = (mesh.tags == 0) & (mesh.part == catmesh.TRIM)
+                self.assertTrue(shell.any())
+                self.assertTrue(trim.any())
+                np.testing.assert_allclose(rgb[shell], np.broadcast_to(navy, rgb[shell].shape), atol=1e-6)
+                np.testing.assert_allclose(rgb[trim], np.broadcast_to(catmesh.trim_rgb(navy), rgb[trim].shape),
+                                           atol=1e-6)
+                self.assertGreater(abs(_luma(catmesh.trim_rgb(navy)) - _luma(navy)), 0.3)
+
+    def test_trim_contrasts_with_every_cloth_swatch(self):
+        """Whatever cloth colour a player picks, its trim stays visibly distinct from it."""
+        for name, rgb in skipperlook.CLOTH_SWATCHES:
+            with self.subTest(swatch=name):
+                self.assertGreater(abs(_luma(catmesh.trim_rgb(rgb)) - _luma(rgb)), 0.3)
+
+    def test_parka_hem_reaches_the_knees_and_keeps_one_topology_across_poses(self):
+        """The coat's hem falls to the knee at the helm, and the sitting coat is unchanged.
+
+        Every pose must build the same vertex count, or the rig cannot blend poses vertex by vertex.
+        """
+        item = {"kind": "parka", "color": [0.5, 0.5, 0.5]}
+        counts = {}
+        for pose in ("helm", "sit_fish"):
+            with self.subTest(pose=pose):
+                look = skipperlook.normalize({})
+                look["attire"] = [item]
+                pos, _n, part, _a, _t, tags, _p = catmesh.build(skipperlook.appearance(look, pose), pose, LOD0)
+                counts[pose] = len(part)
+                worn = (tags == 0) & np.isin(part, (catmesh.ATTIRE, catmesh.TRIM))
+                hem = float(pos[worn][:, 1].min())
+                if pose == "helm":
+                    self.assertLess(abs(hem - catmesh.POSE_JOINTS["helm"]["knee"][1]), 0.012)
+                else:
+                    self.assertAlmostEqual(hem, 0.0669, delta=0.001)
+        self.assertEqual(counts["helm"], counts["sit_fish"])
+
+    def test_shawl_back_drop_is_half_as_long_again_and_its_front_is_unchanged(self):
+        """The drape hangs about 1.5 times its first-draft drop; the cape's front ATTIRE is untouched."""
+        item = {"kind": "shawl", "color": [0.5, 0.5, 0.5]}
+        # First-draft tip heights of the back drape, and the front cape's (count, min, max) per pose.
+        first_draft_tip = {"helm": 0.39658, "sit_fish": 0.15008}
+        front = {"helm": (40, (-0.12657, 0.51433, 0.00037), (0.12657, 0.64254, 0.11150)),
+                 "sit_fish": (42, (-0.12657, 0.28312, 0.00320), (0.12657, 0.41203, 0.11379))}
+        for pose in ("helm", "sit_fish"):
+            with self.subTest(pose=pose):
+                look = skipperlook.normalize({})
+                look["attire"] = [item]
+                pos, _n, part, _a, _t, tags, pivots = catmesh.build(skipperlook.appearance(look, pose), pose, LOD0)
+                attire = (tags == 0) & (part == catmesh.ATTIRE)
+                back = pos[attire & (pos[:, 2] < 0)]
+                # The drape is rooted just below the neck pivot (see the shawl branch of _attire).
+                root_y = float(pivots.neck[1]) - 0.01
+                ratio = (root_y - float(back[:, 1].min())) / (root_y - first_draft_tip[pose])
+                self.assertAlmostEqual(ratio, 1.5, delta=0.07)
+                count, lo, hi = front[pose]
+                cape = pos[attire & (pos[:, 2] >= 0)]
+                self.assertEqual(len(cape), count)
+                np.testing.assert_allclose(cape.min(axis=0), lo, atol=2e-4)
+                np.testing.assert_allclose(cape.max(axis=0), hi, atol=2e-4)
+
+
+def _luma(rgb) -> float:
+    """Rec. 709 luma of an RGB triple in 0..1: the perceived brightness used to judge trim contrast."""
+    return float(np.dot(np.asarray(rgb, np.float32), (0.2126, 0.7152, 0.0722)))
+
 
 class ShaderAgreement(unittest.TestCase):
     def test_cat_frag_coat_patterns_match_the_numpy_reference(self):

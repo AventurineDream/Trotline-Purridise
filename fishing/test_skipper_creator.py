@@ -189,7 +189,8 @@ class SkipperCreatorTests(unittest.TestCase):
         # Each addition stays clearly apart from every other swatch in its palette.
         additions = {"coat": ("Red", "Seal brown", "Dusty blue", "Mink"),
                      "eyes": ("Lemon", "Olive", "Turquoise", "Violet", "Grey"),
-                     "cloth": ("Sky blue", "Forest green", "Plum", "Mustard", "Charcoal")}
+                     "cloth": ("Sky blue", "Forest green", "Plum", "Mustard", "Charcoal", "Coral", "Burgundy",
+                               "Pink", "Dusky rose", "Lavender", "Denim", "Mint", "Sage", "Cream", "Black")}
         palettes = {"coat": skipperlook.COAT_SWATCHES, "eyes": skipperlook.EYE_SWATCHES,
                     "cloth": skipperlook.CLOTH_SWATCHES}
         for palette, new_names in additions.items():
@@ -225,6 +226,35 @@ class SkipperCreatorTests(unittest.TestCase):
         # An off-swatch saved colour is data, not an index: normalize keeps it exact.
         saved = skipperlook.normalize({"skipper": {"colors": {"base": [0.31, 0.47, 0.59]}}})
         self.assertEqual(saved["colors"]["base"], [0.31, 0.47, 0.59])
+
+    def test_pink_joins_the_neckwear_and_jacket_palettes_and_survives_done_and_reload(self):
+        """Pink is offered for a scarf and a parka; Done saves it, and a reload keeps it."""
+        pink = next(rgb for name, rgb in skipperlook.CLOTH_SWATCHES if name == "Pink")
+
+        def go_to(key):
+            while self.session.ui.skipper_i < ROW[key]:
+                tap(self.session, "down")
+
+        def cycle_to(key, label):
+            # Bounded by the palette length, so a row that never reaches the label fails instead of spinning.
+            for _ in range(len(skipperlook.CLOTH_SWATCHES)):
+                if skipperlook.value_label(self.look(), key) == label:
+                    return
+                tap(self.session, "right")
+            self.fail(f"{key} never reached {label}")
+
+        self.open_from_pause()
+        for slot, item_label, colour_row in (("neck", "Scarf", "neck_color"), ("body", "Parka", "body_color")):
+            with self.subTest(slot=slot):
+                go_to(slot)
+                cycle_to(slot, item_label)
+                go_to(colour_row)
+                cycle_to(colour_row, "Pink")
+        finish_creator(self.session)
+        for attire in (self.state.v2["skipper"]["attire"], State.load(self.path, self.world).v2["skipper"]["attire"]):
+            colours = {item["kind"]: item["color"] for item in attire}
+            np.testing.assert_allclose(colours["scarf"], pink, atol=1e-6)
+            np.testing.assert_allclose(colours["parka"], pink, atol=1e-6)
 
     def test_a_row_that_changes_nothing_does_not_wave(self):
         self.open_from_pause()
