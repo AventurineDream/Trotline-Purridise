@@ -19,7 +19,9 @@ from unittest.mock import patch
 import numpy as np
 
 from . import comfort, skipperlook, skipperview, uiscreens
-from .game import SKIPPER_TURN_RATE, Keys, Session
+from .game import Session
+from .sessioninput import Keys
+from .sessionskipper import SKIPPER_TURN_RATE
 from .platform import Text
 from .quests import scene_state
 from .ui import GOLD, UI, _phrase_lines, _toast_for_device, pause_options

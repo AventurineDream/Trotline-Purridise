@@ -18,7 +18,8 @@ from unittest.mock import patch
 
 from . import calendar, comfort
 from .data import SPOIL_HOURS
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .narrative import QUEST_IDS
 from .sim import Catch, Hook, SetLine, State
 from .world import World

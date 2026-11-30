@@ -17,7 +17,9 @@ import numpy as np
 from .botidentity import grant_tool
 from .camera import self_check
 from .data import SPECIES_BY_ID, dollars
-from .game import Keys, Session, open_save
+from .game import Session
+from .runloop import open_save
+from .sessioninput import Keys
 from .imageops import resize_rgb
 from .pngsave import write_png
 from .render import Renderer
@@ -141,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             lake_shots(dest, software="--software" in argv, lakes=selected)
             return 0
         return shots(dest)
-    from .game import run
+    from .runloop import run
     try:
         run(software="--software" in argv, save_path=save_path, dev=dev, detail=detail_override)
     except UnsupportedSaveVersionError as exc:

@@ -14,7 +14,8 @@ from unittest.mock import patch
 from .botidentity import book_credit, profile
 from .content import load_content
 from .dialogue import nearby_npc
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .quests import scene_state
 from .sim import State
 from . import test_prologue

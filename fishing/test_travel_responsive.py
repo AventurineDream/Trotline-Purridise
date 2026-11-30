@@ -20,8 +20,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-from . import game
-from .game import Session, _enter_lake
+from . import runloop
+from .game import Session
+from .runloop import _enter_lake
+from .sessioninput import Keys
 from .lakes import LoadingQuips
 from .platform import Text
 from .render import Renderer
@@ -125,7 +127,7 @@ class DeferredTravel(unittest.TestCase):
         self.assertEqual(self.session.pending_lake, "crater")
         self.assertEqual(self.session.world.id, "flathead")  # nothing moves until it is built
         platform = FakePlatform(self.session)
-        with patch("fishing.game.World", self.slow_world(platform, 3)):
+        with patch("fishing.runloop.World", self.slow_world(platform, 3)):
             renderer, ui = self.enter(platform)
         self.addCleanup(renderer.close)
         self.addCleanup(ui.close)
@@ -143,7 +145,7 @@ class DeferredTravel(unittest.TestCase):
         self.session.change_lake("crater")
         platform = FakePlatform(self.session, quit_at=2)
         build, started, release, finished = self.held_world()
-        with patch("fishing.game.World", build):
+        with patch("fishing.runloop.World", build):
             renderer, ui = self.enter(platform)
             self.assertTrue(started.wait(30))  # the worker really was held, under the patch
         release.set()
@@ -160,7 +162,7 @@ class DeferredTravel(unittest.TestCase):
         self.session.change_lake("crater")
         platform = FakePlatform(self.session)
         stderr = io.StringIO()
-        with patch("fishing.game.World", self.slow_world(platform, 1, fail=True)), redirect_stderr(stderr):
+        with patch("fishing.runloop.World", self.slow_world(platform, 1, fail=True)), redirect_stderr(stderr):
             renderer, ui = self.enter(platform)
         self.assertIs(renderer, self.renderer)
         self.assertEqual(self.session.world.id, "flathead")
@@ -184,7 +186,7 @@ class DeferredTravel(unittest.TestCase):
                 else:
                     platform = FakePlatform(self.session, quit_at=3)
                     factory, started, release, finished = self.held_world()
-                with patch("fishing.game.World", factory), redirect_stderr(io.StringIO()):
+                with patch("fishing.runloop.World", factory), redirect_stderr(io.StringIO()):
                     presented_before = platform.presented
                     renderer, ui = self.enter(platform, last_frame=frame)
                     if outcome == "quit":
@@ -205,7 +207,7 @@ class DeferredTravel(unittest.TestCase):
         self.session.ui.mode = "play"
         before = (self.session.state.game_minutes, self.session.state.minute_acc)
         with patch.object(self.session, "_keys", lambda *_: self.session.change_lake("crater")):
-            self.session.tick(game.Keys(), 0.25)
+            self.session.tick(Keys(), 0.25)
         self.assertEqual(self.session.pending_lake, "crater")
         # The old lake's clock, sub-minute remainder included, did not run on.
         self.assertEqual((self.session.state.game_minutes, self.session.state.minute_acc), before)
@@ -217,11 +219,11 @@ class DeferredTravel(unittest.TestCase):
 
     def test_the_run_loop_enters_a_queued_lake(self):
         self.addCleanup(self.renderer.close)
-        self.assertFalse(game._lake_swap_due(self.renderer, self.session))
+        self.assertFalse(runloop._lake_swap_due(self.renderer, self.session))
         self.session.change_lake("crater")
-        self.assertTrue(game._lake_swap_due(self.renderer, self.session))
+        self.assertTrue(runloop._lake_swap_due(self.renderer, self.session))
         self.session.arrive(World("crater"))
-        self.assertTrue(game._lake_swap_due(self.renderer, self.session))  # the renderer lags
+        self.assertTrue(runloop._lake_swap_due(self.renderer, self.session))  # the renderer lags
 
     def test_renderer_builds_pump_window_events_through_the_helper(self):
         # run() builds at startup and on resize only through _build_renderer; this drives
@@ -241,9 +243,9 @@ class DeferredTravel(unittest.TestCase):
             def close(self):
                 pass
 
-        with patch("fishing.game.Renderer", SpyRenderer):
+        with patch("fishing.runloop.Renderer", SpyRenderer):
             # The resize and startup path.
-            game._build_renderer(platform, self.session, self.session.world, (160, 90), False, False)
+            runloop._build_renderer(platform, self.session, self.session.world, (160, 90), False, False)
             # The lake-entry path, after a queued trip has built.
             self.session.change_lake("crater")
             _renderer, ui = self.enter(platform)
@@ -254,7 +256,7 @@ class DeferredTravel(unittest.TestCase):
 
 class WorkerWorld(unittest.TestCase):
     def test_a_lake_built_on_the_worker_matches_a_synchronous_build(self):
-        load = game._WorldLoad("briar")  # the heaviest authored lake
+        load = runloop._WorldLoad("briar")  # the heaviest authored lake
         self.assertTrue(load.done.wait(120))
         self.assertIsNone(load.error)
         self.assert_same(load.world, World("briar"), "world")

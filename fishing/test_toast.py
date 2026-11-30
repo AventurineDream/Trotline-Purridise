@@ -7,7 +7,8 @@ menu does not count down, so closing the menu leaves its full time.
 import unittest
 from pathlib import Path
 
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .reading import READ_MAX_SECONDS, reading_seconds
 from .sim import BOT_TOAST_BONUS, State
 from .world import World

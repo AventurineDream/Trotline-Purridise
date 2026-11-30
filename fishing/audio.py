@@ -1,10 +1,10 @@
 """The lake's voice: a procedural stereo mixer on SDL's audio queue.
 
-How it fits: `game.run` builds one `Audio()`, calls `blip(kind)` for sound cues and
+How it fits: `runloop.run` builds one `Audio()`, calls `blip(kind)` for sound cues and
 `update(...)` once per frame with the scene (hour, lake, rain, propulsion, volumes). This
 module picks levels, crossfades and cue timing; `fishing.audiosynth` synthesises the
 beds and cues. Captions are produced elsewhere from the same cue kind names.
-On quit, `game.run` and `verify.window_smoke` call `shutdown_stores()` so shared builds stop
+On quit, `runloop.run` and `verify.window_smoke` call `shutdown_stores()` so shared builds stop
 before the interpreter joins threads (#168).
 
 Design:
@@ -552,7 +552,7 @@ def _store_for(tier: detail.Detail) -> _BedStore:
 def shutdown_stores() -> None:
     """Stop every shared bed store at quit (#168).
 
-    `game.run` calls this first in the `finally` that ends its loop, and in the handler that runs
+    `runloop.run` calls this first in the `finally` that ends its loop, and in the handler that runs
     when its setup after `Audio()` raises; `verify.window_smoke` calls it before closing its
     `Audio`. Frozen builds run on threads, and concurrent.futures joins those before atexit
     callbacks run, so an atexit-only stop let a piece render finish first. Each store's `shutdown`

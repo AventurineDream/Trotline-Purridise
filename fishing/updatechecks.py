@@ -11,7 +11,8 @@ import numpy as np
 from .data import BAITS, SPECIES
 from .book import BOOK_SPECIES_IDS
 from .bookview import BOOK_TABS
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .platform import Input
 from .sim import Catch, HeldLine, State
 from .ui import HELP_SPREADS, check_rows, pause_options, shop_rows, title_options

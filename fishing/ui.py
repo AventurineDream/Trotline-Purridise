@@ -3247,7 +3247,7 @@ class UI:
                 width = self._measure(value, body, "mono")
                 value_x = x + m + content_w - width
                 if key == "name" and ui.skipper_typing and ui.skipper_fresh:
-                    # Selected on entry: the first key typed replaces the name (game._skipper_type). A box in
+                    # Selected on entry: the first key typed replaces the name (Session._skipper_type). A box in
                     # the row-highlight colour would vanish on the selected row, so the box is gold with the
                     # dark row tone as ink. It stays inside the row's right edge.
                     self._fill(frame, value_x - 4, ry - 1, width + 8, body_h + 2, GOLD, 1.0)

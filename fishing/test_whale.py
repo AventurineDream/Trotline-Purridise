@@ -6,7 +6,9 @@ from unittest.mock import patch
 
 from . import calendar, staging, whale
 from .content import load_content
-from .game import Keys, Session, _camera
+from .game import Session
+from .runloop import _camera
+from .sessioninput import Keys
 from .lakes import place
 from .render import Renderer
 from .sim import State

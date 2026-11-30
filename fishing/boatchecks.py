@@ -8,7 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .game import Keys,Session
+from .game import Session
+from .sessioninput import Keys
 from .sim import State
 from .world import shore_sd,shore_xy
 from .boat import BOATS,hull_samples

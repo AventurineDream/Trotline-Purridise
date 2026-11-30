@@ -17,7 +17,8 @@ from .boat import BOATS
 from .content import ContentError, validate_content_v2
 from .data import (BAIT_BY_ID, BAIT_RECIPES, CONTENT_V2_RAW, DISHES, PANTRY,
                    SPECIES_BY_ID, bait_mult)
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .haul import haul_cadence
 from .platform import Text
 from .sim import Catch, Hook, RNG, SetLine, State, species_rates

@@ -17,7 +17,9 @@ import numpy as np
 
 from . import mouselook, pointer
 from .camera import Camera
-from .game import Keys, Session, THIRD_PERSON_DISTANCE, _camera
+from .game import Session
+from .runloop import THIRD_PERSON_DISTANCE, _camera
+from .sessioninput import Keys
 from .render import Renderer
 from .savepaths import merge_v2_defaults
 from .sim import State

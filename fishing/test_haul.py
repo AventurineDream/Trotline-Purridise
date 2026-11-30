@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .haul import haul_cadence
 from .sim import Catch, Hook, SetLine, State
 from .ui import UI, UIState

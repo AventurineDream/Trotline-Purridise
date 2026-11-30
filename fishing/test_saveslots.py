@@ -16,7 +16,8 @@ from unittest.mock import patch
 import numpy as np
 
 from . import pointer, saveslots, skipperlook
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .platform import Text
 from .sim import State
 from .test_skipper_creator import tap

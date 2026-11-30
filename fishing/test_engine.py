@@ -9,7 +9,8 @@ import unittest
 from pathlib import Path
 
 from .comfort import fuel_factor
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .sim import IDLE_FUEL_FRACTION, State
 from .world import World
 

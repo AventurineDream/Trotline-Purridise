@@ -7,7 +7,8 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from .content import load_content
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .narrative import QUEST_IDS
 from .quests import QuestManager
 from .sim import Hook, SetLine, State

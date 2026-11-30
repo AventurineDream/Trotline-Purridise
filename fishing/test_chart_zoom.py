@@ -9,7 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .gamepad import DEFAULT_KEY_BINDINGS, normalize_key_bindings, remap_keyboard
 from .platform import Text
 from .savepaths import load_game_save

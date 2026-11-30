@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 from .anchors import ANCHORS
 from .content import load_content, load_content_v2
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .lakes import LAKES
 from .narrative import DAY_NPCS, QUEST_IDS
 from .npcs import (DAY_ENCOUNTERS, SATURDAY, active_npcs, cast, day_encounters, night_encounter, pinned,

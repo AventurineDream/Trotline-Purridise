@@ -341,7 +341,7 @@ def _read_dialogue(session, choose=0) -> float:
     """Read the conversation on screen to its end, as the game shows it: each bubble at
     the reading pace of reading.py. Returns real seconds."""
     from .botidentity import format_text
-    from .game import Keys
+    from .sessioninput import Keys
     from .reading import reading_seconds
     real = 0.0
     content = session._npc_content
@@ -382,7 +382,8 @@ def first_catch(seed: int) -> dict:
     at 3x (one press of T, as the tutorial suggests) and checks the line once it bites."""
     import tempfile
     from pathlib import Path
-    from .game import Keys, Session
+    from .game import Session
+    from .sessioninput import Keys
     from .sim import RNG
     with tempfile.TemporaryDirectory(prefix="trotline-pacing-") as folder:
         world = World("briar")
@@ -446,7 +447,8 @@ def prompt_density(seed: int, game_hours: int = 24) -> dict:
     3x). Every toast is counted, and Bot's lines separately, per real minute of play."""
     import tempfile
     from pathlib import Path
-    from .game import Keys, Session
+    from .game import Session
+    from .sessioninput import Keys
     from .sim import RNG
     shown = []
     original = State.toast

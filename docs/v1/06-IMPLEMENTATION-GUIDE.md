@@ -31,7 +31,7 @@ NumPy + ModernGL (OpenGL 3.3) with SDL2/SDL2_ttf and a CPU fallback renderer.
 
 | Area | Existing module(s) | V1.0 work |
 | --- | --- | --- |
-| Game loop, input, menus | `game.py`, `platform.py`, `ui.py` | Pause-world rule, new keys, gamepad, haul view, book UI, kitchen tab |
+| Game loop, input, menus | `game.py` (`Session`), its screen mixins `session*.py`, `runloop.py` (window loop), `platform.py`, `ui.py` | Pause-world rule, new keys, gamepad, haul view, book UI, kitchen tab |
 | Simulation | `sim.py` (`State`, lines, catches, journal, tow) | Split bait, line capacity, catch-resolution order, shiny roll, legendary hook, buffs, Old Salt counters |
 | Species and gear data | `data.py` | Loads species, baits, boats and dishes from `content_v2`; keeps the `SPECIES` / `SPECIES_BY_ID` / `BAIT_MATCH` / `ZONE_MATCH` API |
 | Lakes and world | `lakes.py`, `world.py`, `lakegen.py`, `caldera.py`, `nebula.py`, `starlight.py`, `forest.py`, `shoreline.py`, `marina.py`, `anchors.py` | Three new procedural lakes, new zone archetypes, per-lake labels, thermocline, currents, reeds |
@@ -2119,7 +2119,7 @@ An incomplete report fails the benchmark. The JSON gains an `audio` section: sou
 
 **Tests (`test_audio.py`).**
 - Every sound has a caption and a bus.
-- Every sound the game plays (scanned from `game.py` and `bot.py`) is known and captioned.
+- Every sound the game plays (dispatched from `game.py`, the `session*.py` mixins and `bot.py`) is known and captioned: `assert_captioned` checks each kind a tick dispatches.
 - Every sound synthesizes once and is heard, and each lake has its own pieces.
 - Each lake calls with its own voice; ice only on cold hours, ravens by day, and the whale only after the finale and by night.
 - The Caldera is hushed.
@@ -2173,8 +2173,8 @@ V1-40 (#68) makes the offline release (02 §20). The package runs without Python
 - **Frozen loading** (`bundle.py`). Outside a build, these helpers change nothing.
   - `platform._load` tries the bundle's SDL copy first, then the system name. On Windows and macOS it also tries the platform's file name, then a copy beside the clone.
   - `find_font` tries the bundled fonts first when frozen.
-  - `game.app_root()` is the executable's folder in a build, so `saves/briar.json` beside it is migrated.
-- **Save resolution.** `game.open_save()` holds the root, legacy path, `_save_target` and `load_game_save` steps. `run()` and `--check-save` both call it.
+  - `runloop.app_root()` is the executable's folder in a build, so `saves/briar.json` beside it is migrated.
+- **Save resolution.** `runloop.open_save()` holds the root, legacy path, `_save_target` and `load_game_save` steps. `run()` and `--check-save` both call it.
 - **`--check-save`.** Migrates or recovers with no window, then prints one line: `save=… version=2 money=$… boats=… migrated=yes|no backup=…`. It exits 0, or 1 with a message. `test_check_save.py` covers migration, a second run, a newer save and the frozen root.
 - **Setup.** `scripts/setup.sh` checks Python 3.10+, creates `.venv`, installs the requirements, checks that SDL2, SDL2_ttf and a Linux font load through the game's own loaders, and runs `--selftest --software`. `scripts/setup.ps1` does the same on Windows, with the DLL download links.
 - **CI** (`.github/workflows/package.yml`, separate from `gameplay-tests`). `package-linux` builds the archive. `package-smoke` runs in a bare `ubuntu:24.04` container with no Python. It installs five apt libraries (`libdrm2`, `libxcb1`, three `libwayland`), runs `--selftest --software`, and checks that a v1 fixture migrates on a fresh `XDG_DATA_HOME`. `package-windows` and `package-macos` run only from `workflow_dispatch`.

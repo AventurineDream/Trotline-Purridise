@@ -118,7 +118,8 @@ class CaptionTiming(unittest.TestCase):
 
     def test_every_sound_caption_holds_long_enough_to_read(self):
         from types import SimpleNamespace
-        from .game import CAPTION_SECONDS, Session
+        from .game import Session
+        from .sessionsound import CAPTION_SECONDS
         from .soundscape import CAPTIONS
         from .ui import UIState
         for kind in CAPTIONS:

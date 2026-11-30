@@ -12,7 +12,8 @@ from .boat import BOATS
 from .boatfamilies import _Mesh, family_faces, rail_centre
 from .bookview import collection_rows, rail_status, trophy_items
 from .content import load_content
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .legendary import LEGENDARY_DATA
 from .sim import Catch, State
 from .world import World

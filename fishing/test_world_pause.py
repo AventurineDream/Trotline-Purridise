@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .narrative import QUEST_IDS
 from .sim import Hook, SetLine, State
 from .world import World

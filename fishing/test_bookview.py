@@ -10,7 +10,8 @@ import numpy as np
 from .book import BOOK_SPECIES_IDS, LEGENDARY_IDS
 from .bookview import (BOOK_TABS, ENTRY_IDS, book_controls, book_layout,
                        collection_rows)
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .narrative import QUEST_IDS, RIPPLE_BY_QUEST
 from .platform import Input, Text
 from .sim import Catch, State

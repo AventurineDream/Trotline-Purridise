@@ -16,7 +16,8 @@ from .botchimes import CHIMES, SAMPLE_RATE, synthesize
 from .botshots import preview
 from .content import ContentError, validate_content_v2
 from .data import BOT_SHELLS, CONTENT_V2_RAW
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .glrender import LakeRenderer
 from .sim import State
 from .world import Face, World

@@ -11,7 +11,8 @@ import unittest
 
 from .data import SPECIES
 from .devmode import DevMode
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .sim import Catch, Hook, SetLine, State
 from .world import World
 

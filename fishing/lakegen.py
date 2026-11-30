@@ -7,7 +7,53 @@ import numpy as np
 
 
 class LakeFields:
+    """Closed-form fields of one generated lake: signed shore distance, depth, ground height.
+
+    Built from a lake's authored ``environment`` (``content_v2/lakes.json``). ``World`` bakes it
+    once into grids at load and keeps it as ``world.fields`` for exact lookups (slip radius,
+    zone table, ground height). Only generated lakes have one: Cedar (baked from a survey by
+    ``scripts/build_cedar.py``) and placeholder lakes do not.
+
+    Coordinates are world metres on the water plane (+X east, +Z north), with the lake centred
+    on the origin. ``shore``, ``depth`` and ``ground`` take ``x`` and ``z`` as scalars or
+    arrays, broadcast them together as float32, and return a float32 array of the broadcast
+    shape; ``radius`` takes a bearing instead. Nothing is random and nothing is cached: the
+    same parameters always give the same values, so the baked grids and per-point lookups
+    agree.
+
+    Invariants:
+        Instances never mutate ``parameters`` or themselves after construction, so one
+        instance is safe to share and to call from any thread. The constructor keeps a
+        reference to ``parameters`` rather than a copy; callers must not edit that dict
+        afterwards (tests pass a ``deepcopy``).
+    """
+
     def __init__(self, parameters):
+        """Read the authored parameters of one generated lake.
+
+        Args:
+            parameters: The lake's ``environment`` dict. Read here: ``bounds`` ``(x0, z0, x1,
+                z1)`` in metres, ``grid`` ``(nx, nz)`` bake samples, ``depths`` ``{zone: (lo,
+                hi)}`` in metres, ``zones`` rows ``(zone, cx, cz, radius)``, ``outline`` rows
+                ``(degrees, radius)`` increasing from 0 to 360, and optional ``lanes`` (nebula
+                currents). Read later by the field methods: ``kind`` (``alpine``, ``caldera``
+                or ``nebula``), ``peaks`` rows ``(cx, cz, height, width)``, ``islands`` rows
+                ``(cx, cz, rx, rz, height)`` (required by a caldera), ``drifts`` rows ``(cx,
+                cz, rx, rz)`` (required by a nebula) and ``rim`` ``(height, rise)`` (required
+                by a caldera).
+
+        Returns:
+            None.
+
+        Side effects:
+            Each nebula lane adds ``current`` zone circles along its points and sets
+            ``depths['current']`` on this instance's copy of the depth table; with several
+            lanes the last lane's depths apply to all of them.
+
+        Raises:
+            KeyError: A key read here is missing. A missing key the field methods need
+                raises on first use by ``depth``, ``ground`` or ``bake`` instead.
+        """
         self.parameters = parameters
         self.bounds = tuple(parameters['bounds'])
         self.nx, self.nz = parameters['grid']
@@ -24,9 +70,32 @@ class LakeFields:
         self.radii = points[:, 1]
 
     def radius(self, angle):
+        """Distance from the lake centre to the main shoreline along a bearing.
+
+        Args:
+            angle: Bearing in radians from +X toward +Z, scalar or array; any value, wrapped
+                into ``[0, tau)``.
+
+        Returns:
+            Radius in metres as float32, linearly interpolated between outline points.
+            Islands and drifts are not included.
+        """
         return np.interp(np.mod(angle, math.tau), self.angles, self.radii).astype(np.float32)
 
     def shore(self, x, z):
+        """Signed distance to the nearest shore, in metres: positive on land, negative in water.
+
+        The main shoreline term is the radial distance past the outline; each island and lily
+        drift is an ellipse whose term grows toward its centre. The result is an approximate
+        distance: zero exactly on the waterline, with the correct sign everywhere.
+
+        Args:
+            x: East coordinate in metres, scalar or array.
+            z: North coordinate in metres, broadcastable with ``x``.
+
+        Returns:
+            float32 array of the broadcast shape.
+        """
         x, z = np.broadcast_arrays(np.asarray(x, np.float32), np.asarray(z, np.float32))
         result = np.hypot(x, z) - self.radius(np.arctan2(z, x))
         for cx, cz, rx, rz, height in self.parameters.get('islands', ()):
@@ -39,6 +108,20 @@ class LakeFields:
         return result.astype(np.float32)
 
     def depth(self, x, z):
+        """Water depth in metres below the surface; 0 on land, islands and drifts.
+
+        A kind-specific profile falls away from the nearest shore. Inside a zone circle the
+        zone's authored ``(lo, hi)`` range replaces it (``hi`` at the centre, ``lo`` at the
+        rim, the nearest centre winning where circles overlap), and a narrow gravel margin
+        then eases every value to the waterline so depth is continuous at the shore.
+
+        Args:
+            x: East coordinate in metres, scalar or array.
+            z: North coordinate in metres, broadcastable with ``x``.
+
+        Returns:
+            float32 array of the broadcast shape, never negative.
+        """
         x, z = np.broadcast_arrays(np.asarray(x, np.float32), np.asarray(z, np.float32))
         sd = self.shore(x, z)
         distance = np.maximum(0, -sd)
@@ -62,6 +145,19 @@ class LakeFields:
         return np.where(sd < 0, result, 0).astype(np.float32)
 
     def ground(self, x, z):
+        """Terrain height above the water in metres; 0 in water, at least 0.45 on land.
+
+        Peaks, the caldera rim and cones, nebula dunes and drift mats, and the alpine ridge
+        facets are all fixed functions of position (no RNG), so props and the baked height
+        grid sample the same terrain.
+
+        Args:
+            x: East coordinate in metres, scalar or array.
+            z: North coordinate in metres, broadcastable with ``x``.
+
+        Returns:
+            float32 array of the broadcast shape.
+        """
         x, z = np.broadcast_arrays(np.asarray(x, np.float32), np.asarray(z, np.float32))
         sd = self.shore(x, z)
         inland = np.maximum(sd, 0)
@@ -93,6 +189,19 @@ class LakeFields:
         return np.where(sd >= 0, np.maximum(.45, height), 0).astype(np.float32)
 
     def bake(self):
+        """Sample the lake onto its authored grid for ``World``'s lookups and rendering.
+
+        Costly (several full-grid passes over every zone); ``World`` calls it once per load.
+
+        Returns:
+            ``(shore, depth, coast)``. ``shore`` and ``depth`` are float32 grids of shape
+            ``(nz, nx)`` spanning ``bounds`` inclusive, as from :meth:`shore` and
+            :meth:`depth`. ``coast`` is a float32 ``(N, 4)`` array of rows ``(x, z, nx,
+            nz)``: points on the main shoreline (360 bearings) then on each island and drift
+            ellipse (96 each). The last two values are a unit vector from the water toward
+            land: radial ``(cos, sin)`` for the shoreline, the inward parametric direction
+            ``(-cos, -sin)`` for an ellipse. It is the exact surface normal only for a circle.
+        """
         x0, z0, x1, z1 = self.bounds
         x, z = np.meshgrid(np.linspace(x0, x1, self.nx, dtype=np.float32),
                            np.linspace(z0, z1, self.nz, dtype=np.float32))

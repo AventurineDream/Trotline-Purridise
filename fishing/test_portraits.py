@@ -7,7 +7,8 @@ import unittest
 import numpy as np
 
 from . import botportrait, catart
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .portraitmotion import (BREATH_STRETCH, BRIGHT_GRIN_S, PORTRAIT_FPS, REST, TALK_EASE_S, Motion, PortraitRig,
                              mood, portrait_motion, talk_seconds)
 from .sim import State
