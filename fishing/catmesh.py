@@ -36,6 +36,11 @@ HEAD_CHANNELS = (RIG_HEAD, RIG_EAR, RIG_EAR_R, RIG_EYE)
 HEAD_ATTIRE = ("cap", "spectacles", "goggles")
 HEAD_PARTS = (HEAD, MUZZLE, NOSE, EYE, EAR, INNER_EAR, WHISKER, PUPIL)
 HEAD_SCALE = 1.15  # a big, friendly head
+# The head ellipsoid's semi-axes in head units (times HEAD_SCALE and the cat's size), shared by the skull
+# and the ears' root seating so the two cannot drift apart.
+SKULL_RADII = (0.105, 0.092, 0.095)
+# Fraction of an ear's height over which its root is pulled onto the skull (see _seat_root).
+ROOT_SEAT_ALONG = 0.35
 # Authored idle poses (npcs.json). Each has a gesture pose it blends to as the player comes
 # near: sitters and crafters wave, the helmsman waves from the wheel, a napper rouses and
 # looks up. A waving cat is already mid-gesture.
@@ -378,6 +383,37 @@ def _ear(base, tip, width, depth, kind, lod, rot):
     return outer, inner
 
 
+def _seat_root(pos, nrm, along, head_c, head_rot, hs):
+    """Pull the ear points that stand outside the skull back onto its surface, near the root.
+
+    An ear's outer root can start a little outside the head ellipsoid, which leaves its lower edge
+    floating beside the face. Such points move radially onto the skull: fully at the root (along 0),
+    fading to nothing at ROOT_SEAT_ALONG, so the tip and every point already inside the skull keep
+    their place. Their normals blend toward the skull's, so the root shades as the head does.
+
+    Args:
+        pos: (n, 3) ear positions in metres, in the cat frame; nrm: (n, 3) unit normals.
+        along: (n,) 0-1 fraction of each point's way up its ear.
+        head_c: the head's centre in metres; head_rot: its 3×3 rotation; hs: HEAD_SCALE times the cat's size.
+
+    Returns:
+        New float32 (positions, normals) arrays; points not moved keep their input values.
+    """
+    radii = np.asarray(SKULL_RADII, np.float64)
+    local = ((np.asarray(pos, np.float64) - head_c) @ head_rot) / hs  # head units, as build() places them
+    q = np.sum((local / radii) ** 2, axis=1)
+    # Radial projection onto the ellipsoid: a point at ellipsoid radius sqrt(q) moves to radius 1.
+    on_skull = local / np.sqrt(np.maximum(q, 1.0))[:, None]
+    weight = (np.clip(1 - np.asarray(along, np.float64) / ROOT_SEAT_ALONG, 0, 1) * (q > 1))[:, None]
+    seated = np.asarray(head_c, np.float64) + (on_skull * hs) @ head_rot.T
+    normal = on_skull / radii ** 2
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+    out_nrm = np.asarray(nrm, np.float64) * (1 - weight) + (normal @ head_rot.T) * weight
+    out_nrm /= np.maximum(np.linalg.norm(out_nrm, axis=1, keepdims=True), 1e-9)
+    out_pos = np.asarray(pos, np.float64) * (1 - weight) + seated * weight
+    return out_pos.astype(np.float32), out_nrm.astype(np.float32)
+
+
 def _box(centre, half, rot):
     corners = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], np.float32) * half
     pos = corners @ rot.T + centre
@@ -407,7 +443,7 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
     Args:
         look: Validated appearance; size scales the rig's metre-based dimensions.
         pose: A POSE_JOINTS key, including the greeting poses.
-        lod: LOD0 or LOD1; poses and tail kinds retain the same tail topology.
+        lod: LOD0 or LOD1; every pose of one look shares its vertex topology. A "tailless" look has no tail part.
 
     Returns:
         Positions (metres), normals, part ids, along-part fractions, triangles,
@@ -463,7 +499,8 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
         wide = 1.0 + 0.14 * np.clip(v - 0.45, 0, 1) * 2
         return np.stack([wide, np.where(v < 0.3, 0.94, 1.0) * np.ones_like(wide), np.ones_like(wide)], -1)
 
-    p, n, f, a = _ellipsoid(head_c, (0.105 * hs, 0.092 * hs, 0.095 * hs), head_rot, *c["head"], shape=cheeks)
+    skull_r = tuple(r * hs for r in SKULL_RADII)
+    p, n, f, a = _ellipsoid(head_c, skull_r, head_rot, *c["head"], shape=cheeks)
     out.add(p, n, f, HEAD, a)
 
     def on_head(local):
@@ -493,6 +530,9 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
         base = on_head((side * 0.058, 0.062, -0.005))
         tip = on_head((side * 0.078, 0.062 + height, -0.01))
         (op, on_, of, oa), (ip, in_, inf, ia) = _ear(base, tip, 0.036 * hs, 0.018 * hs, kind, lod, head_rot)
+        # Root points that stand off the skull are seated on it, so the outer edge meets the face for every kind.
+        op, on_ = _seat_root(op, on_, oa, head_c, head_rot, hs)
+        ip, in_ = _seat_root(ip, in_, ia, head_c, head_rot, hs)
         out.add(op, on_, of, EAR, oa)
         out.add(ip, in_, inf, INNER_EAR, ia)
         if kind == "tufted":
@@ -562,31 +602,33 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
         p, n, f, a = _ellipsoid(foot_c, (0.03 * s, 0.022 * s, 0.05 * s), _rot(yaw=side * 0.1), *c["paw"])
         out.add(p, n, f, FOOT, a)
 
-    # Keep the authored tip and tail kinds, but bury the root in the posed rump.
+    # Keep the authored tip and tail kinds, but bury the root in the posed rump. "tailless" has no tail
+    # part at all, so its ring and cap never reach the mesh; every other kind keeps its tail.
     tail_kind = look["tail"]
-    length = {"long": 1.0, "plume": 1.0, "bob": 0.28, "none": 0.08}[tail_kind]
-    cage = _scaled(j["tail"], s)
-    cage[:, 1] += lift * s if pose not in LYING else 0.0
-    u = np.linspace(0, 1, c["tail"])
-    t = (u * length)[:, None]
-    pts = (1 - t) ** 3 * cage[0] + 3 * (1 - t) ** 2 * t * cage[1] + 3 * (1 - t) * t * t * cage[2] + t ** 3 * cage[3]
-    root = pts[0] - centre
-    root_distance = np.linalg.norm((root @ torso_rot) / torso_r)
-    # The inner 30% leaves room for the whole ring and cap even on thin, low-LOD
-    # torsos. Fade over the shortened curve so a Manx tuft is not buried.
-    inset = centre + root * (0.30 / root_distance) - pts[0]
-    # A cubic fade bunches a stub's outer rings where greeting lift bends it up.
-    # Shorter tails need a more even inset gradient to keep those ring planes apart;
-    # full-length tails retain their authored cubic transition and tip tangent.
-    remaining = 1 - u
-    fade = (1 - length) * remaining + length * remaining ** 3
-    pts += inset * fade[:, None]
-    thick = (0.034 if tail_kind == "plume" else 0.022) * s * fluff
-    radii = thick * (1.0 - 0.55 * u ** 1.5)
-    if tail_kind == "plume":
-        radii = radii * (1.0 + 0.35 * np.sin(u * math.pi))
-    p, n, f, a = _tube(pts, radii, c["tail_sides"])
-    out.add(p, n, f, TAIL, a)
+    if tail_kind != "tailless":
+        length = {"long": 1.0, "plume": 1.0, "bob": 0.28, "none": 0.08}[tail_kind]
+        cage = _scaled(j["tail"], s)
+        cage[:, 1] += lift * s if pose not in LYING else 0.0
+        u = np.linspace(0, 1, c["tail"])
+        t = (u * length)[:, None]
+        pts = (1 - t) ** 3 * cage[0] + 3 * (1 - t) ** 2 * t * cage[1] + 3 * (1 - t) * t * t * cage[2] + t ** 3 * cage[3]
+        root = pts[0] - centre
+        root_distance = np.linalg.norm((root @ torso_rot) / torso_r)
+        # The inner 30% leaves room for the whole ring and cap even on thin, low-LOD
+        # torsos. Fade over the shortened curve so a short ("none") tuft is not buried.
+        inset = centre + root * (0.30 / root_distance) - pts[0]
+        # A cubic fade bunches a stub's outer rings where greeting lift bends it up.
+        # Shorter tails need a more even inset gradient to keep those ring planes apart;
+        # full-length tails retain their authored cubic transition and tip tangent.
+        remaining = 1 - u
+        fade = (1 - length) * remaining + length * remaining ** 3
+        pts += inset * fade[:, None]
+        thick = (0.034 if tail_kind == "plume" else 0.022) * s * fluff
+        radii = thick * (1.0 - 0.55 * u ** 1.5)
+        if tail_kind == "plume":
+            radii = radii * (1.0 + 0.35 * np.sin(u * math.pi))
+        p, n, f, a = _tube(pts, radii, c["tail_sides"])
+        out.add(p, n, f, TAIL, a)
 
     _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, centre, radii_torso=torso_r,
             lod=lod, counts=c, pose=pose)
@@ -979,7 +1021,10 @@ def coat_weights(pattern, coat, coat_n, part, along, size=1.0):
         swirl = np.abs(np.sin(r * 70.0)) < 0.45
         back = (np.abs(x) < 0.03) & (n[..., 2] < -0.2)
         rings = np.abs(np.sin(along * 22.0 + wobble * 2)) < 0.4
-        brow = (part == HEAD) & (n[..., 2] > 0.2) & (y > 0.49) & (np.abs(np.sin(x * 160)) < 0.35)
+        # Forehead bars drift in spacing and width (smooth noise) so they read as natural markings, not a ruler.
+        drift = _noise3(p * 14.0 + 3.0)
+        bars = np.abs(np.sin(x * 150.0 + (drift - 0.5) * 12.0)) < 0.28 + 0.3 * _noise3(p * 5.0 + 9.0)
+        brow = (part == HEAD) & (n[..., 2] > 0.2) & (y > 0.49) & bars
         sec = np.where(part == TORSO, (swirl | back) & ~belly, 0.0)
         sec = np.where((part == TAIL) | (part == LEG) | (part == ARM_UPPER) | (part == FOREARM) |
                        (part == FOREARM_WAVE), rings, sec)

@@ -54,7 +54,10 @@ vec2 coat_weights(vec3 p, vec3 n, float k, float a) {
         bool swirl = abs(sin(r*70.0)) < 0.45;
         bool back = abs(p.x) < 0.03 && n.z < -0.2;
         bool rings = abs(sin(a*22.0+wobble*2.0)) < 0.4;
-        bool brow = is(k,HEAD) && n.z > 0.2 && p.y > 0.49 && abs(sin(p.x*160.0)) < 0.35;
+        // Forehead bars drift in spacing and width (smooth noise), as catmesh.coat_weights does.
+        float drift = noise3(p*14.0+3.0);
+        bool bars = abs(sin(p.x*150.0+(drift-0.5)*12.0)) < 0.28+0.3*noise3(p*5.0+9.0);
+        bool brow = is(k,HEAD) && n.z > 0.2 && p.y > 0.49 && bars;
         if (is(k,TORSO)) sec = float((swirl||back) && !belly);
         if (limb) sec = float(rings);
         if (brow) sec = 1.0;
