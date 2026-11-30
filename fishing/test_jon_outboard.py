@@ -31,7 +31,7 @@ from .world import World
 
 WATERLINE = -1.22  # the jon's eye height above the water, in its eye frame
 COCKPIT_FLOOR, RAIL_TOP = -0.96, -0.465
-STEERS = (-1.0, -0.5, 0.0, 0.5, 1.0)
+STEERS = tuple(np.linspace(-1.0, 1.0, 21))
 # The sweep: 0.1 s steps over 22 s, plus the wave forearm's exact peaks. The forearm swings at 1.5 Hz,
 # too fast for that grid: sin(2 pi 1.5 t) is +1 at t = (k + 1/4) / 1.5 and -1 at t = (k + 3/4) / 1.5.
 # The 22 s window spans several idle periods (glances every 3-6 s, tail flicks every 6-10 s), sampled every 0.1 s.
@@ -54,8 +54,8 @@ TILLER_CLEARANCE = 0.02
 SURFACE_TOLERANCE = 0.0005
 # The grip paw is held to the grip, not to a clearance floor: PAW_CONTACT is the most its surface may sit from the
 # grip solid (the first-person grip's own bound, test_the_paw_holds_the_grip_at_every_steer), PAW_FLOOR the least
-# (no penetration). BENCH_CLEARANCE is the figure's clearance short of the bench's front face at z 1.44 m: the grip
-# is at z 1.14-1.20 m, so the paw's top reaches z 1.19 m and the helm figure's old 0.50 m clearance cannot hold.
+# (no penetration). BENCH_CLEARANCE keeps the full figure short of the bench's conservative
+# sitting-space boundary at z 1.44 m; Option B preserves that keep-out and the bench itself.
 PAW_CONTACT = 0.02
 PAW_FLOOR = 0.001
 BENCH_CLEARANCE = 0.24
@@ -468,7 +468,7 @@ class JonTiller(unittest.TestCase):
                 np.testing.assert_allclose([swivel[0], swivel[2]], OUTBOARD_PIVOT, atol=1e-6)
                 self.assertLess(COWL_BAND[0], float(swivel[1]), "the swivel sits below the cowl")
                 self.assertLess(float(swivel[1]), COWL_BAND[1], "the swivel sits above the cowl")
-                self.assertTrue(0.55 <= float(np.linalg.norm(knuckle - swivel)) <= 0.65)
+                self.assertTrue(0.15 <= float(np.linalg.norm(knuckle - swivel)) <= 0.25)
                 arm = self.parts(steer)["arm"]
                 np.testing.assert_allclose(_points(arm), _turn_about_pivot(rest, steer), atol=1e-5)
                 np.testing.assert_allclose(_points(outboard_faces(steer, TILLER_PAINT)[6:12]),
@@ -476,8 +476,8 @@ class JonTiller(unittest.TestCase):
                 for face in arm:
                     np.testing.assert_allclose(face.color, TILLER_PAINT, atol=1e-6)
         # The motor's aft end swings to starboard at positive steer, so its forward tiller tip swings to port.
-        self.assertLess(float(tiller_joints(1.0)[1][0]), -0.2)
-        self.assertGreater(float(tiller_joints(-1.0)[1][0]), 0.2)
+        self.assertLess(float(tiller_joints(1.0)[1][0]), 0.0)
+        self.assertGreater(float(tiller_joints(-1.0)[1][0]), 0.0)
 
     def test_the_arm_root_sinks_into_the_cowl_so_it_meets_the_motor_without_a_gap(self):
         # The root is the arm's points at the lowest z, astern of the steering axis. The cowl's
@@ -589,11 +589,11 @@ class JonTiller(unittest.TestCase):
                     inside = np.all(np.abs(pts - centre) <= half, axis=1)
                     self.assertFalse(inside.any(), f"the tiller passes through the occluder at {centre}")
 
-    def test_the_jon_figure_rides_the_grip_and_the_other_figures_keep_the_helm_on_the_centreline(self):
-        # The jon's figure takes the tiller pose and stands JON_TILLER_X/Z from the eye at steer 0, plus the grip's
-        # movement with steer (skipperview.SkipperFigure.place). Every other boat keeps the helm pose on the centreline.
+    def test_the_jon_stands_planted_ahead_of_the_grip_and_other_figures_keep_the_centreline(self):
+        """Steering cannot slide the body, and the grip stays behind its forward/inward shoulder."""
         from .boatmesh import tiller_grip
-        from .skipperview import JON_TILLER_X, JON_TILLER_Z, SkipperFigure, _floor_offset
+        from .skipperview import JON_STEER_SHOULDER, JON_FACE_IN, SkipperFigure, _floor_offset, _cat_to_eye
+        from .catmesh import POSE_JOINTS
         camera = Camera(0.0, 1.22, 0.0, yaw=0.0, pitch=0.0, roll=0.0, fov_x=FOV, w=1280, h=720, build_rays=False)
         for steer in STEERS:
             for boat_id in ("jon", "rowboat", "sail", "pontoon"):
@@ -603,12 +603,19 @@ class JonTiller(unittest.TestCase):
                 base = camera.eye_to_world(np.array([0.0, _floor_offset(state), 0.0], np.float32)).astype(np.float64)
                 offset = np.array([actor.x, actor.y, actor.z]) - base
                 jon = boat_id == "jon"
-                ride = tiller_grip(steer) - tiller_grip(0.0) if jon else np.zeros(3)
+                shoulder_x, _, shoulder_z = POSE_JOINTS["tiller"]["shoulder"]
+                sx, sz = _cat_to_eye(shoulder_x, shoulder_z, JON_FACE_IN)
                 with self.subTest(boat=boat_id, steer=steer):
                     self.assertAlmostEqual(float(offset @ camera.right),
-                                           (JON_TILLER_X if jon else 0.0) + float(ride[0]), places=5)
+                                           JON_STEER_SHOULDER[0] - sx if jon else 0.0, places=5)
                     self.assertAlmostEqual(float(offset @ camera.forward),
-                                           (JON_TILLER_Z if jon else 0.0) + float(ride[2]), places=5)
+                                           JON_STEER_SHOULDER[1] - sz if jon else 0.0, places=5)
+                    if jon:
+                        grip = tiller_grip(steer)
+                        self.assertLess(float(grip[2]), float(offset @ camera.forward))
+                        self.assertLess(float((grip[[0, 2]] - JON_STEER_SHOULDER)
+                                              @ np.array([math.sin(JON_FACE_IN), math.cos(JON_FACE_IN)])), 0.0)
+                        self.assertAlmostEqual(actor.yaw, JON_FACE_IN)
                     self.assertAlmostEqual(float(offset[1]), 0.0, places=5)
                     self.assertEqual(actor.look["pose"], "tiller" if jon else "helm")
 
@@ -640,7 +647,10 @@ class JonTiller(unittest.TestCase):
             state.anim = float(t)
             params = figure.params(state, False)
             pos, _normals = actors.animate(mesh, params)
-            body.append(pos.astype(np.float64) + shift)
+            yaw = actor.yaw
+            turn = np.array([[math.cos(yaw), 0, math.sin(yaw)], [0, 1, 0],
+                             [-math.sin(yaw), 0, math.cos(yaw)]])
+            body.append(pos.astype(np.float64) @ turn.T + shift)
             forearm.append(params["forearm"])
             blend.append(params["blend"])
         faces = mesh.triangles.astype(np.int64)
@@ -751,8 +761,8 @@ class JonTiller(unittest.TestCase):
 
     def test_the_jon_takes_no_steer_swing_at_any_blend_and_the_other_boats_keep_theirs(self):
         # The wheel turns the arm 0.55 rad per unit steer on the helm pose (actors.pose_state). The jon's tiller pose
-        # has no wheel, so its arm stays put at every steer and blend: the figure rides the grip instead. The other
-        # boats keep the full swing at every blend.
+        # has no wheel; its separate reach channels steer the left arm. Other boats keep the
+        # full shared-arm swing at every blend.
         from .skipperview import SkipperFigure
         camera = Camera(0.0, 1.22, 0.0, yaw=0.0, pitch=0.0, roll=0.0, fov_x=FOV, w=1280, h=720, build_rays=False)
         for distance in (None, 5.0, *MID_BLEND_M[::4]):
@@ -779,9 +789,8 @@ class JonTiller(unittest.TestCase):
                     np.testing.assert_allclose(swing, law, atol=1e-9)
 
     def test_the_rig_arm_channel_ignores_steer_at_both_blends(self):
-        # The tiller pose has no steer term, so the rig's arm channel (catmesh.RIG_ARM: both upper arms and the left
-        # forearm and paw) is the same at every steer, at blend 0 (no cat) and at blend 1 (a cat 5 m ahead), at t = 4.2 s.
-        # Idle motion still moves it over time, so only the steer is compared. Default look only.
+        # The tiller's shared arm channel now contains only the non-steering right upper arm.
+        # Independent left-arm channels carry the grip without making the body or right arm steer.
         from . import actors, catmesh
         from .skipperview import SkipperFigure
         camera = Camera(0.0, 1.22, 0.0, yaw=0.0, pitch=0.0, roll=0.0, fov_x=FOV, w=1280, h=720, build_rays=False)
@@ -802,7 +811,8 @@ class JonTiller(unittest.TestCase):
 
         _pos, arm, mesh, blend = arm_channel(1.0, 5.0, 4.2)
         self.assertEqual(blend, 1.0)
-        self.assertTrue(np.any(arm & (mesh.part == catmesh.PAW)), "the grip paw is not on the arm channel")
+        self.assertTrue(np.any(arm & (mesh.part == catmesh.ARM_UPPER)))
+        self.assertFalse(np.any(arm & (mesh.part == catmesh.PAW)))
         for cat_distance in (None, 5.0):
             rest = arm_channel(0.0, cat_distance, 4.2)[0]
             for steer in STEERS:
@@ -810,10 +820,8 @@ class JonTiller(unittest.TestCase):
                     np.testing.assert_allclose(arm_channel(steer, cat_distance, 4.2)[0], rest, atol=1e-6)
 
     def test_the_sweep_grid_resolves_the_least_rest_clearance(self):
-        # The rest's least clearance from the tiller was measured once, at 2.91 cm: steer 0, no cat (blend 0). This test
-        # measures that pose only; no other steer or blend is asserted to that figure. The 0.1 s sweep's certified least
-        # must agree with a 0.02 s sweep's to within 1 mm, since a dip between samples could hide. Each certificate sits
-        # at most `tolerance` below its least when its failures were vertex violations (see _least_clearance).
+        # Compare the rest clearance at steer 0/no cat on the 0.1 s grid and a 0.02 s grid.
+        # A dip between animation samples must not hide a collision.
         fine = np.union1d(np.arange(0.0, 22.0, 0.02),
                           np.concatenate([np.arange(33) + 0.25, np.arange(33) + 0.75]) / 1.5)
         fine = fine[fine < 22.0]
@@ -826,7 +834,7 @@ class JonTiller(unittest.TestCase):
         self.assertLess(abs(coarse - fine_least), 0.001)
 
     def test_a_figure_frozen_at_steer_zero_loses_the_grip_when_the_tiller_steers(self):
-        # Mutant: placement ignores steer, so the figure never rides the grip. The paw's contact must break.
+        # Mutant: the arm solver ignores steer. The frozen paw must lose the moving grip.
         from unittest import mock
         from . import boatmesh, skipperview
         frozen = SimpleNamespace(tiller_grip=lambda steer: boatmesh.tiller_grip(0.0))
@@ -836,7 +844,7 @@ class JonTiller(unittest.TestCase):
                 self.assertTrue(self.paw_breaches(p, steer), f"the frozen figure held the grip at steer {steer}")
 
     def test_a_wrong_steer_sign_moves_the_figure_off_the_grip(self):
-        # Mutant: the figure rides the grip's movement mirrored about steer 0. The paw's contact must break.
+        # Mutant: the solver sees the mirrored grip instead of the actual moving grip.
         from unittest import mock
         from . import boatmesh, skipperview
         mirrored = SimpleNamespace(tiller_grip=lambda steer: 2 * boatmesh.tiller_grip(0.0) - boatmesh.tiller_grip(steer))
@@ -874,7 +882,7 @@ class JonTiller(unittest.TestCase):
         # Mutant: the figure is set 0.45 m to starboard, so the grip paw leaves the hull.
         from unittest import mock
         from . import skipperview
-        with mock.patch.object(skipperview, "JON_TILLER_X", 0.45):
+        with mock.patch.object(skipperview, "JON_STEER_SHOULDER", (1.30, 0.985)):
             p = self.posed(0.0, sweep=WAVE_SWEEP[::20])
         self.assertGreater(float(p.body[:, np.unique(p.paw), 0].max()), HULL_INNER_BEAM - WALL_MARGIN,
                            "the grip paw stayed inside the hull")

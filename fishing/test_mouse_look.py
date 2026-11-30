@@ -345,11 +345,6 @@ class MouseLookCamera(PlaySession):
         yawed = own.turned(0.2, 0.0)
         self.assertFalse(np.allclose(yawed.world_to_eye(own.eye_to_world(pts)), pts, atol=1e-3))
 
-    @staticmethod
-    def screen_of(cam, world):
-        """Where a world point lands on screen for this camera, by the software paw mapping."""
-        sx, sy, _ = cam.cam_to_screen(cam.world_to_eye(world))
-        return np.array([sx[0], sy[0]])
 
     def covered_centre(self, draw):
         """Screen centroid of the pixels one software draw covers, from a clean buffer.
@@ -387,23 +382,27 @@ class MouseLookCamera(PlaySession):
         return _camera(self.renderer, session).pitch - BASE_PITCH
 
     def test_the_paws_stay_on_the_hull_when_the_view_turns(self):
-        """A turned view moves the paws across the screen as the boat would, not with the view.
+        """The rendered silhouette stays anchored in the boat, not in the turning view.
 
-        Compares shifts, not absolute centres: a coverage centroid and a projected vertex mean
-        are both approximate, but their error cancels between the two cameras.
+        Project the whole mesh from fixed world coordinates. A projected vertex centroid
+        is not a coverage centroid: near-plane and screen clipping change their offset
+        when a shorter tiller brings the forearm closer to the eye.
         """
+        from .raster import cover
         session = self.make_session()
         state = session.state
         own = self.renderer.camera_for(state)
-        local = paw_mesh(state, False)[0]
-        world = own.eye_to_world(local.mean(axis=0, keepdims=True))
-        still = self.paw_centre(own, state)
-        for yaw in (0.1, -0.1):
+        local, _normals, _colours, triangles = paw_mesh(state, False)
+        world = own.eye_to_world(local)
+        for yaw in (0.0, 0.1, -0.1):
             turned = own.turned(yaw, 0.0)
-            shift = self.paw_centre(turned, state) - still
-            expected = self.screen_of(turned, world) - self.screen_of(own, world)
-            self.assertGreater(abs(shift[0]), 5)
-            np.testing.assert_allclose(shift, expected, atol=2.5)
+            self.paw_centre(turned, state)
+            actual = self.renderer.z.reshape(-1) < 1e6
+            sx, sy, depth = turned.cam_to_screen(turned.world_to_eye(world))
+            pixels = cover(sx, sy, depth, triangles, self.renderer.w, self.renderer.h, near=0.22)[0]
+            expected = np.zeros_like(actual)
+            expected[pixels] = True
+            np.testing.assert_array_equal(actual, expected)
 
     def test_the_hull_and_paws_move_together_when_the_view_turns(self):
         """The boat and the paws share one frame: pitch moves neither, and a yaw moves both alike.

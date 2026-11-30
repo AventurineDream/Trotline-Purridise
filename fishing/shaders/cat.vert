@@ -13,8 +13,8 @@ in float in_part, in_along, in_glow, in_rig;
 uniform vec3 actor_pos;
 uniform float actor_yaw, blend;
 uniform float breath, rise, tail, tail_phase, tail_curl, tail_lift, ear_l, ear_r, ear_perk, blink;
-uniform float head_yaw, head_pitch, head_roll, forearm, arm, body_roll, body_pitch;
-uniform vec3 neck[2], elbow[2], arm_pivot[2], arm_axis[2], head_up[2], seat[2];
+uniform float head_yaw, head_pitch, head_roll, forearm, arm, reach, reach_fore, body_roll, body_pitch;
+uniform vec3 neck[2], elbow[2], arm_pivot[2], arm_axis[2], reach_pivot[2], reach_elbow[2], head_up[2], seat[2];
 uniform float eye_open[2], cat_yaw[2], cat_size[2];
 out vec3 pos, normal, coat, coat_n, color;
 out float along, glow;
@@ -81,10 +81,20 @@ void main() {
         n = turn(n, za, forearm);
     }
     // ...and both arms, with what they hold, work about the shoulders or the wheel.
-    if (is(ch, 4.0) || is(ch, 8.0)) {
+    if (is(ch, 4.0) || is(ch, 8.0) || is(ch, 9.0) || is(ch, 10.0)) {
         p = arm_pivot[i] + turn(p - arm_pivot[i], arm_axis[i], arm);
         n = turn(n, arm_axis[i], arm);
-        p.y += 0.6*rise*size;
+        if (is(ch, 4.0) || is(ch, 8.0)) p.y += 0.6*rise*size;
+    }
+    // The planted tiller figure turns only its left arm: shoulder first, then the carried elbow.
+    if (is(ch, 9.0) || is(ch, 10.0)) {
+        p = reach_pivot[i] + turn(p - reach_pivot[i], up, reach);
+        n = turn(n, up, reach);
+    }
+    if (is(ch, 10.0)) {
+        vec3 e = reach_pivot[i] + turn(reach_elbow[i] - reach_pivot[i], up, reach);
+        p = e + turn(p - e, up, reach_fore);
+        n = turn(n, up, reach_fore);
     }
     // The whole cat settles its weight (and leans into the helm's turns).
     p = seat[i] + turn(p - seat[i], xa, body_pitch);

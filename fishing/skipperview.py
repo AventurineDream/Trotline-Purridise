@@ -4,9 +4,9 @@ In first person the Skipper is a pair of paws and a reflection (skipper.py). Whe
 the camera leaves the eye (the third-person chase camera, or a staged view such as
 a whale or the prologue) the boat would be empty, so `SkipperFigure` stands the
 Skipper's own rig in the boat instead: the saved look (skipperlook) at the helm on
-every boat but the jon. The jon's figure takes the tiller pose and rides its moving grip.
-Helm figures steer with the player's input (the wheel swings and the body leans); the
-jon's tiller pose has no steer term, its left paw holds the grip and its right paw waves.
+every boat but the jon. The jon stands planted ahead of the tiller grip, facing forward
+and slightly inward. Its left arm reaches back to steer; its right paw can wave.
+Helm figures keep their wheel swing and body lean.
 Every figure turns its head to the cats nearby and waves back when the boat idles within
 hailing range of one. Both renderers draw it through the same actors.pose_state / cat.vert
 path as the 52 cats.
@@ -49,15 +49,48 @@ def _floor_offset(state) -> float:
 SEED = 0.4242          # the Skipper's idle rhythm (actors seed range 0-1)
 WAVE_BACK_M = HAIL_RANGE_M  # close enough to talk is close enough to wave
 SHARE_M = 3.0          # cats within a few metres of the nearest share the Skipper's attention
-# The jon's figure at steer 0: its feet this far to port (-x) and forward (+z) of the eye, metres. The
-# tiller's grip is 0.30 m starboard (+x) and 1.20 m ahead at steer 0, so the left paw reaches it from here; the
-# figure then moves with the grip as the tiller steers (SkipperFigure.place). No static spot keeps the paw on
-# the grip across the sweep: the arm reaches about 0.24 m and the grip moves 0.26 m sideways from steer 0 to
-# either end. test_jon_outboard checks the contact at the five steers it samples (-1 to 1 in 0.5 steps) and at
-# its sampled blends, for the default look only (other looks change the silhouette and are not swept). The other
-# hulls keep the centreline.
-JON_TILLER_X = -0.038
-JON_TILLER_Z = 0.921
+# Eye-frame shoulder (x starboard, z forward), metres, and inward-facing yaw, radians.
+# The shortened motor arm narrows the grip sweep and leaves the unchanged bench keep-out clear.
+JON_STEER_SHOULDER = (0.24, 0.985)
+JON_FACE_IN = -0.2
+
+
+def _cat_to_eye(x: float, z: float, yaw: float) -> tuple[float, float]:
+    """Turn a cat-frame offset (metres) into the eye frame at `yaw` radians."""
+    c, s = math.cos(yaw), math.sin(yaw)
+    return x * c + z * s, -x * s + z * c
+
+
+def _reach_angles(steer: float) -> tuple[float, float]:
+    """Return shoulder/elbow yaw turns (radians) reaching the grip at clamped -1..1 `steer`.
+
+    Solve the two horizontal links with the elbow outboard of the shoulder-paw line,
+    rather than folded against the torso. Authored y coordinates hold the mitt just above
+    the grip. Out-of-reach targets clamp to the links; geometry tests reject lost contact.
+    """
+    joints = catmesh.POSE_JOINTS["tiller"]
+    sx, _, sz = joints["shoulder"]
+    ex, ey, ez = joints["elbow_l"]
+    wx, wy, wz = joints["wrist_l"]
+    fore_length = math.sqrt((wx - ex)**2 + (wy - ey)**2 + (wz - ez)**2)
+    px = wx + (wx - ex) * 0.022 / fore_length
+    pz = wz + (wz - ez) * 0.022 / fore_length
+    ux, uz = ex - sx, ez - sz
+    fx, fz = px - ex, pz - ez
+    grip = boatmesh.tiller_grip(min(max(float(steer), -1.0), 1.0))
+    dx, dz = float(grip[0]) - JON_STEER_SHOULDER[0], float(grip[2]) - JON_STEER_SHOULDER[1]
+    tx, tz = _cat_to_eye(dx, dz, -JON_FACE_IN)
+    length = math.hypot(tx, tz)
+    l1, l2 = math.hypot(ux, uz), math.hypot(fx, fz)
+    d = min(max(length, abs(l1 - l2) + 1e-6), l1 + l2 - 1e-6)
+    alpha = math.acos(min(max((l1*l1 + d*d - l2*l2) / (2*l1*d), -1.0), 1.0))
+    base = math.atan2(tx, tz)
+    # On the left arm, the -alpha branch opens the elbow away from the torso.
+    bearing = base - alpha
+    rx, rz = l1 * math.sin(bearing), l1 * math.cos(bearing)
+    reach = bearing - math.atan2(ux, uz)
+    fore = math.atan2(d * tx / length - rx, d * tz / length - rz) - math.atan2(fx, fz) - reach
+    return (reach + math.pi) % math.tau - math.pi, (fore + math.pi) % math.tau - math.pi
 
 
 class SkipperFigure:
@@ -74,9 +107,8 @@ class SkipperFigure:
     def place(self, state, boat_cam) -> actors.Actor:
         """The Skipper's actor at the helm of `state`'s boat as `boat_cam` (the eye camera) sees it.
 
-        The jon's figure takes the tiller pose and rides the grip: its feet stand at JON_TILLER_X/Z at steer 0
-        and move with the grip as the tiller steers (clamped to -1..1 in `place`). Other boats' figures keep
-        the helm pose on the centreline.
+        The jon's shoulder stays at JON_STEER_SHOULDER, yawed inward by JON_FACE_IN.
+        Only its left arm follows steer (`params`); other boats keep the centreline helm.
 
         Args:
             state: The live sim state (look, boat, steer).
@@ -96,24 +128,23 @@ class SkipperFigure:
         floor = _floor_offset(state)
         x, z = 0.0, 0.0
         if jon:
-            # The tiller's grip moves with steer; the figure moves with it so the paw keeps its contact.
-            steer = min(max(float(getattr(state, "steer", 0.0)), -1.0), 1.0)
-            ride = boatmesh.tiller_grip(steer) - boatmesh.tiller_grip(0.0)
-            x, z = JON_TILLER_X + float(ride[0]), JON_TILLER_Z + float(ride[2])
+            sx, _, sz = catmesh.POSE_JOINTS["tiller"]["shoulder"]
+            off_x, off_z = _cat_to_eye(sx, sz, JON_FACE_IN)
+            x, z = JON_STEER_SHOULDER[0] - off_x, JON_STEER_SHOULDER[1] - off_z
         foot = boat_cam.eye_to_world(np.array([x, floor, z], np.float32))
         forward = np.asarray(boat_cam.forward, np.float32)
         actor = self.actor
         actor.x, actor.y, actor.z = (float(v) for v in foot)
-        actor.yaw = math.atan2(float(forward[0]), float(forward[2]))
+        actor.yaw = math.atan2(float(forward[0]), float(forward[2])) + (JON_FACE_IN if jon else 0.0)
         return actor
 
     def params(self, state, reduced_motion: bool) -> dict:
         """This frame's pose_state for the placed figure: helm steering, a look at cats, and a wave back.
 
         `params` passes steer to pose_state for every boat; pose_state applies it only to the helm pose (where
-        the wheel swings and body leans). The jon's tiller pose ignores it, so the figure rides the grip in
-        `place`; the left paw holds the grip while the right can wave. Its occasional look back and tail wave
-        (`idle`) yield to steering and to the wave.
+        the wheel swings and body leans). The jon instead solves its independent left-arm reach
+        without moving the body. Its occasional look back and tail wave (`idle`) yield to
+        steering and to the wave.
 
         The look target is a softmin over the cats' directions rather than the nearest cat,
         so the head turns smoothly when two cats trade places instead of snapping between them.
@@ -157,11 +188,11 @@ class SkipperFigure:
         slow = 1.0 - catmotion.smoother((abs(float(getattr(state, "speed", 0.0))) - 0.5 * HAIL_SPEED_MPS)
                                         / (0.5 * HAIL_SPEED_MPS))
         wave = (1.0 - catmotion.smoother((distance - (WAVE_BACK_M - 6.0)) / 6.0)) * slow if target else 0.0
-        # The jon's tiller pose rides the grip in place(); contact is checked at STEERS and the cat distances
-        # in MID_BLEND_M[::4] (15, 17, 19 m) in test_jon_outboard. Other boats keep their helm swing and lean.
         steer = float(getattr(state, "steer", 0.0))
+        reach, reach_fore = _reach_angles(steer) if getattr(state, "boat_id", "") == "jon" else (0.0, 0.0)
         return actors.pose_state(actor, *(target or (None, None)), float(getattr(state, "anim", 0.0)), reduced_motion,
-                                 gesture=wave, steer=steer, attention=attention, idle=True)
+                                 gesture=wave, steer=steer, attention=attention, idle=True,
+                                 reach=reach, reach_fore=reach_fore)
 
 
 # --- The creator's preview card -------------------------------------------------

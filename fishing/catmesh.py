@@ -33,6 +33,8 @@ TRIM = 21
 # its channel plus RIG_STRIDE times its cat's index in the actor (Pebble, Pip's twin, is 1),
 # so each cat turns its head and works its arms about its own pivots.
 RIG_BODY, RIG_HEAD, RIG_EAR, RIG_TAIL, RIG_WAVE, RIG_TORSO, RIG_EAR_R, RIG_EYE, RIG_ARM = 0, 1, 2, 3, 4, 5, 6, 7, 8
+# The tiller's left upper arm and forearm turn independently; other poses keep their shared work motion.
+RIG_REACH, RIG_REACH_FORE = 9, 10
 RIG_STRIDE = 16
 HEAD_CHANNELS = (RIG_HEAD, RIG_EAR, RIG_EAR_R, RIG_EYE)
 HEAD_ATTIRE = ("cap", "spectacles", "goggles")
@@ -64,8 +66,9 @@ class Pivots:
     neck: head turn, nod and tilt; elbow: the right forearm's wave and reel; arm,
     arm_axis: the arms' work rotation (shoulders and x for sitters, the wheel's hub and
     z at the helm); head_up: the head's up axis (blinks close along it); eye_open: the
-    pose's 0-1 eye opening; seat: the weight-shift pivot under the cat; yaw: the cat's
-    turn within the actor (radians; Pebble sits a little turned).
+    pose's 0-1 eye opening; seat: the weight-shift pivot under the cat; reach and reach_elbow:
+    left shoulder and elbow for the tiller's vertical-axis reach; yaw: the cat's turn within
+    the actor (radians; Pebble sits a little turned).
     """
 
     neck: np.ndarray
@@ -75,13 +78,15 @@ class Pivots:
     head_up: np.ndarray
     eye_open: float
     seat: np.ndarray
+    reach: np.ndarray
+    reach_elbow: np.ndarray
     yaw: float
 
     def moved(self, rot: np.ndarray, offset: np.ndarray, yaw: float) -> "Pivots":
         """These pivots for a cat placed in the actor by `rot` (3×3), `offset` and `yaw`."""
         return Pivots(self.neck @ rot.T + offset, self.elbow @ rot.T + offset, self.arm @ rot.T + offset,
                       self.arm_axis @ rot.T, self.head_up @ rot.T, self.eye_open, self.seat @ rot.T + offset,
-                      self.yaw + yaw)
+                      self.reach @ rot.T + offset, self.reach_elbow @ rot.T + offset, self.yaw + yaw)
 
 
 @dataclass(frozen=True)
@@ -173,18 +178,17 @@ POSE_JOINTS = {
                        elbow_r=(-0.16, 0.645, 0.05), wrist_r=(-0.15, 0.765, 0.08),
                        tail=((0.0, 0.31, -0.10), (0.02, 0.30, -0.22), (0.06, 0.42, -0.28), (0.04, 0.55, -0.22)),
                        prop=((0.0, 0.50, 0.24), (0.0, 0.3, 0.95))),
-    # Standing at the tiller (the jon's figure only, never an npc). The left paw reaches the grip
-    # from the figure's steer-0 spot (skipperview.JON_TILLER_X/Z); the figure rides the grip with
-    # steer, so the paw keeps its contact. The right paw is the helm's and waves in the gesture.
+    # The planted jon figure faces forward/inward and reaches back. The left arm's two links
+    # follow the grip through skipperview's solve; the right arm keeps its independent wave.
     "tiller": _pose(torso=((0.0, 0.47, 0.0), 0.05), head=((0.0, 0.72, 0.035), 0.05, 0.0),
                     hip=(0.07, 0.34, -0.01), knee=(0.08, 0.19, 0.04), ankle=(0.08, 0.045, -0.02),
-                    shoulder=(0.095, 0.585, 0.03), elbow_l=(0.18, 0.622, 0.107), wrist_l=(0.254, 0.591, 0.192),
+                    shoulder=(0.095, 0.585, 0.03), elbow_l=(0.195, 0.716, 0.1034), wrist_l=(0.095, 0.706, 0.16),
                     elbow_r=(-0.12, 0.49, 0.10), wrist_r=(-0.08, 0.50, 0.21),
                     tail=((0.0, 0.31, -0.10), (0.02, 0.16, -0.20), (0.05, 0.02, -0.26), (0.10, 0.16, -0.34)),
                     prop=((0.0, 0.50, 0.24), (0.0, 0.3, 0.95))),
     "tiller_wave": _pose(torso=((0.0, 0.47, 0.0), 0.05), head=((0.0, 0.725, 0.03), -0.05, 0.0),
                          hip=(0.07, 0.34, -0.01), knee=(0.08, 0.19, 0.04), ankle=(0.08, 0.045, -0.02),
-                         shoulder=(0.095, 0.585, 0.03), elbow_l=(0.18, 0.622, 0.107), wrist_l=(0.254, 0.591, 0.192),
+                         shoulder=(0.095, 0.585, 0.03), elbow_l=(0.195, 0.716, 0.1034), wrist_l=(0.095, 0.706, 0.16),
                          elbow_r=(-0.16, 0.645, 0.05), wrist_r=(-0.15, 0.765, 0.08),
                          tail=((0.0, 0.31, -0.10), (0.02, 0.30, -0.22), (0.06, 0.42, -0.28), (0.04, 0.55, -0.22)),
                          prop=((0.0, 0.50, 0.24), (0.0, 0.3, 0.95))),
@@ -580,6 +584,8 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
     if pose in STANDING:
         arm_pivot = _scaled(j["prop"][0], s) + np.array([0, lift * s, 0], np.float32)
         arm_axis = np.asarray(j["prop"][1], np.float32) / np.float32(np.linalg.norm(j["prop"][1]))
+    reach_pivot = _scaled((sx, sy + lift, sz), s)
+    reach_elbow = _scaled(j["elbow_l"], s) + np.array([0, lift * s, 0], np.float32)
 
     # Hind legs: a haunch along hip→knee, a shin to the ankle, the foot forward.
     for side in (1, -1):
@@ -640,7 +646,7 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
                     elbow=np.asarray(elbow_pivot, np.float32), arm=np.asarray(arm_pivot, np.float32),
                     arm_axis=arm_axis.astype(np.float32),
                     head_up=(head_rot @ np.array([0.0, 1.0, 0.0])).astype(np.float32), eye_open=eyes,
-                    seat=np.zeros(3, np.float32), yaw=0.0)
+                    seat=np.zeros(3, np.float32), reach=reach_pivot, reach_elbow=reach_elbow, yaw=0.0)
     return pos, nrm, part, along, tris, tags, pivots
 
 
@@ -934,6 +940,9 @@ def _rig(look, part, tags, pos):
     # The left arm, the right upper arm and whatever the paws hold work together (cast, page, wheel).
     held = (part == PROP) | ((part == GLOW) & (tags < 0) & (look["prop"] == "tablet"))
     rig[np.isin(part, (ARM_UPPER, FOREARM, PAW)) | held] = RIG_ARM
+    if look["pose"] == "tiller":
+        rig[(part == ARM_UPPER) & (pos[:, 0] >= 0)] = RIG_REACH
+        rig[np.isin(part, (FOREARM, PAW))] = RIG_REACH_FORE
     rig[(part == FOREARM_WAVE) | (part == PAW_WAVE)] = RIG_WAVE
     rig[part == TORSO] = RIG_TORSO
     return rig

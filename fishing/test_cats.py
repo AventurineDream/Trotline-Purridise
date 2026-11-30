@@ -658,11 +658,13 @@ void main() {
                                             (12.0, 5.1, {"gesture": 0.6, "steer": -0.4}),
                                             (8.0, 0.0, {"gesture": 1.0})))
                      for ears in ("pointed", "folded", "folded_left", "folded_right")]
-            # pose_state gives the tiller pose no steer, so these steer entries exercise only GL/CPU parity;
-            # grip contact is covered by test_jon_outboard.
-            cast += [(_skipper_actor("pointed", "tiller"), ((60.0, 2.9, {"steer": 0.7}),
-                                                            (12.0, 5.1, {"gesture": 0.6, "steer": -0.4}),
-                                                            (8.0, 0.0, {"gesture": 1.0})))]
+            # Exercise both independent reach turns on the GPU, not only the zero-angle defaults.
+            # Contact and cockpit clearance are certified separately by test_jon_outboard.
+            from .skipperview import _reach_angles
+            cast += [(_skipper_actor("pointed", "tiller"),
+                      tuple((12.0, 5.1, {"gesture": blend, "reach": _reach_angles(steer)[0],
+                                         "reach_fore": _reach_angles(steer)[1]})
+                            for steer, blend in ((-1.0, 0.0), (0.0, 0.6), (1.0, 1.0))))]
             for actor, frames in cast:
                 for distance, t, extra in frames:
                     mesh = actor.mesh(LOD0)
