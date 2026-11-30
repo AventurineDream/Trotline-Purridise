@@ -2,7 +2,7 @@
 
 One of the mixins that make up ``game.Session``. Slot files and names live in
 ``saveslots.py``; loading goes through ``savepaths.load_game_save``, which may migrate or
-recover a save (never in Devmode).
+recover a save (in Devmode the result stays in memory and nothing is written).
 """
 
 from __future__ import annotations

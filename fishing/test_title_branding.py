@@ -23,7 +23,10 @@ class TitleBrandingChecks(unittest.TestCase):
         self.assertIn("ui._center(loading,GAME_TITLE", loop_source)
         # Beneath the title, startup shows a varied quip for the opening lake (issue #138).
         self.assertIn("_loading_quip(ui, loading, quips.pick(world.id)", loop_source)
-        self.assertNotIn("Opening the lake...", loop_source)
+        # Session's screens live in game.py and its mixins, so none of them may show it either.
+        for path in (ROOT / "fishing" / "game.py", ROOT / "fishing" / "runloop.py",
+                     *sorted((ROOT / "fishing").glob("session*.py"))):
+            self.assertNotIn("Opening the lake...", path.read_text(encoding="utf-8"), path.name)
         # The Field Guide's cover carries the name above its pages (#139).
         self.assertIn(GAME_TITLE, FIELD_GUIDE_TITLE)
 

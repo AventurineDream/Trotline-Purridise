@@ -58,7 +58,7 @@ class TravelMixin:
 
         Callers have already checked that the trip is allowed. Deferred, the World is not
         built or committed until the run loop calls `arrive`; until then the old lake stays
-        current, and the tick that queued the trip stops right after input.
+        current, and the tick that queued the trip skips the world step after input.
 
         Returns:
             An error string if a trip is already queued, else None.

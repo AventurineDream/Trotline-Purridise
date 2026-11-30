@@ -11,13 +11,15 @@ class LakeFields:
 
     Built from a lake's authored ``environment`` (``content_v2/lakes.json``). ``World`` bakes it
     once into grids at load and keeps it as ``world.fields`` for exact lookups (slip radius,
-    zone table, ground height); Cedar is a hand-made asset and has no LakeFields.
+    zone table, ground height). Only generated lakes have one: Cedar (baked from a survey by
+    ``scripts/build_cedar.py``) and placeholder lakes do not.
 
     Coordinates are world metres on the water plane (+X east, +Z north), with the lake centred
-    on the origin. Every field method takes ``x`` and ``z`` as scalars or arrays, broadcasts
-    them together as float32, and returns a float32 array of the broadcast shape. Nothing is
-    random and nothing is cached: the same parameters always give the same values, so the
-    baked grids and per-point lookups agree.
+    on the origin. ``shore``, ``depth`` and ``ground`` take ``x`` and ``z`` as scalars or
+    arrays, broadcast them together as float32, and return a float32 array of the broadcast
+    shape; ``radius`` takes a bearing instead. Nothing is random and nothing is cached: the
+    same parameters always give the same values, so the baked grids and per-point lookups
+    agree.
 
     Invariants:
         Instances never mutate ``parameters`` or themselves after construction, so one
@@ -30,15 +32,15 @@ class LakeFields:
         """Read the authored parameters of one generated lake.
 
         Args:
-            parameters: The lake's ``environment`` dict. Required keys: ``kind`` (``alpine``,
-                ``caldera`` or ``nebula``), ``bounds`` ``(x0, z0, x1, z1)`` in metres,
-                ``grid`` ``(nx, nz)`` bake samples, ``depths`` ``{zone: (lo, hi)}`` in metres,
-                ``zones`` rows ``(zone, cx, cz, radius)``, ``outline`` rows ``(degrees,
-                radius)`` increasing from 0 to 360, and ``peaks`` rows ``(cx, cz, height,
-                width)``. Optional: ``islands`` rows ``(cx, cz, rx, rz, height)`` (required by
-                a caldera), ``drifts`` rows ``(cx, cz, rx, rz)`` (required by a nebula),
-                ``rim`` ``(height, rise)`` (required by a caldera), and ``lanes`` (nebula
-                currents).
+            parameters: The lake's ``environment`` dict. Read here: ``bounds`` ``(x0, z0, x1,
+                z1)`` in metres, ``grid`` ``(nx, nz)`` bake samples, ``depths`` ``{zone: (lo,
+                hi)}`` in metres, ``zones`` rows ``(zone, cx, cz, radius)``, ``outline`` rows
+                ``(degrees, radius)`` increasing from 0 to 360, and optional ``lanes`` (nebula
+                currents). Read later by the field methods: ``kind`` (``alpine``, ``caldera``
+                or ``nebula``), ``peaks`` rows ``(cx, cz, height, width)``, ``islands`` rows
+                ``(cx, cz, rx, rz, height)`` (required by a caldera), ``drifts`` rows ``(cx,
+                cz, rx, rz)`` (required by a nebula) and ``rim`` ``(height, rise)`` (required
+                by a caldera).
 
         Returns:
             None.
@@ -49,7 +51,8 @@ class LakeFields:
             lanes the last lane's depths apply to all of them.
 
         Raises:
-            KeyError: A required key is missing.
+            KeyError: A key read here is missing. A missing key the field methods need
+                raises on first use by ``depth``, ``ground`` or ``bake`` instead.
         """
         self.parameters = parameters
         self.bounds = tuple(parameters['bounds'])
@@ -195,7 +198,9 @@ class LakeFields:
             ``(nz, nx)`` spanning ``bounds`` inclusive, as from :meth:`shore` and
             :meth:`depth`. ``coast`` is a float32 ``(N, 4)`` array of rows ``(x, z, nx,
             nz)``: points on the main shoreline (360 bearings) then on each island and drift
-            ellipse (96 each), with a unit normal pointing from the water toward land.
+            ellipse (96 each). The last two values are a unit vector from the water toward
+            land: radial ``(cos, sin)`` for the shoreline, the inward parametric direction
+            ``(-cos, -sin)`` for an ellipse. It is the exact surface normal only for a circle.
         """
         x0, z0, x1, z1 = self.bounds
         x, z = np.meshgrid(np.linspace(x0, x1, self.nx, dtype=np.float32),

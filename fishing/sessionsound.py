@@ -39,8 +39,9 @@ class SoundMixin:
     def hear_ambient(self, kind: str) -> None:
         """Caption a sound the mixer played on its own: an ambient call or a song start (V1-38).
 
-        A song start waits like a call: a caption already on screen, such as a bite's, is
-        never replaced, and a start that finds one showing is not captioned (#168).
+        A song start follows the same rule as a call: it is captioned only when no caption
+        is showing, so one already on screen, such as a bite's, is never replaced; otherwise
+        it is dropped, not queued (#168).
 
         Args:
             kind: The played sound's ``soundscape`` kind, from ``Audio.take_played``.

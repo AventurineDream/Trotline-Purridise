@@ -64,8 +64,9 @@ class Session(StoryMixin,
     Public attributes the caller reads or sets:
         world: The current lake's ``World``. Replaced by ``arrive``, a save-slot load, a new
             game or a Devmode reset; compare by identity to notice a lake swap.
-        state: The simulation ``State`` bound to ``world``. Replaced on Continue, a slot
-            load, a new game or a Devmode reset, so never cache it across ticks.
+        state: The simulation ``State`` bound to ``world``. Replaced on Continue (outside
+            Devmode), a slot load, a new game or a Devmode reset, so never cache it across
+            ticks.
         ui: The ``UIState`` the UI draws; ``ui.mode`` names the screen that owns input.
             A slot load replaces it too.
         sound: One SFX kind from the last tick, or None. Set at the start of every tick, so
@@ -196,9 +197,10 @@ class Session(StoryMixin,
             ``state`` and displayed pointer focus; menu pointer edges are consumed before
             native activation, and Devmode may consume all input. A quit request saves
             (except on a title screen with no save) and sets ``quit``. A trip queued this
-            frame (``pending_lake``) stops the tick right after input, so the departing
-            lake's clock, scenes and whale do not run on. May save on screen changes,
-            scene milestones and comfort prompts.
+            frame (``pending_lake``) skips the world step and the per-frame ``_tick_*``
+            helpers, so the departing lake's clock, scenes and whale do not run on; mouse
+            look and book memory still run first. May save on screen changes, scene
+            milestones and comfort prompts.
         """
         self.sound = None
         self.cues = []
@@ -275,7 +277,7 @@ class Session(StoryMixin,
         """Persist the active game, not Devmode or an unsaved browser preview.
 
         Safe at any point between or inside ticks; the run loop also saves every 45 s of
-        play and on quit.
+        wall time outside an unsaved title screen, and on quit.
 
         Returns:
             None.
@@ -327,7 +329,8 @@ class Session(StoryMixin,
             play would.
 
         Raises:
-            ValueError: ``game_minutes`` is not a non-negative int.
+            ValueError: ``game_minutes`` is not a non-negative int. Checked only while
+                ``world_running()``; a paused call returns ``(0, 0)`` before validating.
         """
         if not self.world_running():
             return 0, 0

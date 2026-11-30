@@ -67,6 +67,14 @@ def app_root() -> Path:
 
 @dataclass(frozen=True)
 class OpenedSave:
+    """What ``open_save`` resolved for this run.
+
+    The loaded ``world`` and ``state``; ``has_save`` (whether any save was found); the main
+    save ``path``; the install-era ``legacy_path`` searched (None when ``--save`` bypassed it
+    or the legacy copy is retired); whether the legacy save was the source; and whether
+    SDL's folder failed so the local ``saves/`` folder is used.
+    """
+
     world: World
     state: State
     has_save: bool

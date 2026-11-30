@@ -2119,7 +2119,7 @@ An incomplete report fails the benchmark. The JSON gains an `audio` section: sou
 
 **Tests (`test_audio.py`).**
 - Every sound has a caption and a bus.
-- Every sound the game plays (scanned from `game.py` and `bot.py`) is known and captioned.
+- Every sound the game plays (dispatched from `game.py`, the `session*.py` mixins and `bot.py`) is known and captioned: `assert_captioned` checks each kind a tick dispatches.
 - Every sound synthesizes once and is heard, and each lake has its own pieces.
 - Each lake calls with its own voice; ice only on cold hours, ravens by day, and the whale only after the finale and by night.
 - The Caldera is hushed.
