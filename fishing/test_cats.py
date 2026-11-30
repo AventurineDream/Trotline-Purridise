@@ -117,6 +117,15 @@ class RosterData(unittest.TestCase):
                 content = validate_content_v2(raw)
                 self.assertEqual(content.roster["grandmother_whiskers"]["appearance"]["ears"], ears)
 
+    def test_validator_accepts_every_creator_tail_shape(self):
+        """Every creator tail value, the tailless one included, is also valid in an NPC appearance."""
+        for tail in skipperlook.TAILS:
+            with self.subTest(tail=tail):
+                raw = deepcopy(CONTENT_V2_RAW)
+                raw["npcs.json"]["npcs"][0]["appearance"]["tail"] = tail
+                content = validate_content_v2(raw)
+                self.assertEqual(content.roster["grandmother_whiskers"]["appearance"]["tail"], tail)
+
     def test_validator_rejects_bad_cats_without_crashing(self):
         cases = []
 
@@ -389,6 +398,33 @@ class Rig(unittest.TestCase):
                 pos = catmesh.build(dict(look, coat=coat), "sit_fish", LOD0)[0]
                 self.assertEqual(pos.shape, reference.shape)
                 self.assertGreater(float(np.abs(pos - reference).max()), 0.004)
+
+    def test_tailless_cats_have_no_tail_geometry_and_keep_the_rest_of_the_body(self):
+        """A "tailless" look drops exactly the tail part; every other vertex matches the short-tail cat's."""
+        look = skipperlook.appearance(skipperlook.normalize({}))
+        for pose in (*POSES, "tiller"):
+            for lod in (LOD0, LOD1):
+                with self.subTest(pose=pose, lod=lod):
+                    short = catmesh.build(dict(look, tail="none"), pose, lod)
+                    bare = catmesh.build(dict(look, tail="tailless"), pose, lod)
+                    self.assertTrue(np.any(short[2] == catmesh.TAIL))
+                    self.assertFalse(np.any(bare[2] == catmesh.TAIL))
+                    keep = short[2] != catmesh.TAIL
+                    np.testing.assert_array_equal(bare[0], short[0][keep])
+                    np.testing.assert_array_equal(bare[2], short[2][keep])
+        mesh = catmesh.look_mesh(dict(look, tail="tailless"), LOD0)
+        self.assertFalse(np.any(mesh.part == catmesh.TAIL))
+        self.assertEqual(len(catmesh.paint(mesh)[0]), len(mesh.part))
+
+    def test_the_short_none_tail_is_still_a_stub_not_a_full_tail(self):
+        """Saves that say "none" keep the Short stub: its tail reaches far less than a long tail does."""
+        look = skipperlook.appearance(skipperlook.normalize({}))
+        reach = {}
+        for tail in ("none", "long"):
+            pos, _n, part, _along, _tris, _tags, _pivots = catmesh.build(dict(look, tail=tail), "helm", LOD0)
+            torso = pos[part == catmesh.TORSO].mean(axis=0)
+            reach[tail] = float(np.linalg.norm(pos[part == catmesh.TAIL] - torso, axis=1).max())
+        self.assertLess(reach["none"], 0.5 * reach["long"])
 
     def test_hairless_cats_wear_no_fur_pattern_on_cpu_or_gpu(self):
         """Hairless fur parts take only the base colour; cat.frag gates identically."""
@@ -812,6 +848,18 @@ class Portraits(unittest.TestCase):
             self.assertGreater(name, left)
         finally:
             text.close()
+
+
+class SkipperLooks(unittest.TestCase):
+    """The creator's tail and fur options, and what older saves normalize to."""
+
+    def test_tail_options_keep_short_for_old_none_and_add_a_tailless_none(self):
+        self.assertEqual(skipperlook.TAILS, {"long": "Long", "plume": "Plume", "bob": "Bobbed", "none": "Short",
+                                             "tailless": "None"})
+        look = skipperlook.appearance(skipperlook.normalize({}))
+        for tail in skipperlook.TAILS:
+            with self.subTest(tail=tail):
+                catmesh.build(dict(look, tail=tail), "helm", LOD0)  # every creator tail is one the rig builds
 
 
 class Skipper(unittest.TestCase):

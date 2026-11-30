@@ -407,7 +407,7 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
     Args:
         look: Validated appearance; size scales the rig's metre-based dimensions.
         pose: A POSE_JOINTS key, including the greeting poses.
-        lod: LOD0 or LOD1; poses and tail kinds retain the same tail topology.
+        lod: LOD0 or LOD1; every pose of one look shares its vertex topology. A "tailless" look has no tail part.
 
     Returns:
         Positions (metres), normals, part ids, along-part fractions, triangles,
@@ -562,31 +562,33 @@ def build(look: dict, pose: str, lod: int = LOD0) -> tuple:
         p, n, f, a = _ellipsoid(foot_c, (0.03 * s, 0.022 * s, 0.05 * s), _rot(yaw=side * 0.1), *c["paw"])
         out.add(p, n, f, FOOT, a)
 
-    # Keep the authored tip and tail kinds, but bury the root in the posed rump.
+    # Keep the authored tip and tail kinds, but bury the root in the posed rump. "tailless" has no tail
+    # part at all, so its ring and cap never reach the mesh; every other kind keeps its tail.
     tail_kind = look["tail"]
-    length = {"long": 1.0, "plume": 1.0, "bob": 0.28, "none": 0.08}[tail_kind]
-    cage = _scaled(j["tail"], s)
-    cage[:, 1] += lift * s if pose not in LYING else 0.0
-    u = np.linspace(0, 1, c["tail"])
-    t = (u * length)[:, None]
-    pts = (1 - t) ** 3 * cage[0] + 3 * (1 - t) ** 2 * t * cage[1] + 3 * (1 - t) * t * t * cage[2] + t ** 3 * cage[3]
-    root = pts[0] - centre
-    root_distance = np.linalg.norm((root @ torso_rot) / torso_r)
-    # The inner 30% leaves room for the whole ring and cap even on thin, low-LOD
-    # torsos. Fade over the shortened curve so a Manx tuft is not buried.
-    inset = centre + root * (0.30 / root_distance) - pts[0]
-    # A cubic fade bunches a stub's outer rings where greeting lift bends it up.
-    # Shorter tails need a more even inset gradient to keep those ring planes apart;
-    # full-length tails retain their authored cubic transition and tip tangent.
-    remaining = 1 - u
-    fade = (1 - length) * remaining + length * remaining ** 3
-    pts += inset * fade[:, None]
-    thick = (0.034 if tail_kind == "plume" else 0.022) * s * fluff
-    radii = thick * (1.0 - 0.55 * u ** 1.5)
-    if tail_kind == "plume":
-        radii = radii * (1.0 + 0.35 * np.sin(u * math.pi))
-    p, n, f, a = _tube(pts, radii, c["tail_sides"])
-    out.add(p, n, f, TAIL, a)
+    if tail_kind != "tailless":
+        length = {"long": 1.0, "plume": 1.0, "bob": 0.28, "none": 0.08}[tail_kind]
+        cage = _scaled(j["tail"], s)
+        cage[:, 1] += lift * s if pose not in LYING else 0.0
+        u = np.linspace(0, 1, c["tail"])
+        t = (u * length)[:, None]
+        pts = (1 - t) ** 3 * cage[0] + 3 * (1 - t) ** 2 * t * cage[1] + 3 * (1 - t) * t * t * cage[2] + t ** 3 * cage[3]
+        root = pts[0] - centre
+        root_distance = np.linalg.norm((root @ torso_rot) / torso_r)
+        # The inner 30% leaves room for the whole ring and cap even on thin, low-LOD
+        # torsos. Fade over the shortened curve so a short ("none") tuft is not buried.
+        inset = centre + root * (0.30 / root_distance) - pts[0]
+        # A cubic fade bunches a stub's outer rings where greeting lift bends it up.
+        # Shorter tails need a more even inset gradient to keep those ring planes apart;
+        # full-length tails retain their authored cubic transition and tip tangent.
+        remaining = 1 - u
+        fade = (1 - length) * remaining + length * remaining ** 3
+        pts += inset * fade[:, None]
+        thick = (0.034 if tail_kind == "plume" else 0.022) * s * fluff
+        radii = thick * (1.0 - 0.55 * u ** 1.5)
+        if tail_kind == "plume":
+            radii = radii * (1.0 + 0.35 * np.sin(u * math.pi))
+        p, n, f, a = _tube(pts, radii, c["tail_sides"])
+        out.add(p, n, f, TAIL, a)
 
     _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, centre, radii_torso=torso_r,
             lod=lod, counts=c, pose=pose)

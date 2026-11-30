@@ -96,8 +96,10 @@ PATTERN_COLORS = {"solid": ("base",), "tabby": ("base", "secondary"), "mackerel"
                   "tuxedo": ("base", "accent"), "bicolor": ("base", "accent")}
 EARS = {"pointed": "Pointed", "rounded": "Rounded", "tufted": "Tufted", "folded": "Folded back",
         "folded_left": "Folded left", "folded_right": "Folded right"}
-TAILS = {"long": "Long", "plume": "Plume", "bob": "Bobbed", "none": "None (Manx)"}
 COATS = {"short": "Short", "long": "Long", "rex": "Curly (rex)", "hairless": "Hairless"}
+# Tail kinds. "none" is the short stub the roster and older saves already use, labelled Short; "tailless"
+# draws no tail at all. Keeping "none" as the stub means no saved look or roster cat changes.
+TAILS = {"long": "Long", "plume": "Plume", "bob": "Bobbed", "none": "Short", "tailless": "None"}
 # Attire slots: one item each from the shared kit (the lantern is a deck prop, not worn).
 SLOTS = {
     "head": {"none": "None", "cap": "Cap", "spectacles": "Spectacles", "goggles": "Goggles"},
