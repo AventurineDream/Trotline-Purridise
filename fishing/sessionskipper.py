@@ -45,6 +45,9 @@ class SkipperMixin:
         ui.skipper_i = 0
         ui.skipper_typing = False
         ui.skipper_fresh = False
+        ui.skipper_keyboard = False
+        ui.skipper_key = (0, 0)
+        ui.skipper_name_buffer = ""
         ui.skipper_clock = 0.0
         ui.skipper_changed_at = -99.0
         ui.skipper_turn = 0.0
@@ -59,6 +62,9 @@ class SkipperMixin:
         ui = self.ui
         if self.focused:
             ui.skipper_clock += dt
+        if ui.skipper_keyboard:
+            self._skipper_keyboard_keys(keys, dt)
+            return
         physical = set(getattr(keys, "physical_keyboard_pressed", keys.pressed))
         if ui.skipper_typing:
             self._skipper_type(keys, physical)
@@ -81,11 +87,59 @@ class SkipperMixin:
                 self._close_skipper(confirm=True)
                 return
             if key == "name":
-                ui.skipper_typing = True
                 ui.skipper_fresh = True
+                if ui.input_device == "gamepad":
+                    ui.skipper_keyboard = True
+                    ui.skipper_key = (0, 0)
+                    ui.skipper_name_buffer = ui.skipper_look["name"]
+                else:
+                    ui.skipper_typing = True
             else:
                 self._skipper_change(key, 1)
         self._skipper_turn(keys, dt, ui.skipper_typing)
+
+    def _skipper_keyboard_keys(self, keys, dt: float) -> None:
+        """Navigate the modal with menu directions/repeat; A selects a key and B discards it.
+
+        `dt` is elapsed seconds. Only Done copies the candidate into the creator draft;
+        neither navigation nor cancel can save a name or leave the creator.
+        """
+        ui = self.ui
+        if "esc" in keys.pressed:
+            self._close_skipper_keyboard(confirm=False)
+            return
+        row, col = ui.skipper_key
+        vertical = int(keys.tap("down", dt)) - int(keys.tap("up", dt))
+        horizontal = int(keys.tap("right", dt)) - int(keys.tap("left", dt))
+        if vertical:
+            row = (row + vertical) % len(skipperlook.NAME_GRID)
+            col = min(col, len(skipperlook.NAME_GRID[row]) - 1)
+        if horizontal:
+            col = (col + horizontal) % len(skipperlook.NAME_GRID[row])
+        ui.skipper_key = row, col
+        if not self._menu_selected(keys):
+            return
+        key = skipperlook.NAME_GRID[row][col]
+        if key in ("done", "cancel"):
+            self._close_skipper_keyboard(confirm=key == "done")
+        elif key == "clear":
+            ui.skipper_name_buffer = ""
+            ui.skipper_fresh = False
+        else:
+            current = "" if ui.skipper_fresh else ui.skipper_name_buffer
+            ui.skipper_name_buffer = skipperlook.type_name(current, (key,))
+            ui.skipper_fresh = False
+
+    def _close_skipper_keyboard(self, *, confirm: bool) -> None:
+        """Dismiss only the pad keyboard; `confirm` keeps a cleaned name in the unsaved draft."""
+        ui = self.ui
+        if confirm:
+            name = skipperlook.clean_name(ui.skipper_name_buffer)
+            if name != ui.skipper_look["name"]:
+                ui.skipper_look["name"] = name
+                ui.skipper_changed_at = ui.skipper_clock
+        ui.skipper_keyboard = ui.skipper_fresh = False
+        ui.skipper_name_buffer = ""
 
     def _skipper_type(self, keys, physical: set) -> None:
         """Type into the name from this frame's physical key presses, in press order.
@@ -162,6 +216,8 @@ class SkipperMixin:
         origin = ui.skipper_origin
         draft = ui.skipper_look or skipperlook.saved(self.state)
         ui.skipper_look, ui.skipper_typing = None, False
+        ui.skipper_keyboard = ui.skipper_fresh = False
+        ui.skipper_name_buffer = ""
         look = skipperlook.normalize({"skipper": {**draft, "created": True}}) if confirm else None
         if origin == "new":
             if confirm:

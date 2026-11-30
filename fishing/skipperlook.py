@@ -352,6 +352,12 @@ def cycle(look: dict, key: str, step: int) -> dict:
 NAME_KEYS = {**{c: c for c in "abcdefghijklmnopqrstuvwxyz0123456789"},
              "space": " ", "minus": "-", "apostrophe": "'", "period": "."}
 
+# QWERTY rows share physical key names with type_name, so pad entry has the same
+# capitalization, punctuation and length rules. The last row owns modal confirmation.
+NAME_GRID = (tuple("qwertyuiop"), (*"asdfghjkl", "backspace"),
+             (*"zxcvbnm", "minus", "apostrophe", "period"), tuple("0123456789"),
+             ("space", "clear", "done", "cancel"))
+
 
 def type_name(current: str, keys) -> str:
     """The name after typing `keys` (key names in press order) at its end.

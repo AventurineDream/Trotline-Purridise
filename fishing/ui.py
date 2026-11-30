@@ -511,6 +511,7 @@ class UIState:
 
     ``pointer`` rectangles use frame pixels and are valid only for its published
     context/viewport. Selection fields remain shared by keyboard, pad and hover.
+    The pad name keyboard keeps a separate candidate until its Done action confirms it.
     """
 
     mode: str = "title"
@@ -613,6 +614,9 @@ class UIState:
     skipper_look: dict | None = None
     skipper_typing: bool = False
     skipper_fresh: bool = False  # the name is selected on entry: the first typed key replaces it
+    skipper_keyboard: bool = False
+    skipper_key: tuple[int, int] = (0, 0)
+    skipper_name_buffer: str = ""
     skipper_clock: float = 0.0  # UI seconds the creator has been open
     skipper_changed_at: float = -99.0  # the clock at the last change; far past, so no wave on open
     skipper_turn: float = 0.0  # the player's turn of the card, radians
@@ -3347,6 +3351,9 @@ class UI:
         skipperview.preview, a pure function of the UI clock, the turn and reduced motion, so the same
         state always draws the same frame. Publishes native row focus and draft controls; activation lives in Session.
         """
+        if ui.skipper_keyboard:
+            self._skipper_keyboard(frame, ui)
+            return
         from . import skipperview
         h, w = frame.shape[:2]
         self._fill(frame, 0, 0, w, h, (6, 8, 8), 0.35)
@@ -3437,6 +3444,46 @@ class UI:
         controls_y = y + ph - m - button_h
         self._pointer_button(frame, ui, "Done", (x + pw - m - 182, controls_y, 86, button_h), "creator_done")
         self._pointer_button(frame, ui, "Cancel", (x + pw - m - 86, controls_y, 86, button_h), "creator_cancel")
+
+    def _skipper_keyboard(self, frame, ui: UIState):
+        """Draw the modal name grid in frame pixels and publish only its own pointer targets."""
+        h, w = frame.shape[:2]
+        self._fill(frame, 0, 0, w, h, (6, 8, 8), 0.55)
+        head, body, small = (self._size(frame, key) for key in ("head", "body", "small"))
+        # A complete keyboard must remain navigable even at 320x180 with enlarged text.
+        compact = max(8, (h - 24) // 18)
+        head, body, small = min(head, compact + 4), min(body, compact), min(small, max(7, compact - 2))
+        head_h, body_h, small_h = (self.cell(size)[1] for size in (head, body, small))
+        m = max(6, min(18, h // 24, w // 40))
+        pw, ph = min(w - 12, 720), min(h - 12, 380)
+        x, y = (w - pw) // 2, (h - ph) // 2
+        self._panel(frame, x, y, pw, ph, 0.98)
+        self._text(frame, "SKIPPER NAME", x + m, y + m, head, INK)
+        box_y, box_h = y + m + head_h + 8, body_h + 8
+        self._fill(frame, x + m, box_y, pw - 2 * m, box_h,
+                   GOLD if ui.skipper_fresh else (12, 24, 24), 1)
+        value = ui.skipper_name_buffer or f"(default: {skipperlook.DEFAULT_NAME})"
+        self._text(frame, self._trim(value, body, pw - 2 * m - 8), x + m + 4, box_y + 4,
+                   body, (22, 39, 39) if ui.skipper_fresh else INK, shadow=False)
+        hint = self._controls(ui, "Arrows move  ·  Enter picks  ·  Esc cancels",
+                              "D-pad/stick move  ·  A picks  ·  B cancels")
+        lines = _phrase_lines(hint, max(12, (pw - 2 * m) // self.cell(small)[0]))
+        foot_h = len(lines) * (small_h + 2)
+        grid_top, grid_bottom = box_y + box_h + 8, y + ph - m - foot_h - 8
+        gap = max(2, min(6, w // 160))
+        key_h = (grid_bottom - grid_top - gap * (len(skipperlook.NAME_GRID) - 1)) // len(skipperlook.NAME_GRID)
+        labels = {"backspace": "Del", "minus": "-", "apostrophe": "'", "period": ".",
+                  "space": "Space", "clear": "Clear", "done": "Done", "cancel": "Cancel"}
+        for row, keys in enumerate(skipperlook.NAME_GRID):
+            key_w = (pw - 2 * m - gap * (len(keys) - 1)) // len(keys)
+            for col, key in enumerate(keys):
+                rect = (x + m + col * (key_w + gap), grid_top + row * (key_h + gap), key_w, key_h)
+                self._pointer_button(frame, ui, labels.get(key, key.upper()), rect, "activate",
+                                     "skipper_key", (row, col), selected=ui.skipper_key == (row, col), size=small)
+        foot_y = y + ph - m - foot_h
+        for line in lines:
+            self._text(frame, line, x + m, foot_y, small, DIM, shadow=False)
+            foot_y += small_h + 2
 
     def _skipper_foot(self, ui: UIState) -> str:
         """The creator's control hints for the device, the typing state and where Done returns."""
