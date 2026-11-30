@@ -782,6 +782,28 @@ class Actors(unittest.TestCase):
         blinks = [[actors.pose_state(a, None, None, t, False)["blink"] > 0.5 for t in times] for a in sitters]
         self.assertNotEqual(*blinks)
 
+    def test_the_skippers_idle_look_and_tail_wave_come_and_yield_to_action(self):
+        # `idle` is the Skipper's switch: a minute of it shows a look back and a tail wave above the cat's own
+        # sway; steering, the wave gesture and reduced motion each switch it off, and without it pose_state is unchanged.
+        cast = list(_pose_cast())
+        actor = cast[0]
+        times = [t / 40.0 for t in range(2400)]
+        still = [actors.pose_state(actor, None, None, t, False) for t in times]
+        idle = [actors.pose_state(actor, None, None, t, False, idle=True) for t in times]
+        self.assertGreater(max(abs(f["head_yaw"] - s["head_yaw"]) for f, s in zip(idle, still)), 0.5)
+        self.assertGreater(max(f["tail"] - s["tail"] for f, s in zip(idle, still)), 0.05)
+        steered = [actors.pose_state(actor, None, None, t, False, idle=True, steer=1.0) for t in times]
+        np.testing.assert_array_equal([f["head_yaw"] for f in steered], [s["head_yaw"] for s in still])
+        np.testing.assert_array_equal([f["tail"] for f in steered], [s["tail"] for s in still])
+        reduced = [actors.pose_state(actor, None, None, t, True, idle=True) for t in times]
+        self.assertEqual(max(abs(f["head_yaw"]) for f in reduced), 0.0)
+        self.assertEqual(max(abs(f["tail"]) for f in reduced), 0.0)
+        waver = next(a for a in cast if catmesh.GESTURES.get(a.look["pose"]))
+        waving = [actors.pose_state(waver, None, None, t, False, idle=True, gesture=1.0) for t in times]
+        np.testing.assert_array_equal([f["head_yaw"] for f in waving],
+                                      [actors.pose_state(waver, None, None, t, False, gesture=1.0)["head_yaw"]
+                                       for t in times])
+
     def test_reduced_motion_zeroes_every_clock_driven_term(self):
         for actor in _pose_cast():
             for t in (0.0, 13.1, 52.9):

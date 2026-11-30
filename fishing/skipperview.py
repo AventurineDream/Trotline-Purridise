@@ -112,7 +112,8 @@ class SkipperFigure:
 
         `params` passes steer to pose_state for every boat; pose_state applies it only to the helm pose (where
         the wheel swings and body leans). The jon's tiller pose ignores it, so the figure rides the grip in
-        `place`; the left paw holds the grip while the right can wave.
+        `place`; the left paw holds the grip while the right can wave. Its occasional look back and tail wave
+        (`idle`) yield to steering and to the wave.
 
         The look target is a softmin over the cats' directions rather than the nearest cat,
         so the head turns smoothly when two cats trade places instead of snapping between them.
@@ -160,7 +161,7 @@ class SkipperFigure:
         # in MID_BLEND_M[::4] (15, 17, 19 m) in test_jon_outboard. Other boats keep their helm swing and lean.
         steer = float(getattr(state, "steer", 0.0))
         return actors.pose_state(actor, *(target or (None, None)), float(getattr(state, "anim", 0.0)), reduced_motion,
-                                 gesture=wave, steer=steer, attention=attention)
+                                 gesture=wave, steer=steer, attention=attention, idle=True)
 
 
 # --- The creator's preview card -------------------------------------------------

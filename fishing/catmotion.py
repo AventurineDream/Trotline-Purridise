@@ -134,6 +134,28 @@ def tail(t: float, seed: int, pose: str) -> tuple[float, float, float]:
     return amp, phase, 0.05 * flick * side
 
 
+def look_back(t: float, seed: int) -> tuple[float, float]:
+    """(yaw, pitch) radians of an occasional glance over one shoulder: every 11-17 s, 2.6 s long, eased in and out.
+
+    The side is hashed per slot, so the head does not always turn the same way. The yaw reaches about 0.7 rad
+    (40 degrees) and the head dips a little, as a cat does when it looks back. Zero between glances.
+    """
+    slot = 11.0 + 6.0 * hash01(seed, 0, 81)
+    pulse = _event(t, seed, 82, slot, 2.6, 0.3)
+    side = 1.0 if hash01(seed, math.floor(t / slot), 83) < 0.5 else -1.0
+    return side * 0.7 * pulse, -0.05 * pulse
+
+
+# The tail wave's extra sway, metres at size 1, on top of tail()'s own sway (0.045 at the helm). Visible from the
+# chase camera, where the sway alone is not.
+WAG_M = 0.09
+
+
+def tail_wave(t: float, seed: int) -> float:
+    """0-1 pulse of a bigger tail wave: every 9-14 s, 2.4 s long, eased in and out. Zero between waves."""
+    return _event(t, seed, 84, 9.0 + 5.0 * hash01(seed, 0, 85), 2.4, 0.3)
+
+
 def weight(t: float, seed: int, pose: str) -> tuple[float, float]:
     """Whole-body (roll, pitch): a slow settling from haunch to haunch; still when asleep.
 

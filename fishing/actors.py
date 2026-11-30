@@ -219,7 +219,8 @@ def _int_seed(actor: Actor) -> int:
 
 
 def pose_state(actor: Actor, player_x: float | None, player_z: float | None, anim: float, reduced_motion: bool,
-               *, gesture: float | None = None, steer: float = 0.0, attention: float = 1.0) -> dict:
+               *, gesture: float | None = None, steer: float = 0.0, attention: float = 1.0,
+               idle: bool = False) -> dict:
     """This frame's animation parameters for one actor: the single source for cat.vert and `animate`.
 
     Args:
@@ -238,6 +239,8 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
         attention: 0-1 scale on the head's turn toward the point: the Skipper lowers it
             when cats on opposite sides pull its look both ways, so the head eases to
             centre instead of snapping across. Cats always pass 1.
+        idle: True for the Skipper's figure: its occasional look back and tail wave run while nothing else moves it
+            (no steer, no wave gesture, no cat near). False for cats, which keep their own idles.
 
     Returns:
         A dict of floats (angles in radians, lengths in metres at size 1) plus
@@ -264,6 +267,10 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
     seed = _int_seed(actor)
     asleep = pose == "nap_curl"
     quiet = (1.0 - near) * live  # glances and work give way to attention as the player comes near
+    # The Skipper's idles yield to steering and to the wave gesture, and stay off under reduced motion (quiet is 0).
+    steering = min(abs(float(steer)), 1.0)
+    calm = (1.0 - steering) * (1.0 - blend) * quiet if idle else 0.0
+    look_yaw, look_pitch = catmotion.look_back(t, seed)
     g_yaw, g_pitch, g_roll = catmotion.glance(t, seed, pose) if not asleep else (0.0, 0.0, 0.0)
     arm, forearm, work_pitch = catmotion.work(t, seed, pose, prop)
     breath, rise = catmotion.breath(t, seed, pose)
@@ -280,8 +287,8 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
     wheel = arm * work_w + 0.55 * steer
     return {
         "blend": blend,
-        "head_yaw": track + g_yaw * quiet,
-        "head_pitch": g_pitch * quiet + work_pitch * work_w,
+        "head_yaw": track + g_yaw * quiet + look_yaw * calm,
+        "head_pitch": g_pitch * quiet + work_pitch * work_w + look_pitch * calm,
         # A curious tilt as the hello begins: distance-driven, so it stays with reduced motion.
         "head_roll": g_roll * quiet + 0.5 * blend * (1.0 - blend) * (0.0 if asleep else 1.0),
         "blink": catmotion.blink(t, seed) * live,
@@ -290,7 +297,7 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
         "ear_perk": near,
         "breath": breath * live,
         "rise": rise * live,
-        "tail": sway * live * (1.0 + 0.5 * blend),
+        "tail": sway * live * (1.0 + 0.5 * blend) + catmotion.WAG_M * catmotion.tail_wave(t, seed) * calm,
         "tail_phase": phase,
         "tail_curl": curl * live,
         "tail_lift": (0.02 if asleep else 0.05) * blend,

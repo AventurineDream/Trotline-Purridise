@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from . import skipper
-from .boat import (BOATS, HULL_HALF_BEAM, HULL_INNER_BEAM, HULL_STERN, JON_OUTBOARD_AFT,
+from .boat import (BOATS, HULL_BOW, HULL_HALF_BEAM, HULL_INNER_BEAM, HULL_STERN, JON_OUTBOARD_AFT,
                    JON_OUTBOARD_HALF_WIDTH, hits_round_props, hull_samples)
 from .boatmesh import (OUTBOARD_PIVOT, OUTBOARD_YAW, TILLER_ARM_HALF, TILLER_GRIP_HALF, TILLER_GRIP_LENGTH,
                        TILLER_KNUCKLE_HALF, TILLER_ROD_HALF, outboard_faces, tiller_faces, tiller_joints,
@@ -96,6 +96,32 @@ class JonStern(unittest.TestCase):
         inner = [f for f in self.faces()
                  if np.allclose(f.pts[:, 2], HULL_STERN, atol=0.01) and f.normal[2] > 0.9]
         self.assertTrue(inner, "the cockpit sees no transom wall from inside")
+
+    def test_the_bow_rises_on_a_raked_stem_clear_of_the_waterline(self):
+        # Issue #221: the side profile tapers toward the bow. The sides' lowest line stays on the keel
+        # astern and rises with z, and at the bow the stem foot sits on the cockpit floor, above the
+        # waterline; the stem leans forward from there to the gunwale.
+        sides = [f for f in self.faces() if np.allclose(np.abs(f.pts[:, 0]), HULL_HALF_BEAM)
+                 and np.isclose(abs(f.normal[0]), 1.0)]
+        pts = np.concatenate([f.pts for f in sides])
+        stations = np.unique(np.round(pts[:, 2], 4))
+        lowest = np.array([pts[np.isclose(pts[:, 2], z, atol=1e-4), 1].min() for z in stations])
+        self.assertTrue(np.all(np.diff(lowest) >= -1e-6), "the bottom sinks toward the bow")
+        self.assertAlmostEqual(lowest[0], -1.46, places=4)
+        bow = pts[pts[:, 2] >= HULL_BOW - 0.25, 1]
+        self.assertGreater(bow.min(), WATERLINE + 0.2)
+        self.assertAlmostEqual(pts[:, 1][np.isclose(pts[:, 2], HULL_BOW)].max(), -0.50, places=4)
+
+    def test_the_jon_outline_from_above_is_the_square_the_footprint_assumes(self):
+        # Issue #221 changes only the side profile: from above the hull is still the rectangle of
+        # HULL_HALF_BEAM by HULL_STERN..HULL_BOW that boat.py's footprint is built on. Faces that reach
+        # astern of the transom (the outboard and its cowl) are left out; the tiller lies inside the rectangle.
+        pts = np.concatenate([f.pts for f in self.faces() if f.pts[:, 2].min() >= HULL_STERN - 1e-4])
+        self.assertAlmostEqual(pts[:, 0].min(), -HULL_HALF_BEAM, places=6)
+        self.assertAlmostEqual(pts[:, 0].max(), HULL_HALF_BEAM, places=6)
+        self.assertAlmostEqual(pts[:, 2].min(), HULL_STERN, places=6)
+        self.assertAlmostEqual(pts[:, 2].max(), HULL_BOW + 0.02, places=6)  # the bow rail's cap stands 2 cm proud, as before
+        self.assertTrue(np.any(np.isclose(pts[:, 2], HULL_BOW) & np.isclose(np.abs(pts[:, 0]), HULL_HALF_BEAM)))
 
     def test_no_back_to_back_skins_share_a_plane(self):
         # The GL pass draws both sides of every face, so two opposite-facing quads in one
