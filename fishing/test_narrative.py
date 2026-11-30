@@ -12,7 +12,8 @@ import numpy as np
 from . import bot
 from .camera import Camera
 from .content import load_content
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .guardian import draw_sighting, maybe_start_sighting
 from .narrative import NarrativeState, QUEST_IDS, RIPPLE_BY_QUEST
 from .quests import QuestManager

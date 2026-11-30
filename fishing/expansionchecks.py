@@ -10,7 +10,8 @@ import numpy as np
 
 from .boat import BOATS, BATTERY_CHARGE_KWH, FUEL_PRICE, ROWBOAT_BATTERY_KWH, sailing_speed
 from .data import BAITS, SPECIES, SPECIES_BY_ID, WELLS, ZONE_ORDER
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .render import Renderer
 from .sim import Catch, State, saved_lake, species_rates
 from .ui import shop_rows

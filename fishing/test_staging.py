@@ -9,7 +9,9 @@ import numpy as np
 
 from . import staging
 from .content import load_content
-from .game import Keys, Session, _camera
+from .game import Session
+from .runloop import _camera
+from .sessioninput import Keys
 from .quests import scene_state
 from .render import Renderer
 from .savepaths import load_game_save

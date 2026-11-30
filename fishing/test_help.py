@@ -15,7 +15,8 @@ import numpy as np
 
 from . import comfort, fieldguide
 from .data import SPOIL_HOURS
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .gamepad import (
     ACTION_ALIASES, ACTION_SYMBOLS, BUTTON_ACTIONS, BUTTON_Y, normalize_key_bindings,
     set_key_binding,

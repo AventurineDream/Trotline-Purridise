@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from .platform import SCAN
 from .dialogue import Conversation, HAIL_SPEED_MPS, nearby_npc
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .sim import Catch, State
 from .npcs import active_npcs
 from .narrative import DAY_NPCS

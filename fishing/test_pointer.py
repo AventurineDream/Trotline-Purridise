@@ -12,7 +12,8 @@ import unittest
 import numpy as np
 
 from . import pointer, skipperlook
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .platform import Text
 from .sim import Catch, Hook, SetLine, State
 from .ui import UI, pause_options, shop_rows

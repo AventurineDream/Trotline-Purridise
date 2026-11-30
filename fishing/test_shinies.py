@@ -15,7 +15,8 @@ from .book import (BOOK_SPECIES_IDS, LEGENDARY_IDS, SHINY_CHANCE, SHINY_PITY_CAT
                    roll_shiny, set_shiny_target, shiny_tracker)
 from .bookview import ENTRY_IDS, book_controls, book_layout, collection_rows
 from .data import SPECIES_BY_ID
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .gamepad import BUTTON_ACTIONS, BUTTON_X
 from .platform import Input, Text
 from .sim import Catch, Hook, RNG, SetLine, State

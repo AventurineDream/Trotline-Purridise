@@ -18,7 +18,8 @@ import numpy as np
 from .content import ContentError, load_content, validate_content_v2
 from .data import CONTENT_V2_RAW
 from .dialogue import nearby_npc
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .lakes import in_place
 from .quests import scene_state
 from .savepaths import load_game_save

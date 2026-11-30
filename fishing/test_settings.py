@@ -9,7 +9,9 @@ import numpy as np
 
 from .audio import Audio
 from .bot import _COLLAR_WOOL, faces as bot_faces
-from .game import Keys, Session, _camera
+from .game import Session
+from .runloop import _camera
+from .sessioninput import Keys
 from .gamepad import KEY_NAMES, normalize_key_bindings
 from .platform import Input, SCAN, find_font
 from .savepaths import merge_v2_defaults

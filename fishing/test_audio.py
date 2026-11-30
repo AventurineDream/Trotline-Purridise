@@ -39,7 +39,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 
 from . import audiosynth as synth
-from . import calendar, detail, encounter, game, songs, soundscape, verify
+from . import calendar, detail, encounter, runloop, songs, soundscape, verify
 from .audio import (
     BED_CAP_BYTES,
     DUCK_GAIN,
@@ -55,7 +55,8 @@ from .audio import (
 )
 from .botchimes import CHIMES
 from .content import load_content
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .legendary import LEGENDARY_DATA
 from .music import resident_bytes
 from .sim import Catch, Hook, SetLine, State
@@ -316,11 +317,11 @@ class Cues(unittest.TestCase):
     def test_the_hail_sounds_the_horn(self):
         session = self.session(self.state(1440 + 300))
         cat = SimpleNamespace(id="willow", name="Willow")
-        with patch("fishing.game.nearby_npc", return_value=cat), \
-                patch("fishing.game.record_hail", return_value=False), \
-                patch("fishing.game.open_conversation", return_value=None), \
-                patch("fishing.game.calendar.chat", return_value=False), \
-                patch("fishing.game.kitchen.teach", return_value=False):
+        with patch("fishing.sessionstory.nearby_npc", return_value=cat), \
+                patch("fishing.sessionstory.record_hail", return_value=False), \
+                patch("fishing.sessionstory.open_conversation", return_value=None), \
+                patch("fishing.sessionstory.calendar.chat", return_value=False), \
+                patch("fishing.sessionstory.kitchen.teach", return_value=False):
             session.cues = []
             session._hail()
         self.assertEqual(session.cues, ["horn"])
@@ -400,7 +401,7 @@ class Cues(unittest.TestCase):
         session = self.session(self.state(1440 + 300))
         session.ui.mode = "dialogue"
         session.conversation = SimpleNamespace(node=lambda _content: {"scene": "story_c5_whale"})
-        with patch("fishing.game.staging.stage_of", return_value="story_c5_whale"):
+        with patch("fishing.sessionstory.staging.stage_of", return_value="story_c5_whale"):
             session._tick_stage(0.05)
         self.assertEqual(session.cues, ["whale_song"])
         self.assert_captioned(session, session.cues)
@@ -413,7 +414,7 @@ class Cues(unittest.TestCase):
                                      legendary=True, disposition="release"))
         state.lines = [SetLine("heavy", "lantern_liver", state.x - 3, state.z, state.x + 3, state.z, "open", hooks)]
         session = self.session(state)
-        with patch("fishing.game.encounter.variant", return_value="winch"):
+        with patch("fishing.sessionhaul.encounter.variant", return_value="winch"):
             session._open_e()
             heard = self.heard(session, int((encounter.SCENE_S + 1.0) / 0.1), dt=0.1)
         self.assertIn("hum_winch", heard)
@@ -596,7 +597,7 @@ class AbandonedRender(HeldRender):
 
 
 class QuitMidRender(HeldRender):
-    """The game's quit path, `shutdown_stores` (called by `game.run` in its `finally`), ends a
+    """The game's quit path, `shutdown_stores` (called by `runloop.run` in its `finally`), ends a
     piece render before the interpreter joins its thread (#168)."""
 
     def setUp(self):
@@ -759,7 +760,7 @@ class ClosedStore(unittest.TestCase):
 
 
 class GameRunSetup(unittest.TestCase):
-    """game.run's quit path around its setup: a setup failure after Audio() stops the shared
+    """runloop.run's quit path around its setup: a setup failure after Audio() stops the shared
     stores before the exception leaves run, and a quit stops them once in its finally (#168).
     The window, save and audio are stand-ins, so no window opens and no store builds."""
 
@@ -777,7 +778,7 @@ class GameRunSetup(unittest.TestCase):
                  "shutdown_stores": MagicMock(), **overrides}
         with ExitStack() as stack:
             for name, mock in mocks.items():
-                stack.enter_context(patch(f"fishing.game.{name}", mock))
+                stack.enter_context(patch(f"fishing.runloop.{name}", mock))
             stack.enter_context(patch("fishing.detail.configure"))
             yield mocks
 
@@ -785,14 +786,14 @@ class GameRunSetup(unittest.TestCase):
         failure = RuntimeError("renderer failed")
         with self.game_run(_build_renderer=MagicMock(side_effect=failure)) as mocks:
             with self.assertRaises(RuntimeError) as caught:
-                game.run()
+                runloop.run()
         self.assertIs(caught.exception, failure)
         mocks["Audio"].assert_called_once()
         mocks["shutdown_stores"].assert_called_once_with()
 
     def test_a_quit_stops_the_stores_once_in_the_finally(self):
         with self.game_run(Session=MagicMock(return_value=MagicMock(quit=True))) as mocks:
-            game.run()
+            runloop.run()
         mocks["shutdown_stores"].assert_called_once_with()
 
 

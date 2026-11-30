@@ -14,7 +14,8 @@ from .content import ContentError, validate_content_v2
 from .data import (BOT_COLLAR_STAGES, BOT_KNOTS, BOT_PREFIXES, BOT_SHELLS, BOT_TOOLS,
                    CONTENT_V2_RAW)
 from .dialogue import Conversation
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .platform import Text
 from .savepaths import merge_v2_defaults
 from .sim import State

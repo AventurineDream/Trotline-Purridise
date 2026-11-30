@@ -11,7 +11,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from . import bundle, game, savepaths, saveslots
+from . import bundle, runloop, savepaths, saveslots
 from . import platform as fishing_platform
 from .__main__ import main
 
@@ -29,7 +29,7 @@ class CheckSaveFlagTests(unittest.TestCase):
         shutil.copyfile(FIXTURE, self.legacy)
         self.platform_dir = base / "user-data" / "TrotlinePurridise"
         self.save = self.platform_dir / "save.json"
-        for patcher in (patch.object(game, "app_root", return_value=self.install),
+        for patcher in (patch.object(runloop, "app_root", return_value=self.install),
                         patch.object(savepaths, "sdl_pref_path", return_value=self.platform_dir)):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -92,7 +92,7 @@ class CheckSaveFlagTests(unittest.TestCase):
 
 class LegacySaveRootTests(unittest.TestCase):
     def test_a_source_checkout_looks_in_the_repository_root(self):
-        self.assertEqual(game.app_root(), Path(game.__file__).resolve().parents[1])
+        self.assertEqual(runloop.app_root(), Path(runloop.__file__).resolve().parents[1])
 
     def test_a_build_looks_beside_its_executable(self):
         base = Path(tempfile.mkdtemp(prefix="trotline-frozen-root-"))
@@ -100,7 +100,7 @@ class LegacySaveRootTests(unittest.TestCase):
         executable = base / "trotline" / "trotline-purridise"
         with patch.object(bundle.sys, "frozen", True, create=True), \
                 patch.object(bundle.sys, "executable", str(executable)):
-            self.assertEqual(game.app_root(), (base / "trotline").resolve())
+            self.assertEqual(runloop.app_root(), (base / "trotline").resolve())
 
 
 class BundleLocationTests(unittest.TestCase):

@@ -366,7 +366,7 @@ class StarlightTravel(unittest.TestCase):
                                         starlight._starfield(90, 160, .9, False)))
 
     def test_run_loop_plays_the_sequence_paused_and_still_quits(self):
-        from .game import _play_starlight
+        from .runloop import _play_starlight
 
         class Platform:
             def __init__(self, quit_at=None):
@@ -403,7 +403,7 @@ class StarlightTravel(unittest.TestCase):
 
     def test_transition_uses_a_safety_floor_when_vsync_does_not_block(self):
         from unittest.mock import patch
-        from .game import _play_starlight
+        from .runloop import _play_starlight
 
         class Platform:
             vsync = True
@@ -432,8 +432,8 @@ class StarlightTravel(unittest.TestCase):
         # how fast or how loaded the host is.
         for focused, period, minimum in ((True, 1 / 240, 0.002), (False, 1 / 30, 0.03)):
             platform = Platform(focused)
-            with patch("fishing.game.time.perf_counter", return_value=0.0), \
-                    patch("fishing.game.time.sleep") as sleep:
+            with patch("fishing.runloop.time.perf_counter", return_value=0.0), \
+                    patch("fishing.runloop.time.sleep") as sleep:
                 _play_starlight(platform, Session(), source, None, 0.0, 0.05, False)
             slept = [call.args[0] for call in sleep.call_args_list]
             self.assertTrue(slept)
@@ -446,8 +446,9 @@ class StarlightTravel(unittest.TestCase):
         import tempfile
         from pathlib import Path
         from unittest.mock import patch
-        from . import game
-        from .game import Session, _enter_lake
+        from . import runloop
+        from .game import Session
+        from .runloop import _enter_lake
         from .imageops import resize_rgb
         from .lakes import LoadingQuips, loading_quips
         from .platform import Text
@@ -497,7 +498,7 @@ class StarlightTravel(unittest.TestCase):
                     # Record the progress of every starlight frame composed and, for each
                     # card draw, the progress of the frame it was painted onto.
                     progress, card_progress = [], []
-                    compose, paint = starlight.frame, game._travel_card_text
+                    compose, paint = starlight.frame, runloop._travel_card_text
 
                     def frame(source, destination, t, **kwargs):
                         progress.append(t)
@@ -508,7 +509,7 @@ class StarlightTravel(unittest.TestCase):
                         return paint(*args)
 
                     with patch("fishing.starlight.frame", side_effect=frame), \
-                            patch("fishing.game._travel_card_text", side_effect=draw_card) as card:
+                            patch("fishing.runloop._travel_card_text", side_effect=draw_card) as card:
                         renderer, ui = _enter_lake(
                             platform, session, renderer, ui, text, loading, True, True, shown,
                             quips=quips)
@@ -531,7 +532,7 @@ class StarlightTravel(unittest.TestCase):
                             # Exactly the frames from the card start until the rise carry the
                             # card, in order; none over the source tip, rising lake or arrival.
                             expected = [t for t in progress
-                                        if game._STARLIGHT_CARD_START <= t < starlight.RISE_START]
+                                        if runloop._STARLIGHT_CARD_START <= t < starlight.RISE_START]
                             self.assertTrue(expected)
                             self.assertEqual(card_progress, expected)
                         else:

@@ -16,12 +16,12 @@ import numpy as np
 from . import lakes as lakes_module
 from .content import ContentError, validate_content_v2
 from .data import CONTENT_V2_RAW, LAKE_LOADING_QUIPS, LOADING_QUIPS
-from .game import _loading_quip, _travel_card_text
+from .runloop import _loading_quip, _travel_card_text
 from .lakes import LAKES, LoadingQuips, loading_quips
 from .platform import Text
 from .ui import TEXT_SIZE_SCALES
 
-# The smallest window game._window_size opens, and the quip size the card uses there.
+# The smallest window runloop._window_size opens, and the quip size the card uses there.
 SMALLEST_WINDOW = (480, 270)
 SMALLEST_QUIP_SIZE = 14
 

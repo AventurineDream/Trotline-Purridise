@@ -10,7 +10,8 @@ from . import encounter, skipper, skipperlook
 from .catmesh import PATTERNS
 from .caldera import reflection_strength
 from .content import load_content
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .legendary import LEGENDARY_DATA
 from .platform import Text
 from .savepaths import load_game_save

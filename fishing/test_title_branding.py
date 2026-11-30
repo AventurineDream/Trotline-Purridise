@@ -17,13 +17,13 @@ class TitleBrandingChecks(unittest.TestCase):
         self.assertEqual((ROOT / "README.md").read_text(encoding="utf-8").splitlines()[0],
                          f"# {GAME_TITLE}")
         ui_source = (ROOT / "fishing" / "ui.py").read_text(encoding="utf-8")
-        game_source = (ROOT / "fishing" / "game.py").read_text(encoding="utf-8")
+        loop_source = (ROOT / "fishing" / "runloop.py").read_text(encoding="utf-8")
         self.assertIn("self._text(frame,GAME_TITLE", ui_source)
-        self.assertIn("Platform(width, height, GAME_TITLE", game_source)
-        self.assertIn("ui._center(loading,GAME_TITLE", game_source)
+        self.assertIn("Platform(width, height, GAME_TITLE", loop_source)
+        self.assertIn("ui._center(loading,GAME_TITLE", loop_source)
         # Beneath the title, startup shows a varied quip for the opening lake (issue #138).
-        self.assertIn("_loading_quip(ui, loading, quips.pick(world.id)", game_source)
-        self.assertNotIn("Opening the lake...", game_source)
+        self.assertIn("_loading_quip(ui, loading, quips.pick(world.id)", loop_source)
+        self.assertNotIn("Opening the lake...", loop_source)
         # The Field Guide's cover carries the name above its pages (#139).
         self.assertIn(GAME_TITLE, FIELD_GUIDE_TITLE)
 
@@ -32,6 +32,9 @@ class TitleBrandingChecks(unittest.TestCase):
             ROOT / "fishing" / "ui.py",
             ROOT / "fishing" / "bookview.py",
             ROOT / "fishing" / "game.py",
+            ROOT / "fishing" / "runloop.py",
+            # Session's screens live in its mixin modules.
+            *sorted((ROOT / "fishing").glob("session*.py")),
             ROOT / "fishing" / "verify.py",
         )
         little_briar_strings = set()

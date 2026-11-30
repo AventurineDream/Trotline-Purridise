@@ -578,14 +578,14 @@ class SaveV2Checks(unittest.TestCase):
         from .__main__ import main
         # main() configures the process tier; later modules must still see the default.
         self.addCleanup(setattr, detail, "_current", detail._current)
-        with patch("fishing.game.run") as run:
+        with patch("fishing.runloop.run") as run:
             self.assertEqual(main(["--software", "--dev", "--detail", "low",
                                    "--save", str(self.save_path)]), 0)
         run.assert_called_once_with(software=True, save_path=self.save_path,
                                     dev=True, detail="low")
 
-        from .game import _save_target
-        with patch("fishing.game.resolve_save_path", side_effect=RuntimeError("SDL failed")):
+        from .runloop import _save_target
+        with patch("fishing.runloop.resolve_save_path", side_effect=RuntimeError("SDL failed")):
             self.assertEqual(_save_target(self.root, None),
                              (self.root / "saves" / "save.json", True))
             with self.assertRaisesRegex(RuntimeError, "SDL failed"):

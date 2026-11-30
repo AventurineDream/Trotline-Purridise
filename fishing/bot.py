@@ -423,7 +423,8 @@ def checks(world) -> None:
     if state.money != money:
         raise AssertionError("Bot changed the player's money")
     from pathlib import Path
-    from .game import Keys, Session
+    from .game import Session
+    from .sessioninput import Keys
     session = Session(world, Path("/tmp/briar-bot-key.json"), state, False)
     session.ui.mode = "play"
     session.tick(Keys(pressed={"b"}), 0.1)

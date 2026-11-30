@@ -13,7 +13,8 @@ from .botidentity import profile
 from .content import load_content
 from .dialogue import nearby_npc, open_conversation, story_heard
 from .fleet import chapter_finished
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .npcs import day_encounters, night_encounter
 from .quests import QuestManager, autostart_story, story_part
 from .sim import State

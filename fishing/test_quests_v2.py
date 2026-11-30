@@ -18,7 +18,8 @@ from .content import (BOOK_STAGE_ORDER, CONTENT_PATH, NAMED_PLACES, STEP_FIELDS,
                       _TIER_HOOKS, ContentError, load_content, validate_content, validate_content_v2)
 from .data import BAIT_BY_ID, CONTENT_V2_RAW, LINE_TIERS, band_of
 from .dialogue import greeting, next_letter, open_conversation, record_hail
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .lakes import in_place, place, travel_unlocked
 from .narrative import QUEST_IDS, NarrativeState
 from .npcs import NPC, cast, day_encounters, pinned

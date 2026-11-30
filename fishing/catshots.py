@@ -199,8 +199,8 @@ def _world(out, renderers, content):
 
 
 def _chase(renderer, state, back, turn=0.0):
-    """game._camera's third-person view `back` metres behind (turned `turn` rad round) the boat."""
-    from .game import THIRD_PERSON_ELEVATION
+    """runloop._camera's third-person view `back` metres behind (turned `turn` rad round) the boat."""
+    from .runloop import THIRD_PERSON_ELEVATION
     yaw = state.yaw + turn
     chase = renderer.camera_for(state, yaw=yaw, pitch=-math.atan2(THIRD_PERSON_ELEVATION, back),
                                 x=state.x - math.sin(yaw) * back, z=state.z - math.cos(yaw) * back)

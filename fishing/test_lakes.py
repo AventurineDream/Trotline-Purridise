@@ -15,7 +15,8 @@ from . import calendar
 from .boat import BOATS
 from .content import ContentError, validate_content_v2
 from .data import CONTENT_V2_RAW, LAKE_DAYS, LAKE_SPECIES_IDS, ZONE_ORDER, zone_mult
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .lakes import LAKES, LAKE_ZONE_NAMES, travel_caption, travel_unlocked
 from .npcs import active_npcs
 from .savepaths import load_game_save
@@ -81,7 +82,7 @@ class LakeFrameworkChecks(unittest.TestCase):
         self.assertTrue(all(not row.enabled for row in shop_rows(self.state, 5)))
 
     def test_invalid_locked_away_and_lines_block_before_constructing_a_lake(self):
-        with patch("fishing.game.World") as constructor:
+        with patch("fishing.sessiontravel.World") as constructor:
             self.assertIn("chapter 2", self.session.change_lake("flathead"))
             self.assertIn("not on the chart", self.session.change_lake("unknown"))
             self.state.v2["story"]["chapter"] = 5
@@ -97,7 +98,7 @@ class LakeFrameworkChecks(unittest.TestCase):
         self.state.v2["story"]["chapter"] = 5
         with patch("fishing.sim.time.time", return_value=1234):
             before = self.state.to_json()
-            with patch("fishing.game.World", side_effect=OSError("unavailable map")):
+            with patch("fishing.sessiontravel.World", side_effect=OSError("unavailable map")):
                 with self.assertRaises(OSError):
                     self.session.change_lake("flathead")
             self.assertIs(self.session.world, self.briar)

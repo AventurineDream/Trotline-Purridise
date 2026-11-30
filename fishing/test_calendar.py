@@ -14,7 +14,8 @@ from . import calendar, comfort, kitchen
 from .bookview import BOOK_TABS, book_layout, week_rects
 from .content import ContentError, load_content, validate_content_v2
 from .data import CONTENT_V2_RAW, LEGENDARY_WINDOWS, PANTRY_CAPACITY, hour_of_day
-from .game import Keys, Session
+from .game import Session
+from .sessioninput import Keys
 from .npcs import active_npcs, schedule_key
 from .platform import Text
 from .sim import Catch, State, species_rates
