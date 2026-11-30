@@ -385,6 +385,9 @@ class StarlightTravel(unittest.TestCase):
             def delay(self, ms):
                 pass
 
+            def set_pointer_grab(self, grabbed):
+                self.grabbed = grabbed
+
         class Session:
             quit = False
 
@@ -394,6 +397,7 @@ class StarlightTravel(unittest.TestCase):
         _play_starlight(platform, session, source, None, 0.0, starlight.TIP_END, False)
         _play_starlight(platform, session, source, arrival, starlight.TIP_END, 1.0, False)
         self.assertGreater(len(platform.frames), 10)
+        self.assertFalse(platform.grabbed)  # a trip from play never keeps the pointer confined
         np.testing.assert_array_equal(platform.frames[-1], arrival)
         self.assertFalse(session.quit)
         platform, session = Platform(quit_at=2), Session()
@@ -420,6 +424,9 @@ class StarlightTravel(unittest.TestCase):
                 return type("Input", (), {"quit": False, "focused": self.focused})()
 
             def present(self, _frame):
+                pass
+
+            def set_pointer_grab(self, _grabbed):
                 pass
 
         class Session:
@@ -475,6 +482,9 @@ class StarlightTravel(unittest.TestCase):
                 pass
 
             def make_current(self):
+                pass
+
+            def set_pointer_grab(self, _grabbed):
                 pass
 
         text = Text()

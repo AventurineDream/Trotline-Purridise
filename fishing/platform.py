@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import math
+import sys
 from collections import OrderedDict
 from ctypes import c_char_p, c_float, c_int, c_uint8, c_uint16, c_uint32, c_uint64, c_void_p
 from pathlib import Path
@@ -541,6 +542,10 @@ class Platform:
         version = SDL_version()
         s.SDL_GetVersion(ctypes.byref(version))
         self._sdl_version = (version.major, version.minor, version.patch)
+        if self._set_mouse_grab is None:
+            # Said once so QA can tell a free pointer in play is the old SDL, not a bug (#224).
+            print(f"SDL {'.'.join(map(str, self._sdl_version))} has no mouse-only grab "
+                  "(needs 2.0.16); the pointer can leave the window in play.", file=sys.stderr)
         self.gamepad = Gamepad(s)
         self._last_device = "keyboard"
         self.window = None
@@ -572,7 +577,6 @@ class Platform:
                 if self.window:
                     s.SDL_DestroyWindow(self.window)
                     self.window = None
-                import sys
                 print(f"Window graphics unavailable ({exc}); using CPU scenery.",file=sys.stderr)
         if not self.window:
             self.window = s.SDL_CreateWindow(title.encode(),SDL_WINDOWPOS_CENTERED,

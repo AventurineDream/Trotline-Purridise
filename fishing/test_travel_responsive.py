@@ -69,6 +69,9 @@ class FakePlatform:
     def make_current(self):
         pass
 
+    def set_pointer_grab(self, _grabbed):
+        pass
+
 
 class DeferredTravel(unittest.TestCase):
     @classmethod

@@ -291,6 +291,8 @@ def run(*, software=False, save_path: str | Path | None = None, dev=False,
             else:
                 frame_deadline += math.ceil(-remaining / period) * period
     finally:
+        # Free a confined pointer before anything below can raise (#224).
+        platform.set_pointer_grab(False)
         # Frozen builds run on threads the interpreter joins at exit: stop them first (#168).
         shutdown_stores()
         if session.ui.mode != "title":
@@ -376,7 +378,9 @@ def _await_world(platform, session, load: _WorldLoad, frame) -> World | None:
     """
     # Re-present and poll at 30 Hz: the card stays current and the OS sees window events
     # far more often than its not-responding timeout. done.wait returns as soon as the
-    # World is ready, so this cadence adds no delay to the swap.
+    # World is ready, so this cadence adds no delay to the swap. The pointer is freed first:
+    # this loop never syncs the grab, so a focus loss here must not leave it confined (#224).
+    platform.set_pointer_grab(False)
     while not load.done.wait(1 / 30):
         if platform.poll(0.0).quit:
             session.quit = True
@@ -496,6 +500,9 @@ def _play_starlight(platform, session, source, destination, start, end, reduced,
     """
     from . import starlight
     begin = platform.ticks()
+    # A trip can start from play with the pointer confined; this loop never syncs the grab,
+    # so free it now and let the main loop re-apply the play policy on arrival (#224).
+    platform.set_pointer_grab(False)
     while True:
         frame_started = time.perf_counter()
         elapsed = (platform.ticks() - begin) / 1000.0
