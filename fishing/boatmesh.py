@@ -132,8 +132,11 @@ def outboard_boxes(steer):
 # arm meets the motor without a gap.
 TILLER_SWIVEL_Y = -0.30  # eye-frame height of the swivel, metres
 TILLER_ARM_ROOT_Z = -0.03  # the arm's root, metres astern of the steering axis, inside the cowl
-TILLER_ARM_LENGTH = 0.60  # swivel to knuckle at steer 0, metres
-TILLER_EXTENSION = (0.30, -0.12, 1.44)  # knuckle to grip at steer 0, eye frame metres
+# A short motor arm narrows the grip's sweep while retaining the outboard's full steering yaw.
+# Option B (#222): the extension ends short of the planted figure and slightly below its paw.
+# Both first-person paws and the off-eye reach use these same joints; the bench is unchanged.
+TILLER_ARM_LENGTH = 0.18  # swivel to knuckle at steer 0, metres
+TILLER_EXTENSION = (0.40, -0.02, 1.57)  # knuckle to grip, eye-frame metres
 TILLER_ARM_HALF = 0.02  # half the side of the arm's square section
 # The knuckle is 6 cm across, 1.5 times the arm's 4 cm side, so the joint reads as a joint at the tip.
 TILLER_KNUCKLE_HALF = 0.03

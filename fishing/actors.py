@@ -21,8 +21,8 @@ import zlib
 import numpy as np
 
 from . import catmesh, catmotion
-from .catmesh import (LOD0, LOD1, RIG_ARM, RIG_EAR, RIG_EAR_R, RIG_EYE, RIG_HEAD, RIG_STRIDE, RIG_TAIL, RIG_TORSO,
-                      RIG_WAVE, HEAD_SCALE, PUPIL)
+from .catmesh import (LOD0, LOD1, RIG_ARM, RIG_EAR, RIG_EAR_R, RIG_EYE, RIG_HEAD, RIG_REACH, RIG_REACH_FORE,
+                      RIG_STRIDE, RIG_TAIL, RIG_TORSO, RIG_WAVE, HEAD_SCALE, PUPIL)
 
 MAX_ACTORS = 14
 ACTOR_BUDGET = 150 * 2 ** 20
@@ -220,7 +220,7 @@ def _int_seed(actor: Actor) -> int:
 
 def pose_state(actor: Actor, player_x: float | None, player_z: float | None, anim: float, reduced_motion: bool,
                *, gesture: float | None = None, steer: float = 0.0, attention: float = 1.0,
-               idle: bool = False) -> dict:
+               idle: bool = False, reach: float = 0.0, reach_fore: float = 0.0) -> dict:
     """This frame's animation parameters for one actor: the single source for cat.vert and `animate`.
 
     Args:
@@ -234,13 +234,15 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
             gesture blend, head turn and ear perk stay: they answer the player.
         gesture: Overrides the distance blend (0-1): the Skipper's wave-back and the
             creator's hello.
-        steer: -1..1 helm input. Turns the wheel and leans the body (the Skipper at the helm);
-            the jon's tiller pose takes it in the figure's placement instead, not in its pose.
+        steer: -1..1 helm input. Turns the wheel and leans helm figures; the jon's independent
+            arm reach is solved by skipperview instead, without translating or leaning its body.
         attention: 0-1 scale on the head's turn toward the point: the Skipper lowers it
             when cats on opposite sides pull its look both ways, so the head eases to
             centre instead of snapping across. Cats always pass 1.
         idle: True for the Skipper's figure: its occasional look back and tail wave run while nothing else moves it
             (no steer, no wave gesture, no cat near). False for cats, which keep their own idles.
+        reach, reach_fore: Left upper-arm and forearm turns, radians about the vertical shoulder
+            axis and carried elbow. Zero outside the tiller pose; no world-space side effects.
 
     Returns:
         A dict of floats (angles in radians, lengths in metres at size 1) plus
@@ -303,6 +305,8 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
         "tail_lift": (0.02 if asleep else 0.05) * blend,
         "forearm": (catmotion.wave(t) * waving + forearm * (1.0 - blend)) * live,
         "arm": wheel if pose == "helm" else arm * work_w,
+        "reach": float(reach),
+        "reach_fore": float(reach_fore),
         "body_roll": roll * live * (1.0 - 0.5 * blend) + (0.12 * wheel if pose == "helm" else 0.0),
         "body_pitch": pitch * live * (1.0 - 0.5 * blend),
         "distance": distance,
@@ -312,7 +316,8 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
 
 
 _SCALARS = ("blend", "head_yaw", "head_pitch", "head_roll", "blink", "ear_l", "ear_r", "ear_perk", "breath", "rise",
-            "tail", "tail_phase", "tail_curl", "tail_lift", "forearm", "arm", "body_roll", "body_pitch")
+            "tail", "tail_phase", "tail_curl", "tail_lift", "forearm", "arm", "reach", "reach_fore",
+            "body_roll", "body_pitch")
 
 
 def _rig_uniforms(mesh: catmesh.CatMesh, params: dict) -> dict:
@@ -321,12 +326,13 @@ def _rig_uniforms(mesh: catmesh.CatMesh, params: dict) -> dict:
     w = params["blend"] if gesture is not None else 0.0
     a = mesh.pivots[idle]
     b = mesh.pivots[gesture] if gesture is not None else a
-    out = {key: [] for key in ("neck", "elbow", "arm_pivot", "arm_axis", "head_up", "seat", "eye_open", "cat_yaw",
-                               "cat_size")}
+    out = {key: [] for key in ("neck", "elbow", "arm_pivot", "arm_axis", "reach_pivot", "reach_elbow",
+                               "head_up", "seat", "eye_open", "cat_yaw", "cat_size")}
     for i in (0, 1):
         k = min(i, len(a) - 1)
         pa, pb = a[k], b[k]
         for key, attr in (("neck", "neck"), ("elbow", "elbow"), ("arm_pivot", "arm"), ("arm_axis", "arm_axis"),
+                          ("reach_pivot", "reach"), ("reach_elbow", "reach_elbow"),
                           ("head_up", "head_up"), ("seat", "seat")):
             value = getattr(pa, attr) * (1.0 - w) + getattr(pb, attr) * w
             out[key].append(tuple(float(v) for v in value))
@@ -402,11 +408,22 @@ def animate(mesh: catmesh.CatMesh, params: dict) -> tuple[np.ndarray, np.ndarray
     pivot = u["elbow"][index[wave]]
     pos[wave] = pivot + _rotate(pos[wave] - pivot, za[wave], f["forearm"])
     nrm[wave] = _rotate(nrm[wave], za[wave], f["forearm"])
-    arms = on(RIG_WAVE, RIG_ARM)
+    arms = on(RIG_WAVE, RIG_ARM, RIG_REACH, RIG_REACH_FORE)
     pivot, axis = u["arm_pivot"][index[arms]], u["arm_axis"][index[arms]]
     pos[arms] = pivot + _rotate(pos[arms] - pivot, axis, f["arm"])
     nrm[arms] = _rotate(nrm[arms], axis, f["arm"])
-    pos[arms, 1] += 0.6 * f["rise"] * size[arms]
+    # The grip arm must not bob away from the fixed control as the rest of the cat breathes.
+    pos[on(RIG_WAVE, RIG_ARM), 1] += 0.6 * f["rise"] * size[on(RIG_WAVE, RIG_ARM)]
+    # Match cat.vert: rotate the upper link, then the forearm about the elbow that turn carries.
+    upper = on(RIG_REACH, RIG_REACH_FORE)
+    pivot = u["reach_pivot"][index[upper]]
+    pos[upper] = pivot + _rotate(pos[upper] - pivot, up, f["reach"])
+    nrm[upper] = _rotate(nrm[upper], up, f["reach"])
+    fore = on(RIG_REACH_FORE)
+    pivot = u["reach_pivot"][index[fore]]
+    elbow = pivot + _rotate(u["reach_elbow"][index[fore]] - pivot, up, f["reach"])
+    pos[fore] = elbow + _rotate(pos[fore] - elbow, up, f["reach_fore"])
+    nrm[fore] = _rotate(nrm[fore], up, f["reach_fore"])
     seat = u["seat"][index]
     for axis, angle in ((xa, f["body_pitch"]), (za, f["body_roll"])):
         pos = seat + _rotate(pos - seat, axis, angle)
