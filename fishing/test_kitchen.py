@@ -496,6 +496,35 @@ class KitchenChecks(unittest.TestCase):
                                     self.assertFalse(x < ox + ow and ox < x + rw and y < oy + oh and oy < y + rh,
                                                      f'{label!r} overlaps {other!r}')
 
+    def test_landing_tabs_share_the_stats_sub_heading_and_tab_strip_rows(self):
+        """Every landing tab draws the landing name, the Grandmother Whiskers stats line and the tab strip at the same y, so switching tabs does not shift the layout (#228)."""
+        from .ui import SHOP_TABS
+        text = Text()
+        self.addCleanup(text.close)
+        renderer = UI(text, self.world)
+        drawn = []
+        original = renderer._text
+        def record(frame, label, x, y, size, color, shadow=True, family='mono'):
+            drawn.append((label, y))
+            return original(frame, label, x, y, size, color, shadow, family)
+        renderer._text = record
+        for w, h in ((960, 540), (480, 270)):
+            layouts = {}
+            host = next(npc.name for npc in self.state.npcs if npc.permanent)
+            for tab in range(len(SHOP_TABS)):
+                with self.subTest(width=w, tab=SHOP_TABS[tab]):
+                    drawn.clear()
+                    renderer.draw(np.zeros((h, w, 3), np.uint8), self.state, UIState(mode='shop', shop_tab=tab))
+                    names = [y for label, y in drawn if label == self.world.landing.upper()]
+                    stats = [y for label, y in drawn if label.startswith(host)]
+                    tabs = {y for label, y in drawn if label.strip('[] ') in SHOP_TABS}
+                    self.assertEqual(len(names), 1)
+                    self.assertEqual(len(stats), 1)
+                    self.assertEqual(len(tabs), 1)
+                    layouts[SHOP_TABS[tab]] = (names[0], stats[0], tabs.pop())
+            with self.subTest(width=w, layouts=layouts):
+                self.assertEqual(len(set(layouts.values())), 1, layouts)
+
     def test_mouse_purchase_controller_access_and_hunger_snack(self):
         """Buy via the displayed registry and preserve controller/needs access."""
         state = self.state

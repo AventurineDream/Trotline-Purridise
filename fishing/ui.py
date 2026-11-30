@@ -2721,6 +2721,31 @@ class UI:
             tx += tw + 8
         return y + self.cell(font)[1] + 10
 
+    def _shop_header(self, frame, state, x, y, width):
+        """Draw the landing name and the Grandmother Whiskers stats line atop every landing tab.
+
+        Kitchen and Bot share this header so switching tabs keeps the tab strip at one height.
+        Args: x and y are the content left edge and panel top in pixels; width is the content
+        width in pixels, and the stats line is trimmed to it. Returns the pixel y where the tab
+        strip starts. Side effects: draws text only.
+        """
+        head = self._size(frame, "head")
+        small = self._size(frame, "small")
+        self._text(frame, self.world.landing.upper(), x, y + 12, head, INK)
+        host = next((npc.name for npc in state.npcs if npc.permanent), "")
+        fields = (host, dollars(state.money), f"well {state.well_load():.0f}/{state.well_cap():.0f} lb",
+                  f"bait {state.bait_count()}/{state.box_cap()}")
+        meta = "    ".join(fields)
+        family = "mono"
+        if self._measure(meta, small, family) > width:
+            # Narrow panels keep all four fields readable: tighter gaps, then proportional type, before trimming.
+            meta = "  ".join(fields)
+            if self._measure(meta, small, family) > width:
+                family = "sans"
+        self._text(frame, self._trim(meta, small, width, family), x, y + 12 + self.cell(head)[1], small, GOLD,
+                   shadow=False, family=family)
+        return y + 18 + self.cell(head)[1] + self.cell(small)[1]
+
     def _shop(self, frame, state, ui: UIState):
         if ui.shop_tab == 7:
             from .botview import draw
@@ -2736,16 +2761,11 @@ class UI:
         pw, ph = int(w * 0.70), int(h * 0.80)
         x, y = (w - pw) // 2, (h - ph) // 2
         self._panel(frame, x, y, pw, ph, 0.96)
-        head = self._size(frame, "head")
         body = self._size(frame, "body")
         small = self._size(frame, "small")
         ch = self.cell(body)[1]
         m = 16
-        self._text(frame, self.world.landing.upper(), x + m, y + 12, head, INK)
-        host = next((npc.name for npc in state.npcs if npc.permanent), "")
-        meta = f"{host}    {dollars(state.money)}    well {state.well_load():.0f}/{state.well_cap():.0f} lb    bait {state.bait_count()}/{state.box_cap()}"
-        self._text(frame, meta, x + m, y + 12 + self.cell(head)[1], small, GOLD, shadow=False)
-        tab_y = y + 18 + self.cell(head)[1] + self.cell(small)[1]
+        tab_y = self._shop_header(frame, state, x + m, y, pw - m * 2)
         list_top = self._shop_tabs(frame, ui, x + m, tab_y, pw - m * 2, body)
         list_h = ph - (list_top - y) - ch * 3
         visible = max(1, list_h // (ch + 2))
