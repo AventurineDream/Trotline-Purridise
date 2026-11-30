@@ -285,7 +285,7 @@ class BotIdentityChecks(unittest.TestCase):
         state = self.state
         before = state.to_json()
         value = identity.format_text('Hello {BotName}. {Skipper} keeps {unknown} and {literal:03d}.', state)
-        self.assertEqual(value, 'Hello Tin-485. Skipper keeps {unknown} and {literal:03d}.')
+        self.assertEqual(value, 'Hello Tin-485. Fluffers keeps {unknown} and {literal:03d}.')
         self.assertEqual(before, state.to_json())
         self.assertIn('with Tin-485', identity.book_credit(state))
         state.v2['story']['scene_states']['end_02'] = 'done'

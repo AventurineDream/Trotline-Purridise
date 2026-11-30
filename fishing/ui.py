@@ -3389,10 +3389,20 @@ class UI:
             prefix = "> " if selected else "  "
             self._text(frame, prefix + self._trim(label, body, content_w - value_w - 12), x + m, ry, body, color,
                        shadow=False)
+            if key == "name":
+                # The name is typed, not picked, so it sits in a text box. The box is drawn even when the
+                # name is empty, and it is the same size whether or not the name is being typed.
+                box_x, box_w = x + m + content_w - value_w - 4, value_w + 8
+                self._fill(frame, box_x, ry - 1, box_w, body_h + 2, (12, 24, 24), 1.0)
+                for edge in ((box_x, ry - 1, box_w, 1), (box_x, ry + body_h, box_w, 1),
+                             (box_x, ry - 1, 1, body_h + 2), (box_x + box_w - 1, ry - 1, 1, body_h + 2)):
+                    self._fill(frame, *edge, DIM, 0.6)
             if value:
                 value = self._trim(value, body, value_w)
                 width = self._measure(value, body, "mono")
                 value_x = x + m + content_w - width
+                if key == "name":  # text-box convention: typed text starts at the left edge
+                    value_x = box_x + 4
                 if key == "name" and ui.skipper_typing and ui.skipper_fresh:
                     # Selected on entry: the first key typed replaces the name (Session._skipper_type). A box in
                     # the row-highlight colour would vanish on the selected row, so the box is gold with the
@@ -3404,7 +3414,7 @@ class UI:
             if not skipperlook.row_enabled(look, key) or (key == "name" and ui.skipper_typing):
                 action = "focus"
             ui.pointer.add((x + m - 4, ry - 1, left + 8, row_h), action, "skipper_i", index)
-            if key != "done" and skipperlook.row_enabled(look, key) and not ui.skipper_typing:
+            if key not in ("done", "name") and skipperlook.row_enabled(look, key):
                 controls_x = x + m + left - control_w * 2 - 6
                 self._pointer_button(frame, ui, "-", (controls_x, ry, control_w, row_h - 2),
                                      "adjust_minus", "skipper_i", index)
@@ -3432,7 +3442,7 @@ class UI:
         """The creator's control hints for the device, the typing state and where Done returns."""
         if ui.skipper_typing:
             return self._controls(ui, "Type a name  ·  Backspace deletes  ·  Enter or Esc sets it",
-                                  "D-pad changes the name  ·  A or B sets it")
+                                  "A or B sets it")
         back = ("Esc back", "B back") if ui.skipper_origin == "new" else ("Esc cancels", "B cancels")
         return self._controls(
             ui, f"W/S choose  ·  A/D change  ·  Enter picks  ·  Q/E turn  ·  Done saves  ·  {back[0]}",
