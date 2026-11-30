@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
+import shutil
 
 
 @dataclass(frozen=True)
@@ -177,6 +178,39 @@ def rename_slot(save_path: str | Path, old_slug: str, new_display: str,
         if legacy is not None:
             _archive_legacy(legacy, slot_backup)
     return slug, target
+
+
+def delete_slot(save_path: str | Path, slug: str,
+                legacy_path: str | Path | None = None) -> bool:
+    """Delete one save beside the original save_path, with its backups.
+
+    An empty slug identifies the main save: its file and the ``backup`` directory
+    beside it are removed. When ``legacy_path`` names an existing install-era file,
+    the ``legacy-retired`` marker is written first so startup cannot re-import that
+    stale v1 as a new main save. A named slug removes ``slots/<slug>`` entirely.
+    Escaping slugs, symlinks and missing saves are refused without touching any
+    path. Returns whether a save was deleted; I/O errors propagate and may leave a
+    partly deleted slot directory (the save file itself goes first).
+    """
+    default = Path(save_path)
+    root = slot_root(default)
+    if slug and (slug in {".", ".."} or Path(slug).name != slug or "\\" in slug):
+        return False
+    source = root / slug / "save.json" if slug else default
+    if not source.is_file() or source.is_symlink() or (slug and source.parent.is_symlink()):
+        return False
+    if slug:
+        source.unlink()
+        shutil.rmtree(source.parent)
+        return True
+    legacy = Path(legacy_path) if legacy_path is not None else None
+    if legacy is not None and (legacy.exists() or legacy.is_symlink()):
+        (default.parent / LEGACY_RETIRED_NAME).touch(exist_ok=True)
+    source.unlink()
+    backup = default.parent / "backup"
+    if backup.is_dir() and not backup.is_symlink():
+        shutil.rmtree(backup)
+    return True
 
 
 # Marker beside the main save telling open_save the install-era v1 was retired

@@ -55,7 +55,7 @@ def context(state, ui):
             repr(settings), content, ui.check_line, ui.needs_kind, ui.skipper_origin,
             ui.kitchen_from, ui.cook_from, ui.help_from, ui.stage_skip, ui.whale_return,
             ui.haul_phase, ui.haul_index, tuple(ui.slots), ui.slot_i, ui.slot_action_i,
-            ui.slot_renaming, ui.slot_name_buf, ui.slot_name_fresh)
+            ui.slot_renaming, ui.slot_deleting, ui.slot_name_buf, ui.slot_name_fresh)
 
 
 @dataclass(frozen=True)

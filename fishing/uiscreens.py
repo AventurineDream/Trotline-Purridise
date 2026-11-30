@@ -94,6 +94,7 @@ def screens(ui, world, dyslexia_font, text_size=LARGEST_TEXT):
     slots += [Slot(f"skipper-{i}", f"Skipper {i}", Path("slots") / f"skipper-{i}" / "save.json", False)
               for i in range(1, 20)]
     add("saves", base, UIState(mode="saves", slots=slots, slot_i=10))
+    add("saves delete", base, UIState(mode="saves", slots=slots, slot_i=3, slot_deleting=True))
     add("saves rename", base, UIState(mode="saves", slots=slots, slot_renaming=True,
                                      slot_name_buf="Captain Marmalade", slot_name_fresh=True))
     add("play", base, UIState(mode="play"))

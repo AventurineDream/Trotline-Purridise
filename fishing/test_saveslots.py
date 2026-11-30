@@ -188,6 +188,48 @@ class SlotStorageChecks(unittest.TestCase):
         self.assertEqual(source.read_bytes(), b"broken")
         self.assertFalse((self.root / "new").exists())
 
+    def test_delete_removes_one_named_slot_with_its_backups_and_nothing_else(self):
+        """#205: Delete takes the whole slot directory but leaves siblings and main alone."""
+        self.write_save(self.default, {"version": 2, "money": 1})
+        for slug in ("mochi", "bell"):
+            self.write_save(self.root / slug / "save.json", {"version": 2, "slot_name": slug})
+        self.write_save(self.root / "mochi" / "backup" / "briar.v1.test.json", {"old": True})
+        self.assertTrue(saveslots.delete_slot(self.default, "mochi"))
+        self.assertFalse((self.root / "mochi").exists())
+        self.assertEqual([slot.slug for slot in saveslots.list_slots(self.default)], ["", "bell"])
+        self.assertTrue(self.default.is_file())
+
+    def test_deleting_main_removes_its_backups_and_retires_the_legacy_v1(self):
+        """The main save and its recovery copies go; the install-era file must not re-import."""
+        self.write_save(self.default, {"version": 2, "money": 1})
+        self.write_save(self.default.parent / "backup" / "briar.v1.test.json", {"old": True})
+        legacy = self.default.parent / "install" / "saves" / "briar.json"
+        self.write_save(legacy, {"version": 1, "money": 1})
+        unrelated = self.default.parent / "keep.txt"
+        unrelated.write_text("untouched", encoding="utf-8")
+        self.assertTrue(saveslots.delete_slot(self.default, "", legacy_path=legacy))
+        self.assertFalse(self.default.exists())
+        self.assertFalse((self.default.parent / "backup").exists())
+        self.assertTrue(saveslots.legacy_retired(self.default))
+        self.assertTrue(legacy.is_file())
+        self.assertEqual(unrelated.read_text(), "untouched")
+
+    def test_missing_escaping_or_symlinked_delete_touches_nothing(self):
+        """Reject absent saves, traversal and links before removing anything."""
+        outside = self.default.parent / "outside"
+        self.write_save(outside / "save.json", {"version": 2})
+        self.root.mkdir()
+        slugs = ["", "missing", "../outside", "..", "a\\b"]
+        try:
+            (self.root / "link").symlink_to(outside, target_is_directory=True)
+            slugs.append("link")
+        except OSError:  # Windows without symlink privilege: the link case cannot exist
+            pass
+        for slug in slugs:
+            with self.subTest(slug=slug):
+                self.assertFalse(saveslots.delete_slot(self.default, slug))
+        self.assertTrue((outside / "save.json").is_file())
+
 
 class _SlotSessionFixture:
     """Share temporary saves and real menu-entry helpers, not inherited test cases."""
@@ -482,6 +524,79 @@ class SlotSessionChecks(_SlotSessionFixture, unittest.TestCase):
         tap(self.session, "esc", dt=0, device="gamepad")
         self.assertEqual(self.session.ui.mode, "title")
 
+    def choose_action(self, label):
+        """Step the action row with D to label, then confirm it with Enter."""
+        from .ui import SLOT_ACTIONS
+        for _ in range(SLOT_ACTIONS.index(label)):
+            self.session._keys(Keys(pressed={"d"}), 0)
+        self.session._keys(Keys(pressed={"return"}), 0)
+
+    def test_delete_sits_between_new_save_and_back_and_asks_first(self):
+        """#205: Delete opens a confirmation; Esc backs out with the save intact."""
+        from .ui import SLOT_ACTIONS
+        self.assertEqual(SLOT_ACTIONS[2:], ("New save", "Delete", "Back"))
+        slot = self.seed_slot("Mochi", 321)
+        self.enter_browser()
+        self.session._keys(Keys(pressed={"s"}), 0)
+        self.choose_action("Delete")
+        self.assertTrue(self.session.ui.slot_deleting)
+        self.assertTrue(slot.path.is_file())
+        self.session._keys(Keys(pressed={"esc"}), 0)
+        self.assertEqual(self.session.ui.mode, "saves")
+        self.assertFalse(self.session.ui.slot_deleting)
+        self.assertTrue(slot.path.is_file())
+
+    def test_confirmed_delete_removes_only_that_save_and_the_rest_still_load(self):
+        """Two saves present: delete one, the other stays listed and loads."""
+        self.session.save()
+        doomed = self.seed_slot("Doomed", 111)
+        kept = self.seed_slot("Kept", 222)
+        self.enter_browser()
+        self.session._keys(Keys(pressed={"s"}), 0)
+        self.assertEqual(self.session.ui.slots[self.session.ui.slot_i].path, doomed.path)
+        self.choose_action("Delete")
+        self.session._keys(Keys(pressed={"return"}), 0)
+        self.assertFalse(doomed.path.parent.exists())
+        self.assertEqual([entry.name for entry in self.session.ui.slots],
+                         [self.session.ui.slots[0].name, "Kept"])
+        self.assertIn("Deleted Doomed", self.session.ui.note)
+        self.assertEqual(self.session.save_path, self.default)
+        self.assertTrue(self.session.ui.has_save)
+        self.session.ui.slot_i = 1
+        self.session.ui.slot_action_i = 0
+        self.session._keys(Keys(pressed={"return"}), 0)
+        self.assertEqual(self.session.save_path, kept.path)
+        self.assertEqual(self.session.state.money, 222)
+
+    def test_deleting_the_active_save_is_never_written_back(self):
+        """Autosave, a new-morning detour and quit cannot resurrect the deleted file."""
+        active = self.seed_slot("Active", 789)
+        self.session._load_slot(active)
+        self.enter_browser()
+        self.choose_action("Delete")
+        self.session._keys(Keys(pressed={"return"}), 0)
+        self.assertFalse(active.path.exists())
+        self.assertFalse(self.session.ui.has_save)
+        self.session.save()
+        self.choose_action("New save")
+        self.assertEqual(self.session.ui.mode, "new_mode")
+        self.session.save()
+        self.session.tick(Keys(quit=True), 0)
+        self.assertFalse(active.path.exists())
+        self.assertEqual(title_options(self.session.ui.has_save)[0], "Start the morning")
+
+    def test_devmode_does_not_delete_saves(self):
+        """Devmode keeps every file on disk, as it does for Rename."""
+        slot = self.seed_slot("Stored Cat", 555)
+        dev = Session(self.world, self.default, State.new(self.world, seed=144), False, dev=True)
+        dev._open_saves()
+        dev.ui.slot_i = 1
+        dev.ui.slot_action_i = 3
+        dev._keys(Keys(pressed={"return"}), 0)
+        self.assertFalse(dev.ui.slot_deleting)
+        self.assertIn("Devmode", dev.ui.note)
+        self.assertTrue(slot.path.is_file())
+
     def test_devmode_new_mornings_and_slot_loading_never_create_or_rewrite_paths(self):
         """Lazy allocation and read-only loading also cover the new browser's Rename."""
         dev = Session(self.world, self.default, State.new(self.world, seed=144), False, dev=True)
@@ -549,13 +664,35 @@ class SlotPointerChecks(_SlotSessionFixture, unittest.TestCase):
         self.assertEqual(self.session.save_path.parent.name, "clicked")
         self.assertFalse(self.session.ui.slot_renaming)
 
+    def test_displayed_delete_button_confirms_and_rows_cannot_retarget_it(self):
+        """Click Delete, then the confirmation's Delete; only the chosen save goes."""
+        doomed = self.seed_slot("Clicked Away", 1)
+        kept = self.seed_slot("Kept", 2)
+        self.enter_browser()
+        self.session.ui.slot_i = next(i for i, slot in enumerate(self.session.ui.slots)
+                                      if slot.path == doomed.path)
+        self.draw()
+        self.click_target("slot_action_i", 3)
+        self.assertTrue(self.session.ui.slot_deleting)
+        self.draw()
+        self.assertFalse([target for target in self.session.ui.pointer.targets
+                          if target.field == "slot_i"])
+        confirm = next(target for target in self.session.ui.pointer.targets
+                       if target.action == "activate" and not target.field)
+        x, y, width, height = confirm.rect
+        self.session._keys(Keys(mouse_click=(x + width // 2, y + height // 2),
+                                viewport=self.viewport), 0)
+        self.assertFalse(doomed.path.exists())
+        self.assertTrue(kept.path.is_file())
+        self.assertFalse(self.session.ui.slot_deleting)
+
     def test_slot_fields_invalidate_previously_displayed_pointer_targets(self):
         """Every browser field that affects content or selection participates in identity."""
         self.enter_browser()
         ui = self.session.ui
         identity = pointer.context(self.session.state, ui)
         variants = {"slots": ui.slots + [saveslots.Slot("x", "X", Path("slots/x/save.json"), False)],
-                    "slot_i": 1, "slot_action_i": 1, "slot_renaming": True,
+                    "slot_i": 1, "slot_action_i": 1, "slot_renaming": True, "slot_deleting": True,
                     "slot_name_buf": "Changed", "slot_name_fresh": True}
         for field, value in variants.items():
             with self.subTest(field=field):

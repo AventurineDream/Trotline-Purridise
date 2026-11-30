@@ -93,6 +93,7 @@ Verified against code at `7135e85`. Gamepad is still untested by a human; nothin
 
 - [ ] **F6a · #143 / PR175 — pointer and wheel in menus.** Click rows and tabs and scroll the wheel on the title, pause menu, Settings, Help and the journal. **Expect:** clicks act on the controls drawn on screen; the wheel scrolls or turns pages on those screens.
 - [ ] **F6b · #144 / PR176 — named saves.** Title → **Saves** → **New save**; name the Skipper in the creator, then create a second save with the same Player Name. Select a save → **Rename** → type → Enter or **Save name**. **Expect:** the browser heading reads **SAVES**; the duplicate gets a " 2" suffix (for example "Mochi 2"); rename mode reads **RENAME SAVE**; slots live in `slots/<slug>/save.json` beside the `--save` path.
+- [ ] **F6c · #205 — delete a save.** With at least two saves, Title → **Saves**; the action row reads **Continue · Rename · New save · Delete · Back**. Select a save → **Delete**; cancel once with Escape, then delete it with Enter or the confirmation's **Delete**. **Expect:** the heading reads **DELETE SAVE** and names the save before anything is removed; Escape keeps it; after confirming, the slot is gone from the list and the remaining saves still load. Deleting the save you were playing leaves the title on **Start the morning** and nothing writes it back.
 
 ### Skipper creator and cats
 

@@ -143,9 +143,10 @@ class PointerMixin:
             registry.hovered = None
             return click is not None or bool(wheel)
         if wheel:
-            if ui.skipper_typing or ui.slot_renaming or ui.capturing_key:
+            if ui.skipper_typing or ui.slot_renaming or ui.slot_deleting or ui.capturing_key:
                 # Swallow the wheel but still run native handlers: they read
-                # physical_keyboard_pressed for typed letters and Backspace.
+                # physical_keyboard_pressed for typed letters and Backspace. A pending
+                # delete must not scroll its target to another save either.
                 return False
             registry.owner = "scroll"
             registry.hovered = None
@@ -288,8 +289,8 @@ class PointerMixin:
         if mode == "title":
             ui.confirm_new = False
         elif mode == "saves":
-            if ui.slot_renaming:
-                ui.slot_renaming = ui.slot_name_fresh = False
+            if ui.slot_renaming or ui.slot_deleting:
+                ui.slot_renaming = ui.slot_name_fresh = ui.slot_deleting = False
                 ui.note = ""
             else:
                 ui.mode = "title"
