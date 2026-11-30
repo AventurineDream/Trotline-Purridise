@@ -663,7 +663,7 @@ def _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, t
                 p, n, f, a = _ellipsoid(hood, (0.085 * s * build_, 0.055 * s, 0.06 * s * build_),
                                         torso_rot, *counts["nose"])
                 out.add(p, n, f, ATTIRE, a)
-                # Front patch pockets, turned to the front three-quarter, and a button row.
+                # Front patch pockets above the skirt's top, turned to the front three-quarter, and a button row.
                 for side in (1, -1):
                     pocket = shell_pt(0.44, side * 0.42, 1.02) + torso_rot @ np.array([0.0, 0.0, 0.006 * s])
                     p, n, f, a = _box(pocket, np.array([0.03, 0.034, 0.007]) * s, torso_rot @ _rot(yaw=side * 0.42))
@@ -672,6 +672,28 @@ def _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, t
                     button = shell_pt(v, 0.0, 1.03) + torso_rot @ np.array([0.0, 0.0, 0.006 * s])
                     p, n, f, a = _box(button, np.array([0.007, 0.007, 0.004]) * s, torso_rot)
                     out.add(p, n, f, TRIM, a)
+                # The skirt runs from the torso's middle down to the hind knees, or to the torso's bottom where that
+                # is higher (a sitting or curled cat's coat already reaches the knees). Poses share one topology, so
+                # the skirt is always built; where it is not needed it shrinks to a hair-thin core inside the torso.
+                knee_y = float(j["knee"][1]) * s + (lift * s * 0.5 if pose in STANDING else 0.0)
+                bottom_y = float(torso_c[1]) - float(r[1]) * -math.cos(v1 * math.pi)
+                drop = float(torso_c[1]) - min(knee_y, bottom_y)
+                # The shell's radius at its equator: widen 1 + 0.32 * 0.15 there, z squashed by 0.96.
+                equator = 0.5 * (float(r[0]) + float(r[2]) * 0.96) * (1.0 + 0.32 * 0.15)
+                width = equator if knee_y < bottom_y else equator * 0.02
+                # A cone needs only its two rings. Ten facets (the torso has 14) keep the coat inside the LOD0
+                # triangle budget the roster test enforces: freya's base is 2706 of 2800.
+                hem_segments = 10
+                steps = np.linspace(0.0, drop, 2)
+                skirt = [torso_c + torso_rot @ np.array([0.0, -d, 0.0]) for d in steps]
+                # Flares to 1.22x the equator at the hem, wide enough to hide the hind haunches (~0.147 m out).
+                p, n, f, a = _tube(skirt, [width * (1.0 + 0.22 * d / drop) for d in steps], hem_segments,
+                                   caps=False)
+                out.add(p, n, f, ATTIRE, a)
+                # The hem trim: a band over the skirt's last 16 mm.
+                band = [torso_c + torso_rot @ np.array([0.0, -(drop - 0.016), 0.0]), skirt[-1]]
+                p, n, f, a = _tube(band, [width * 1.26] * 2, hem_segments, caps=False)
+                out.add(p, n, f, TRIM, a)
             elif kind == "sweater":
                 # Ribbed hem and collar: proud rings at the shell's two edges.
                 for v in (0.10, 0.76):

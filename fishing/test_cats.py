@@ -466,6 +466,27 @@ class Rig(unittest.TestCase):
             with self.subTest(swatch=name):
                 self.assertGreater(abs(_luma(catmesh.trim_rgb(rgb)) - _luma(rgb)), 0.3)
 
+    def test_parka_hem_reaches_the_knees_and_keeps_one_topology_across_poses(self):
+        """The coat's hem falls to the knee at the helm, and the sitting coat is unchanged.
+
+        Every pose must build the same vertex count, or the rig cannot blend poses vertex by vertex.
+        """
+        item = {"kind": "parka", "color": [0.5, 0.5, 0.5]}
+        counts = {}
+        for pose in ("helm", "sit_fish"):
+            with self.subTest(pose=pose):
+                look = skipperlook.normalize({})
+                look["attire"] = [item]
+                pos, _n, part, _a, _t, tags, _p = catmesh.build(skipperlook.appearance(look, pose), pose, LOD0)
+                counts[pose] = len(part)
+                worn = (tags == 0) & np.isin(part, (catmesh.ATTIRE, catmesh.TRIM))
+                hem = float(pos[worn][:, 1].min())
+                if pose == "helm":
+                    self.assertLess(abs(hem - catmesh.POSE_JOINTS["helm"]["knee"][1]), 0.012)
+                else:
+                    self.assertAlmostEqual(hem, 0.0669, delta=0.001)
+        self.assertEqual(counts["helm"], counts["sit_fish"])
+
 
 def _luma(rgb) -> float:
     """Rec. 709 luma of an RGB triple in 0..1: the perceived brightness used to judge trim contrast."""
