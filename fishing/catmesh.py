@@ -27,6 +27,8 @@ LOD0, LOD1 = 0, 1
 TORSO, HEAD, MUZZLE, NOSE, EYE, EAR, INNER_EAR, WHISKER = 0, 1, 2, 3, 4, 5, 6, 7
 ARM_UPPER, FOREARM, PAW, LEG, FOOT, TAIL = 8, 9, 10, 11, 12, 13
 ATTIRE, PROP, GLOW, RUFF, FOREARM_WAVE, PAW_WAVE, PUPIL = 14, 15, 16, 17, 18, 19, 20
+# An attire item's secondary colour (pockets, buttons, edge bands). Not fur, so cat.frag takes its vertex colour.
+TRIM = 21
 # Rig channels for procedural motion, shared with shaders/cat.vert. A vertex's rig value is
 # its channel plus RIG_STRIDE times its cat's index in the actor (Pebble, Pip's twin, is 1),
 # so each cat turns its head and works its arms about its own pivots.
@@ -643,38 +645,46 @@ def _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, t
                 return torso_c + torso_rot @ np.array([rx * math.sin(t), ry, rz * math.cos(t)])
 
             if kind == "oilskin":
-                # High storm collar and a front storm flap with two toggles.
+                # Trim in the secondary colour: a high storm collar, a front storm flap and two toggles.
                 ang = np.linspace(0, math.tau, 9)
                 pts = [shell_pt(0.10, t, 1.05) + torso_rot @ np.array([0.0, 0.01 * s, 0.0]) for t in ang]
                 p, n, f, a = _tube(pts, [0.016 * s] * len(pts), max(3, counts["tube"] - 3), caps=False)
-                out.add(p, n, f, ATTIRE, a)
+                out.add(p, n, f, TRIM, a)
                 flap = shell_pt(0.45, 0.0, 1.03) + torso_rot @ np.array([0.0, 0.0, 0.006 * s])
                 p, n, f, a = _box(flap, np.array([0.026, 0.12, 0.005]) * s, torso_rot)
-                out.add(p, n, f, ATTIRE, a)
+                out.add(p, n, f, TRIM, a)
                 for side in (1, -1):
                     toggle = flap + torso_rot @ np.array([side * 0.018 * s, 0.045 * s, 0.007 * s])
                     p, n, f, a = _box(toggle, np.array([0.007, 0.007, 0.004]) * s, torso_rot)
-                    out.add(p, n, f, ATTIRE, a)
+                    out.add(p, n, f, TRIM, a)
             elif kind == "parka":
                 # A folded hood bump behind the neck, under the white ruff.
                 hood = neck + torso_rot @ np.array([0.0, 0.01 * s, -0.085 * s * build_])
                 p, n, f, a = _ellipsoid(hood, (0.085 * s * build_, 0.055 * s, 0.06 * s * build_),
                                         torso_rot, *counts["nose"])
                 out.add(p, n, f, ATTIRE, a)
+                # Front patch pockets, turned to the front three-quarter, and a button row.
+                for side in (1, -1):
+                    pocket = shell_pt(0.44, side * 0.42, 1.02) + torso_rot @ np.array([0.0, 0.0, 0.006 * s])
+                    p, n, f, a = _box(pocket, np.array([0.03, 0.034, 0.007]) * s, torso_rot @ _rot(yaw=side * 0.42))
+                    out.add(p, n, f, TRIM, a)
+                for v in (0.30, 0.38):
+                    button = shell_pt(v, 0.0, 1.03) + torso_rot @ np.array([0.0, 0.0, 0.006 * s])
+                    p, n, f, a = _box(button, np.array([0.007, 0.007, 0.004]) * s, torso_rot)
+                    out.add(p, n, f, TRIM, a)
             elif kind == "sweater":
                 # Ribbed hem and collar: proud rings at the shell's two edges.
                 for v in (0.10, 0.76):
                     ang = np.linspace(0, math.tau, 9)
                     pts = [shell_pt(v, t, 1.06) for t in ang]
                     p, n, f, a = _tube(pts, [0.013 * s] * len(pts), max(3, counts["tube"] - 3), caps=False)
-                    out.add(p, n, f, ATTIRE, a)
+                    out.add(p, n, f, TRIM, a)
             elif kind == "vest":
-                # Patch pockets on the front flanks.
+                # Patch pockets on the front three-quarters, just outside the open front strip.
                 for side in (1, -1):
-                    pocket = shell_pt(0.52, side * 1.0, 1.02)
-                    p, n, f, a = _box(pocket + torso_rot @ np.array([0.0, 0.0, 0.004 * s]),
-                                      np.array([0.024, 0.032, 0.007]) * s, torso_rot)
-                    out.add(p, n, f, ATTIRE, a)
+                    pocket = shell_pt(0.52, side * 0.9, 1.02) + torso_rot @ np.array([0.0, 0.0, 0.004 * s])
+                    p, n, f, a = _box(pocket, np.array([0.03, 0.036, 0.007]) * s, torso_rot @ _rot(yaw=side * 0.9))
+                    out.add(p, n, f, TRIM, a)
             elif kind == "life_jacket":
                 # Shoulder straps over the shell and a chest strap across it.
                 for side in (1, -1):
@@ -683,14 +693,14 @@ def _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, t
                     low = shell_pt(0.48, side * 0.15, 1.03)
                     p, n, f, a = _tube([top, mid, low], [0.013 * s, 0.013 * s, 0.011 * s],
                                        max(3, counts["tube"] - 3))
-                    out.add(p, n, f, ATTIRE, a)
+                    out.add(p, n, f, TRIM, a)
                 strap = shell_pt(0.34, 0.0, 1.04)
                 p, n, f, a = _box(strap + torso_rot @ np.array([0.0, 0.0, 0.004 * s]),
                                   np.array([0.085 * build_, 0.011, 0.006]) * s, torso_rot)
-                out.add(p, n, f, ATTIRE, a)
+                out.add(p, n, f, TRIM, a)
                 whistle = shell_pt(0.30, 0.0, 1.06)
                 p, n, f, a = _box(whistle, np.array([0.008, 0.008, 0.008]) * s, torso_rot)
-                out.add(p, n, f, ATTIRE, a)
+                out.add(p, n, f, TRIM, a)
             elif kind == "shawl":
                 # The drape: a tapered tail hanging down the back from the cape.
                 root = neck + torso_rot @ np.array([0.0, -0.01 * s, -0.06 * s * build_])
@@ -700,6 +710,12 @@ def _attire(out, look, j, s, build_, fluff, lift, head_c, head_rot, torso_rot, t
                        root + torso_rot @ np.array([0.0, -0.22 * s, -0.02 * s * build_])]
                 p, n, f, a = _tube(pts, [0.042 * s, 0.038 * s, 0.024 * s, 0.008 * s], max(3, counts["tube"] - 3))
                 out.add(p, n, f, ATTIRE, a)
+                # Trim in the secondary colour: a band round the cape's lower edge and one on the drape's tip.
+                edge = [shell_pt(0.42, t, 1.04) for t in np.linspace(0, math.tau, 9)]
+                p, n, f, a = _tube(edge, [0.012 * s] * len(edge), max(3, counts["tube"] - 3), caps=False)
+                out.add(p, n, f, TRIM, a)
+                p, n, f, a = _tube(pts[2:], [0.028 * s, 0.012 * s], max(3, counts["tube"] - 3), caps=False)
+                out.add(p, n, f, TRIM, a)
             if kind == "parka":
                 ang = np.linspace(0, math.tau, counts["body"][1] + 1)
                 pts = [neck + torso_rot @ np.array([0.095 * s * math.sin(t), 0, 0.09 * s * math.cos(t)]) for t in ang]
@@ -1050,8 +1066,34 @@ PROP_COLOURS = {"rod": (0.45, 0.32, 0.20), "book": (0.62, 0.20, 0.18), "brush": 
                 "none": (0.5, 0.5, 0.5)}
 
 
+# A worn item's secondary colour is its primary pushed toward near-black or cream, whichever is farther in luma.
+# Derived from the primary, so no colour row or saved key is needed. At 0.8 the far extreme is at least 0.41 luma
+# away on any primary, so the trim keeps at least 0.33 luma contrast.
+TRIM_DARK = np.array([0.14, 0.12, 0.12], np.float32)
+TRIM_LIGHT = np.array([0.97, 0.95, 0.90], np.float32)
+TRIM_SHIFT = 0.8
+_LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+
+def trim_rgb(rgb) -> np.ndarray:
+    """An attire item's secondary colour, from its primary `rgb` (0-1 RGB).
+
+    Primaries move toward whichever of TRIM_DARK and TRIM_LIGHT lies farther in luma, so the trim
+    contrasts with any primary. A fixed nearer target would leave mid-luma primaries almost unchanged.
+
+    Returns:
+        (3,) float32 RGB.
+    """
+    base = np.asarray(rgb, np.float32)
+    luma = float(base @ _LUMA)
+    dark_gap = luma - float(TRIM_DARK @ _LUMA)
+    light_gap = float(TRIM_LIGHT @ _LUMA) - luma
+    target = TRIM_DARK if dark_gap >= light_gap else TRIM_LIGHT
+    return base + (target - base) * TRIM_SHIFT
+
+
 def paint(mesh: CatMesh) -> tuple[np.ndarray, np.ndarray]:
-    """Per-vertex RGB and emission for a whole actor: fur, eyes, attire, props and lanterns."""
+    """Per-vertex RGB and emission for a whole actor: fur, eyes, attire, attire trims, props and lanterns."""
     rgb = np.empty((len(mesh.part), 3), np.float32)
     glow = np.zeros(len(mesh.part), np.float32)
     for look, lo, hi in mesh.cats:
@@ -1059,6 +1101,7 @@ def paint(mesh: CatMesh) -> tuple[np.ndarray, np.ndarray]:
         colour = coat_rgb(look, mesh.coat[lo:hi], mesh.coat_normals[lo:hi], part, mesh.along[lo:hi])
         for index, item in enumerate(look["attire"]):
             colour[(tags == index) & (part == ATTIRE)] = item["color"]
+            colour[(tags == index) & (part == TRIM)] = trim_rgb(item["color"])
             # A parka's fur trim stays its own white.
             colour[(tags == index) & (part == RUFF) & (item["kind"] == "parka")] = (0.95, 0.94, 0.90)
         colour[part == PROP] = PROP_COLOURS[look["prop"]]

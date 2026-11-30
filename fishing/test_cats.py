@@ -441,6 +441,36 @@ class Rig(unittest.TestCase):
         tail = pos[worn]
         self.assertLess(float(tail[:, 2].min()), -0.15)
 
+    def test_each_jacket_kind_paints_a_contrasting_secondary_trim(self):
+        """Pockets, buttons and edge bands take the derived trim; the shell keeps the chosen colour."""
+        navy = [0.16, 0.22, 0.40]
+        look = deepcopy(next(iter(ROSTER.values()))["appearance"])
+        look.pop("twin", None)
+        for kind in ("oilskin", "parka", "sweater", "vest", "life_jacket", "shawl"):
+            with self.subTest(kind=kind):
+                look.update(attire=[{"kind": kind, "color": navy}], prop="none")
+                mesh = catmesh.look_mesh(look, LOD0)
+                rgb, _glow = catmesh.paint(mesh)
+                shell = (mesh.tags == 0) & (mesh.part == catmesh.ATTIRE)
+                trim = (mesh.tags == 0) & (mesh.part == catmesh.TRIM)
+                self.assertTrue(shell.any())
+                self.assertTrue(trim.any())
+                np.testing.assert_allclose(rgb[shell], np.broadcast_to(navy, rgb[shell].shape), atol=1e-6)
+                np.testing.assert_allclose(rgb[trim], np.broadcast_to(catmesh.trim_rgb(navy), rgb[trim].shape),
+                                           atol=1e-6)
+                self.assertGreater(abs(_luma(catmesh.trim_rgb(navy)) - _luma(navy)), 0.3)
+
+    def test_trim_contrasts_with_every_cloth_swatch(self):
+        """Whatever cloth colour a player picks, its trim stays visibly distinct from it."""
+        for name, rgb in skipperlook.CLOTH_SWATCHES:
+            with self.subTest(swatch=name):
+                self.assertGreater(abs(_luma(catmesh.trim_rgb(rgb)) - _luma(rgb)), 0.3)
+
+
+def _luma(rgb) -> float:
+    """Rec. 709 luma of an RGB triple in 0..1: the perceived brightness used to judge trim contrast."""
+    return float(np.dot(np.asarray(rgb, np.float32), (0.2126, 0.7152, 0.0722)))
+
 
 class ShaderAgreement(unittest.TestCase):
     def test_cat_frag_coat_patterns_match_the_numpy_reference(self):
