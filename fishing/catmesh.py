@@ -1144,9 +1144,9 @@ PROP_COLOURS = {"rod": (0.45, 0.32, 0.20), "book": (0.62, 0.20, 0.18), "brush": 
                 "none": (0.5, 0.5, 0.5)}
 
 
-# A worn item's secondary colour is its primary pushed toward near-black or cream, whichever is farther in luma.
-# Derived from the primary, so no colour row or saved key is needed. At 0.8 the far extreme is at least 0.41 luma
-# away on any primary, so the trim keeps at least 0.33 luma contrast.
+# Legacy saves and NPCs without a chosen trim keep their original contrasting default.
+# Push the primary toward near-black or cream, whichever is farther in luma; at 0.8,
+# the resulting default keeps at least 0.33 luma contrast. Player choices may match the shell.
 TRIM_DARK = np.array([0.14, 0.12, 0.12], np.float32)
 TRIM_LIGHT = np.array([0.97, 0.95, 0.90], np.float32)
 TRIM_SHIFT = 0.8
@@ -1154,7 +1154,7 @@ _LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 
 def trim_rgb(rgb) -> np.ndarray:
-    """An attire item's secondary colour, from its primary `rgb` (0-1 RGB).
+    """Default trim for legacy attire/NPCs without a stored choice, from primary `rgb` (0-1 RGB).
 
     Primaries move toward whichever of TRIM_DARK and TRIM_LIGHT lies farther in luma, so the trim
     contrasts with any primary. A fixed nearer target would leave mid-luma primaries almost unchanged.
@@ -1171,7 +1171,11 @@ def trim_rgb(rgb) -> np.ndarray:
 
 
 def paint(mesh: CatMesh) -> tuple[np.ndarray, np.ndarray]:
-    """Per-vertex RGB and emission for a whole actor: fur, eyes, attire, attire trims, props and lanterns."""
+    """Per-vertex (RGB, emission) arrays: stored attire trim wins; NPCs retain derived defaults.
+
+    `mesh` is the shared actor rig. Colours are linear 0-1 RGB; this does not alter
+    geometry or its triangle budget, and has no save or mesh mutation side effects.
+    """
     rgb = np.empty((len(mesh.part), 3), np.float32)
     glow = np.zeros(len(mesh.part), np.float32)
     for look, lo, hi in mesh.cats:
@@ -1179,7 +1183,8 @@ def paint(mesh: CatMesh) -> tuple[np.ndarray, np.ndarray]:
         colour = coat_rgb(look, mesh.coat[lo:hi], mesh.coat_normals[lo:hi], part, mesh.along[lo:hi])
         for index, item in enumerate(look["attire"]):
             colour[(tags == index) & (part == ATTIRE)] = item["color"]
-            colour[(tags == index) & (part == TRIM)] = trim_rgb(item["color"])
+            colour[(tags == index) & (part == TRIM)] = (item["trim_color"] if "trim_color" in item
+                                                       else trim_rgb(item["color"]))
             # A parka's fur trim stays its own white.
             colour[(tags == index) & (part == RUFF) & (item["kind"] == "parka")] = (0.95, 0.94, 0.90)
         colour[part == PROP] = PROP_COLOURS[look["prop"]]

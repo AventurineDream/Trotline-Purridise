@@ -75,12 +75,16 @@ Money, catches, gear, boats and the journal come with you.
 
 ### Your Skipper
 
-**New morning** asks for a pace, then opens the Skipper creator. Choose a row with **W/S** and change it with **A/D**. The rows are name, pattern, coat, markings, bib and mitts, eyes, ears, tail, fur, hat and specs, hat colour, neckwear, neckwear colour, jacket and jacket colour. On the name row, keyboard/mouse activation keeps direct typing. With a gamepad active, **A** opens an on-screen keyboard: d-pad or left stick moves, **A** picks a key, **Done** sets the name, and **B** cancels without changing it. **Q** and **E** turn the Skipper (gamepad **LB** and **RB**). Creator **Done** starts the morning, and **Esc** goes back to the pace choice.
+**New morning** asks for a pace, then opens the Skipper creator. Choose a row with **W/S** and change it with **A/D**. The rows are name, pattern, coat, markings, bib and mitts, eyes, ears, tail, fur, hat and specs, hat colour, neckwear, neckwear colour, jacket, jacket colour and trim colour. On the name row, keyboard/mouse activation keeps direct typing. With a gamepad active, **A** opens an on-screen keyboard: d-pad or left stick moves, **A** picks a key, **Done** sets the name, and **B** cancels without changing it. **Q** and **E** turn the Skipper (gamepad **LB** and **RB**). Creator **Done** starts the morning, and **Esc** goes back to the pace choice.
 
 Ears can be pointed, rounded, tufted or folded backward along the head. **Folded left**
 and **Folded right** fold both ears backward and sweep them toward the cat's own left
 or right. Your choice is saved and appears in the preview, in play and in reflections;
 existing folded-ear Skippers and Bramble now use the backward fold too.
+
+**JACKET COLOR** and **TRIM COLOR** use the same cloth swatches, including Pink and the expanded colours.
+They are saved independently: changing the main colour or garment keeps your chosen trim.
+Older saves keep their previous contrasting trim until you change it.
 
 In play, **Pause → Your Skipper** reopens the creator. Done saves and returns to the game; Esc cancels without saving.
 

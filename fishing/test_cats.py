@@ -148,6 +148,9 @@ class RosterData(unittest.TestCase):
         case("npcs[1](doc_barnaby).appearance.attire", "at most four",
              lambda rows: rows[1]["appearance"].update(attire=[
                  {"kind": kind, "color": [1, 1, 1]} for kind in ("cap", "scarf", "vest", "shawl", "goggles")]))
+        case("npcs[1](doc_barnaby).appearance.attire[0].trim_color", "expected an RGB triple",
+             lambda rows: rows[1]["appearance"].update(
+                 attire=[{"kind": "parka", "color": [1, 1, 1], "trim_color": [0.5]}]))
         case("npcs[7](elder_moss).appearance.prop", "unknown value/reference 'brush'",
              lambda rows: rows[7]["appearance"].update(prop="brush"))
         case("npcs[8](pip_pebble).appearance.twin", "unknown field 'twin'",
@@ -183,6 +186,16 @@ class RosterData(unittest.TestCase):
             text = str(caught.exception)
             self.assertIn(where, text)
             self.assertIn(message, text)
+
+
+    def test_content_keeps_an_explicit_attire_trim_for_the_shared_rig(self):
+        """A valid saved-style trim reaches the validated appearance, not only the raw input."""
+        raw = deepcopy(CONTENT_V2_RAW)
+        raw["npcs.json"]["npcs"][0]["appearance"]["attire"] = [
+            {"kind": "parka", "color": [0.16, 0.22, 0.40], "trim_color": [0.92, 0.56, 0.68]}]
+        parsed = validate_content_v2(raw)
+        item = parsed.roster["grandmother_whiskers"]["appearance"]["attire"][0]
+        np.testing.assert_allclose(item["trim_color"], [0.92, 0.56, 0.68])
 
 
 class Rig(unittest.TestCase):
@@ -508,27 +521,31 @@ class Rig(unittest.TestCase):
         tail = pos[worn]
         self.assertLess(float(tail[:, 2].min()), -0.15)
 
-    def test_each_jacket_kind_paints_a_contrasting_secondary_trim(self):
-        """Pockets, buttons and edge bands take the derived trim; the shell keeps the chosen colour."""
+    def test_each_jacket_kind_paints_the_selected_secondary_trim(self):
+        """Chosen pockets/buttons/edges stay independent; NPCs still get their contrasting default."""
         navy = [0.16, 0.22, 0.40]
+        pink = [0.92, 0.56, 0.68]
         look = deepcopy(next(iter(ROSTER.values()))["appearance"])
         look.pop("twin", None)
         for kind in ("oilskin", "parka", "sweater", "vest", "life_jacket", "shawl"):
-            with self.subTest(kind=kind):
-                look.update(attire=[{"kind": kind, "color": navy}], prop="none")
-                mesh = catmesh.look_mesh(look, LOD0)
-                rgb, _glow = catmesh.paint(mesh)
-                shell = (mesh.tags == 0) & (mesh.part == catmesh.ATTIRE)
-                trim = (mesh.tags == 0) & (mesh.part == catmesh.TRIM)
-                self.assertTrue(shell.any())
-                self.assertTrue(trim.any())
-                np.testing.assert_allclose(rgb[shell], np.broadcast_to(navy, rgb[shell].shape), atol=1e-6)
-                np.testing.assert_allclose(rgb[trim], np.broadcast_to(catmesh.trim_rgb(navy), rgb[trim].shape),
-                                           atol=1e-6)
-                self.assertGreater(abs(_luma(catmesh.trim_rgb(navy)) - _luma(navy)), 0.3)
+            for selected in (None, pink):
+                with self.subTest(kind=kind, trim=selected):
+                    item = {"kind": kind, "color": navy}
+                    if selected is not None:
+                        item["trim_color"] = selected
+                    look.update(attire=[item], prop="none")
+                    mesh = catmesh.look_mesh(look, LOD0)
+                    rgb, _glow = catmesh.paint(mesh)
+                    shell = (mesh.tags == 0) & (mesh.part == catmesh.ATTIRE)
+                    trim = (mesh.tags == 0) & (mesh.part == catmesh.TRIM)
+                    self.assertTrue(shell.any())
+                    self.assertTrue(trim.any())
+                    np.testing.assert_allclose(rgb[shell], np.broadcast_to(navy, rgb[shell].shape), atol=1e-6)
+                    expected = catmesh.trim_rgb(navy) if selected is None else selected
+                    np.testing.assert_allclose(rgb[trim], np.broadcast_to(expected, rgb[trim].shape), atol=1e-6)
 
-    def test_trim_contrasts_with_every_cloth_swatch(self):
-        """Whatever cloth colour a player picks, its trim stays visibly distinct from it."""
+    def test_legacy_default_trim_contrasts_with_every_cloth_swatch(self):
+        """The one-time migration/default keeps contrast; an explicit player choice need not."""
         for name, rgb in skipperlook.CLOTH_SWATCHES:
             with self.subTest(swatch=name):
                 self.assertGreater(abs(_luma(catmesh.trim_rgb(rgb)) - _luma(rgb)), 0.3)

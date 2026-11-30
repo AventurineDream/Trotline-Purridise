@@ -237,6 +237,50 @@ class SkipperCreatorTests(unittest.TestCase):
         saved = skipperlook.normalize({"skipper": {"colors": {"base": [0.31, 0.47, 0.59]}}})
         self.assertEqual(saved["colors"]["base"], [0.31, 0.47, 0.59])
 
+    def test_jacket_trim_uses_all_cloth_swatches_and_persists_independently(self):
+        """Both colour rows survive shell/garment changes, preview and save/reload independently."""
+        self.open_from_pause()
+        self.assertFalse(skipperlook.row_enabled(self.look(), "body_trim"))
+        while self.session.ui.skipper_i < ROW["body"]:
+            tap(self.session, "down")
+        tap(self.session, "right")  # Oilskin
+        tap(self.session, "down")  # Main colour
+        for _ in range(len(skipperlook.CLOTH_SWATCHES)):
+            if skipperlook.value_label(self.look(), "body_color") == "Navy":
+                break
+            tap(self.session, "right")
+        self.assertEqual(skipperlook.value_label(self.look(), "body_color"), "Navy")
+        navy = list(next(rgb for name, rgb in skipperlook.CLOTH_SWATCHES if name == "Navy"))
+        tap(self.session, "down")  # Trim colour
+        before = skipperview.preview(self.look(), 0.0, 0.0, 240, True, 99.0)
+        seen = {}
+        for _ in range(len(skipperlook.CLOTH_SWATCHES)):
+            tap(self.session, "right")
+            item = self.look()["attire"][-1]
+            seen[skipperlook.value_label(self.look(), "body_trim")] = tuple(item["trim_color"])
+            self.assertEqual(item["color"], navy)
+        self.assertEqual(seen, dict(skipperlook.CLOTH_SWATCHES))
+        for _ in range(len(skipperlook.CLOTH_SWATCHES)):
+            if skipperlook.value_label(self.look(), "body_trim") == "Pink":
+                break
+            tap(self.session, "right")
+        pink = list(next(rgb for name, rgb in skipperlook.CLOTH_SWATCHES if name == "Pink"))
+        self.assertEqual(self.look()["attire"][-1]["trim_color"], pink)
+        after = skipperview.preview(self.look(), 0.0, 0.0, 240, True, 99.0)
+        self.assertFalse(np.array_equal(before, after))
+        tap(self.session, "up")  # Main colour, without changing the selected trim
+        tap(self.session, "right")
+        primary = list(self.look()["attire"][-1]["color"])
+        self.assertNotEqual(primary, navy)
+        self.assertEqual(self.look()["attire"][-1]["trim_color"], pink)
+        tap(self.session, "up")  # Garment
+        tap(self.session, "right")  # Parka keeps both choices
+        self.assertEqual(self.look()["attire"][-1]["kind"], "parka")
+        self.assertEqual(self.look()["attire"][-1]["trim_color"], pink)
+        finish_creator(self.session)
+        item = State.load(self.path, self.world).v2["skipper"]["attire"][-1]
+        self.assertEqual((item["kind"], item["color"], item["trim_color"]), ("parka", primary, pink))
+
     def test_pink_joins_the_neckwear_and_jacket_palettes_and_survives_done_and_reload(self):
         """Pink is offered for a scarf and a parka; Done saves it, and a reload keeps it."""
         pink = next(rgb for name, rgb in skipperlook.CLOTH_SWATCHES if name == "Pink")
