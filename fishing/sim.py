@@ -697,6 +697,10 @@ class State:
         st.look_paint = {"hull": "aluminum", "deck": "aluminum", "buoy": "orange", "motor": "black"}
         st.journal = {sp.id: {"count": 0, "best": 0.0, "zone": "", "bait": "", "band": ""} for sp in SPECIES}
         st.v2 = merge_v2_defaults(st, {})
+        # The Bot's name is drawn from this save's own seed (a new game gets a time-based one)
+        # and persisted in the profile, so later loads keep it.
+        from .botidentity import generated_name
+        st.v2["profile"]["bot_name"] = generated_name(seed)
         st._park(world)
         st.bind(world)
         st.stamp = time.time()

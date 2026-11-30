@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from . import bot, botidentity as identity
-from .content import ContentError, validate_content_v2
+from .content import BOT_ELEMENT_NAMES, ContentError, validate_content_v2
 from .data import (BOT_COLLAR_STAGES, BOT_KNOTS, BOT_PREFIXES, BOT_SHELLS, BOT_TOOLS,
                    CONTENT_V2_RAW)
 from .dialogue import Conversation
@@ -24,21 +24,21 @@ from .world import World
 
 
 class BotDataChecks(unittest.TestCase):
-    def test_twelve_prefixes_range_and_stable_name_for_signed_seeds(self):
-        self.assertEqual(len(BOT_PREFIXES), 12)
-        self.assertIn('Rivet', BOT_PREFIXES)
-        self.assertNotIn('Pebble', BOT_PREFIXES)
+    def test_element_names_three_digit_suffix_and_stable_name_per_seed(self):
+        self.assertEqual(len(BOT_PREFIXES), len(set(BOT_PREFIXES)))
+        self.assertTrue(set(BOT_PREFIXES) <= BOT_ELEMENT_NAMES)
         prefixes = set()
         for seed in range(-1000, 1000):
             name = identity.generated_name(seed)
             self.assertEqual(name, identity.generated_name(seed))
+            self.assertRegex(name, r'^[A-Z][a-z]+-\d{3}$')
             word, suffix = name.split('-')
-            self.assertEqual(len(suffix), 3)
-            self.assertLessEqual(11, int(suffix))
+            self.assertIn(word, BOT_ELEMENT_NAMES)
+            self.assertLessEqual(100, int(suffix))
             self.assertLessEqual(int(suffix), 999)
             prefixes.add(word)
         self.assertEqual(prefixes, set(BOT_PREFIXES))
-        self.assertEqual(identity.generated_name(0), 'Cobalt-774')
+        self.assertEqual(identity.generated_name(0), 'Selenium-794')
         self.assertNotEqual(identity.generated_name(517), identity.generated_name(-517))
 
     def test_registry_has_five_shells_prices_and_three_knots(self):
@@ -61,7 +61,7 @@ class BotDataChecks(unittest.TestCase):
             self.assertIn(field, str(caught.exception))
 
     def test_invalid_prefix_shape_collects_errors_instead_of_crashing(self):
-        for value in (None, ['Rivet'] * 12, [{}] * 12):
+        for value in (None, ['Hydrogen'] * 12, [{}] * 12, ['Pebble']):
             raw = deepcopy(CONTENT_V2_RAW)
             raw['bot.json']['name_prefixes'] = value
             with self.assertRaises(ContentError):
@@ -94,23 +94,38 @@ class BotIdentityChecks(unittest.TestCase):
         raw['narrative_v1']['schedule_seed'] = -517
         self.path.write_text(json.dumps(raw))
         loaded = State.load(self.path, self.world)
-        self.assertEqual(identity.name(loaded), 'Brass-373')
+        self.assertEqual(identity.name(loaded), 'Aluminum-429')
         self.assertEqual(loaded.rng.s, raw['seed'])
         loaded.save(self.path, update_stamp=False)
         again = State.load(self.path, self.world)
-        self.assertEqual(identity.name(again), 'Brass-373')
+        self.assertEqual(identity.name(again), 'Aluminum-429')
         again.narrative.schedule_seed = 123456
         again.save(self.path, update_stamp=False)
-        self.assertEqual(identity.name(State.load(self.path, self.world)), 'Brass-373')
+        self.assertEqual(identity.name(State.load(self.path, self.world)), 'Aluminum-429')
 
     def test_existing_valid_name_stays_and_old_placeholder_is_repaired(self):
         for saved, expected in (('Copper-316', 'Copper-316'), ('Nova-777', 'Nova-777'),
-                                ('Copper-000', 'Cobalt-774'), ('', 'Cobalt-774')):
+                                ('Copper-000', 'Selenium-794'), ('', 'Selenium-794')):
             state = self.state
             state.v2['profile']['bot_name'] = saved
             state.save(self.path, update_stamp=False)
             loaded = State.load(self.path, self.world)
             self.assertEqual(identity.name(loaded), expected)
+
+    def test_two_new_saves_get_different_names_kept_through_reload_and_lake_travel(self):
+        first, second = State.new(self.world, seed=1), State.new(self.world, seed=2)
+        name, other = identity.name(first), identity.name(second)
+        self.assertNotEqual(name, other)
+        for value in (name, other):
+            self.assertRegex(value, r'^[A-Z][a-z]+-\d{3}$')
+            self.assertIn(value.split('-')[0], BOT_ELEMENT_NAMES)
+        first.save(self.path, update_stamp=False)
+        self.assertEqual(identity.name(State.load(self.path, self.world)), name)
+        self.state._park(self.session.world)
+        self.assertIsNone(self.session.change_lake('cedar'))
+        self.assertEqual(identity.name(self.session.state), identity.name(self.state))
+        self.session.state.save(self.path, update_stamp=False)
+        self.assertEqual(identity.name(State.load(self.path, self.session.world)), identity.name(self.state))
 
     def test_unknown_profile_fields_and_future_ids_survive_normalization(self):
         saved = {'profile': {'bot_name': 'Nova-777', 'shell': 'future_shell',
@@ -270,11 +285,11 @@ class BotIdentityChecks(unittest.TestCase):
         state = self.state
         before = state.to_json()
         value = identity.format_text('Hello {BotName}. {Skipper} keeps {unknown} and {literal:03d}.', state)
-        self.assertEqual(value, 'Hello Cobalt-774. Skipper keeps {unknown} and {literal:03d}.')
+        self.assertEqual(value, 'Hello Tin-485. Skipper keeps {unknown} and {literal:03d}.')
         self.assertEqual(before, state.to_json())
-        self.assertIn('with Cobalt-774', identity.book_credit(state))
+        self.assertIn('with Tin-485', identity.book_credit(state))
         state.v2['story']['scene_states']['end_02'] = 'done'
-        self.assertEqual(identity.book_credit(state), 'the Skipper & Cobalt-774')
+        self.assertEqual(identity.book_credit(state), 'the Skipper & Tin-485')
 
     def test_keyboard_and_pointer_landing_actions_save_once_and_pause_time(self):
         """Share native actions with pointer targets published by the displayed Bot tab."""
@@ -328,8 +343,8 @@ class BotIdentityChecks(unittest.TestCase):
         state.v2['settings'] = before['settings']
         self.assertEqual(state.v2, before)
         self.assertEqual(state.rng.s, rng)
-        self.assertTrue(any('Continue · Cobalt-774' in s for s in labels))
-        self.assertTrue(any('Hello, Cobalt-774' in s for s in labels))
+        self.assertTrue(any('Continue · Tin-485' in s for s in labels))
+        self.assertTrue(any('Hello, Tin-485' in s for s in labels))
         self.assertFalse(any('{BotName}' in s for s in labels))
 
     def test_existing_scout_launch_report_return_and_stationary_mesh_checks(self):
