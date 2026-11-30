@@ -11,9 +11,10 @@ def draw(renderer, frame, state, ui, *, menu_rows=None, menu_title=None, menu_me
         renderer: UI painter with font metrics and panel primitives.
         frame: RGB drawing target in pixels.
         state: Current game state to display.
-        ui: Menu state; ``mode == "shop"`` selects the landing-shop panel.
+        ui: Menu state; ``mode == "shop"`` selects the landing-shop panel, which shares its
+            name and stats header with the other landing tabs.
         menu_rows: Optional alternate rows for the Bot shop.
-        menu_title: Optional title override.
+        menu_title: Optional title; in the landing shop it prefixes the status line instead.
         menu_meta: Optional status-line override.
 
     Returns:
@@ -40,17 +41,19 @@ def draw(renderer, frame, state, ui, *, menu_rows=None, menu_title=None, menu_me
         while value and renderer._measure(value + '…', size) > available:
             value = value[:-1]
         return value + '…'
-    title = 'Kitchen' if ui.mode == 'shop' else 'Pantry & galley'
-    if menu_title is not None:
-        title = menu_title
-    if ui.mode in ('cook_confirm', 'cooking'):
-        title = ui.cook_label
-    while head > 10 and renderer._measure(title, head) > width - 32:
-        head -= 1
-    text(title, x + 16, y + 12, head)
-    top = y + 24 + renderer._render(title, head, INK, 'sans').shape[0]
     if ui.mode == 'shop':
+        top = renderer._shop_header(frame, state, x + 16, y, width - 32)
         top = renderer._shop_tabs(frame, ui, x + 16, top, width - 32, body)
+    else:
+        title = 'Pantry & galley'
+        if menu_title is not None:
+            title = menu_title
+        if ui.mode in ('cook_confirm', 'cooking'):
+            title = ui.cook_label
+        while head > 10 and renderer._measure(title, head) > width - 32:
+            head -= 1
+        text(title, x + 16, y + 12, head)
+        top = y + 24 + renderer._render(title, head, INK, 'sans').shape[0]
     if ui.mode in ('cook_confirm', 'cooking'):
         if ui.mode == 'cook_confirm':
             if ui.cook_kind == 'cookout':
@@ -127,6 +130,8 @@ def draw(renderer, frame, state, ui, *, menu_rows=None, menu_title=None, menu_me
     meta = f'${state.money:.2f} · ' + (buff.name if buff else 'No picnic buff')
     if menu_meta is not None:
         meta = menu_meta
+    if ui.mode == 'shop' and menu_title is not None:
+        meta = menu_title + ' · ' + meta
     rows = kitchen.rows(state, renderer.world) if menu_rows is None else menu_rows
     count = f'{ui.shop_i % len(rows) + 1} / {len(rows)}'
     count_w = renderer._measure(count, small)
