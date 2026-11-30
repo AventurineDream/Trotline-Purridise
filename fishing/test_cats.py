@@ -399,6 +399,20 @@ class Rig(unittest.TestCase):
                 self.assertEqual(pos.shape, reference.shape)
                 self.assertGreater(float(np.abs(pos - reference).max()), 0.004)
 
+    def test_tabby_forehead_bars_vary_in_spacing_and_width(self):
+        """The tabby brow is not a ruler: bar gaps and bar widths drift across the forehead."""
+        x = np.linspace(-0.09, 0.09, 1600, dtype=np.float32)
+        coat = np.stack([x, np.full_like(x, 0.56), np.full_like(x, 0.10)], axis=1)
+        normal = np.tile(np.array([0.0, 0.0, 1.0], np.float32), (len(x), 1))
+        part = np.full(len(x), catmesh.HEAD, np.float32)
+        sec, _acc = catmesh.coat_weights("tabby", coat, normal, part, np.zeros(len(x), np.float32))
+        bars = np.concatenate([[0], (sec > 0.5).astype(np.int8), [0]])
+        starts, ends = np.flatnonzero(np.diff(bars) == 1), np.flatnonzero(np.diff(bars) == -1)
+        self.assertGreaterEqual(len(starts), 6)
+        spacing, width = np.diff(starts), ends - starts
+        self.assertGreater(float(spacing.std() / spacing.mean()), 0.15, "forehead bars are evenly spaced")
+        self.assertGreater(float(width.std() / width.mean()), 0.15, "forehead bars are one width")
+
     def test_tailless_cats_have_no_tail_geometry_and_keep_the_rest_of_the_body(self):
         """A "tailless" look drops exactly the tail part; every other vertex matches the short-tail cat's."""
         look = skipperlook.appearance(skipperlook.normalize({}))

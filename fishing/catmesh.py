@@ -981,7 +981,10 @@ def coat_weights(pattern, coat, coat_n, part, along, size=1.0):
         swirl = np.abs(np.sin(r * 70.0)) < 0.45
         back = (np.abs(x) < 0.03) & (n[..., 2] < -0.2)
         rings = np.abs(np.sin(along * 22.0 + wobble * 2)) < 0.4
-        brow = (part == HEAD) & (n[..., 2] > 0.2) & (y > 0.49) & (np.abs(np.sin(x * 160)) < 0.35)
+        # Forehead bars drift in spacing and width (smooth noise) so they read as natural markings, not a ruler.
+        drift = _noise3(p * 14.0 + 3.0)
+        bars = np.abs(np.sin(x * 150.0 + (drift - 0.5) * 12.0)) < 0.28 + 0.3 * _noise3(p * 5.0 + 9.0)
+        brow = (part == HEAD) & (n[..., 2] > 0.2) & (y > 0.49) & bars
         sec = np.where(part == TORSO, (swirl | back) & ~belly, 0.0)
         sec = np.where((part == TAIL) | (part == LEG) | (part == ARM_UPPER) | (part == FOREARM) |
                        (part == FOREARM_WAVE), rings, sec)
