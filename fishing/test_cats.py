@@ -1157,7 +1157,7 @@ class Skipper(unittest.TestCase):
         self.assertAlmostEqual(yaws[300], 0.0, places=6)
         self.assertAlmostEqual(blends[300], 1.0, places=6)
 
-    def test_generated_hull_figure_feet_stand_just_above_each_actual_deck(self):
+    def test_generated_hull_figures_stand_on_each_actual_deck_or_sit_on_its_seat(self):
         from . import boatfamilies, boat
         from . import skipperview
         for boat_id, model in boat.BOATS.items():
@@ -1178,7 +1178,16 @@ class Skipper(unittest.TestCase):
                     continue
                 extent = np.ptp(face.pts[:, (0, 2)], axis=0)
                 candidates.append((float(extent[0] * extent[1]), float(face.pts[:, 1].mean())))
+            st = boatfamilies.station(model)
             with self.subTest(boat=boat_id):
+                if st.pose in ("row", "paddle"):
+                    # A seated Skipper rests on the top of the thwart, seat or raft deck under its station.
+                    seats = [face for face in faces if face.normal[1] > 0.99
+                             and abs(float(face.pts[:, 1].mean()) - actor.y) < 0.005
+                             and face.pts[:, 0].min() <= st.x <= face.pts[:, 0].max()
+                             and face.pts[:, 2].min() <= st.z <= face.pts[:, 2].max()]
+                    self.assertTrue(seats, "a seat top lies under the sitting Skipper")
+                    continue
                 self.assertTrue(candidates, "generated hull has a deck face in its authored deck colour")
                 deck_y = max(candidates)[1]
                 self.assertAlmostEqual(actor.y, deck_y + 0.02, places=5)

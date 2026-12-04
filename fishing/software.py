@@ -285,7 +285,7 @@ class SoftwareRenderer:
             own level eye frame, drawn through the camera-space path the unturned hull takes, so
             a turn of zero changes nothing and a pitch-only turn leaves the boat where it is.
         """
-        boat = self._boat_faces(state)
+        boat = self._boat_faces(state, figure=cam.boat is not None)
         frame = cam.boat_frame()
         if cam.boat is not None:  # a staged or chase view sees the boat where it floats (V1-35)
             return [Face(frame.eye_to_world(f.pts), frame.eye_to_world(f.normal) - frame.eye,
@@ -1018,13 +1018,17 @@ class SoftwareRenderer:
                     continue
                 raster_tri(self.col, self.z, list(zip(sx, sy)), zz, rgb)
 
-    def _boat_faces(self, state) -> list[Face]:
-        """Starter jon boat, camera space. Gunwales stay parallel and square at the bow. The bottom
-        rises to the cockpit floor at a raked stem (issue #221), so the bow stands clear of the
-        water. The top-down outline is unchanged, so the collision footprint in boat.py still holds."""
+    def _boat_faces(self, state, figure: bool = False) -> list[Face]:
+        """The player's boat, camera space; the starter jon is built here.
+
+        The jon's gunwales stay parallel and square at the bow. The bottom rises to the cockpit floor
+        at a raked stem (issue #221), so the bow stands clear of the water. The top-down outline is
+        unchanged, so the collision footprint in boat.py still holds. `figure` is True when the
+        Skipper's figure stands aboard (a view off the eye): oars and paddles are built in its paws.
+        """
         from .boatmesh import boat_faces, glow_hull, outboard_faces, tiller_faces
         if state.boat_id!="jon":
-            return glow_hull(state, boat_faces(state))
+            return glow_hull(state, boat_faces(state, figure))
         hull = np.array(paint_rgb("hull", state.look_paint["hull"]), np.float32)
         deck = np.array(paint_rgb("deck", state.look_paint["deck"]), np.float32)
         till = np.array(paint_rgb("motor", state.look_paint["motor"]), np.float32)

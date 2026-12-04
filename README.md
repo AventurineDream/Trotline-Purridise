@@ -335,6 +335,16 @@ default) and **Third person**. The preference is saved. Third person keeps a
 fixed position behind and above the boat, without bob or smoothing. Authored
 story shots take priority; the selected view returns when staging ends.
 
+In third person the Skipper works each boat from its own helm station
+(`fishing/helm.py`). On wheel boats it stands with its paws on the wheel. On the
+jon, daysailer, River Runner, Duck Hunter Jon and sloop it stands planted ahead
+of a tiller and reaches back to the grip. In the rowboat, dory and flat skiff it
+sits on the thwart with an oar in each paw; with the trolling motor fitted it
+ships the starboard oar and steers the motor's extension handle. In the birch
+skiff, reed dugout and log raft it sits with a paddle over the starboard side.
+Every hull is closed from the transom to the stem, so nothing is missing from
+behind or from the side.
+
 **Pause → Settings → Mouse look** lets the pointer turn the view on the water. Moving it
 sideways turns the view, and moving it up looks up. Off, Gentle, Normal (the default) and
 Quick set how far one sweep across the window turns it: about 46°, 75° and 115° for
