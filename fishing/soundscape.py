@@ -1,7 +1,8 @@
 """V1-38: every sound the game makes, its caption and bus, and each lake's voice (02 §18).
 
-Everything except the lake songs (`songs.py`) is synthesized here and needs no audio device,
-so the tests and the benchmark can hear it too. `audio.Audio` only schedules, mixes and queues it.
+Everything except the lake songs (`songs.py`) is synthesized without an audio device (the cues
+in `cuesynth`, the beds in `audiosynth`), so the tests and the benchmark can hear it too.
+`audio.Audio` only schedules, mixes and queues it; `tone` gives any cue as mono samples.
 
 - **Captions.** Every sound has one (`CAPTIONS`), shown when Captions is on, so nothing is
   heard that can't be read. Bot's shell chimes keep the shell's own caption (`bot.json`).
@@ -17,6 +18,8 @@ so the tests and the benchmark can hear it too. `audio.Audio` only schedules, mi
   story's staged moments (`MUSIC_CUE`) start the next piece; a lake change crosses over.
 - **Cues.** The hail horn, a Lake Day bell, the cookout triangle, a legendary's chord as its
   name comes up, and the whale song when the Star-Whale rises. The line's hum is V1-37's.
+  The boat answers its controls: the outboard starting and stopping, the anchor going over
+  and coming up, the sail going up and down, and a trotline hauled in.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from functools import lru_cache
 import numpy as np
 
 from . import songs
+from .cuesynth import build_cue
 from .music import resident_bytes
 
 SR = 22050
@@ -49,6 +53,13 @@ SFX_CAPTIONS = {
     "cookout": "The cookout triangle rings at the landing.",
     "legendary": "A low, bright chord rises with it.",
     "whale_song": "A long, low whale song rolls over the water.",
+    "engine_start": "The outboard coughs, catches and settles to idle.",
+    "engine_stop": "The outboard sputters and goes quiet.",
+    "anchor_drop": "The anchor splashes over the side.",
+    "anchor_up": "The anchor comes up dripping.",
+    "sail_up": "The halyard squeals and the sail snaps full.",
+    "sail_down": "The sail rustles down.",
+    "line_pull": "The wet line comes in hand over hand.",
 }
 AMBIENCE_CAPTIONS = {
     "loon": "A loon calls.",
@@ -100,160 +111,18 @@ def caption(kind: str, state=None) -> str:
     return CAPTIONS.get(kind, f"Sound cue: {kind.replace('_', ' ')}.")
 
 
-def _t(seconds: float) -> np.ndarray:
-    return np.arange(int(SR * seconds), dtype=np.float32) / SR
-
-
-def _lowpass(noise: np.ndarray, pole: float) -> np.ndarray:
-    out = np.empty_like(noise)
-    acc = 0.0
-    for i, v in enumerate(noise):
-        acc += (float(v) - acc) * pole
-        out[i] = acc
-    return out
-
-
-def _synth(kind: str) -> tuple[np.ndarray, float]:
-    if kind == "bite":
-        t = _t(0.32)
-        rng = np.random.default_rng(7)
-        splash = _lowpass(rng.uniform(-1, 1, len(t)).astype(np.float32), 0.42) * np.exp(-t * 26)
-        pluck = np.sin(2 * np.pi * (690 - 420 * t) * t) * np.exp(-t * 6.2)
-        return splash * 0.9 + pluck * 0.75, 0.42
-    if kind == "loon":
-        t = _t(0.72)
-        trem = 0.62 + 0.38 * np.sin(2 * np.pi * 6.2 * t)
-        first = (t < 0.24) * np.exp(-np.clip(t - 0.02, 0, None) * 3.4)
-        second = (t >= 0.30) * (t < 0.70) * np.exp(-np.clip(t - 0.32, 0, None) * 2.6)
-        wave = np.sin(2 * np.pi * (540 - 35 * t) * t) * first + np.sin(2 * np.pi * (410 - 22 * t) * t) * second
-        return wave * trem, 0.20
-    if kind == "twinkle":
-        # Three soft rising bell partials: the Lagoon's starlight.
-        t = _t(0.9)
-        wave = np.zeros_like(t)
-        for i, freq in enumerate((1568.0, 2093.0, 2637.0)):
-            onset = np.clip(t - i * 0.11, 0, None)
-            wave += np.sin(2 * np.pi * freq * onset) * np.exp(-onset * 4.5) * (t >= i * 0.11)
-        return wave, 0.07
-    if kind == "gull":
-        t = _t(0.46)
-        cry = np.sin(2 * np.pi * (940 - 180 * t) * t) * np.exp(-t * 3.2) * (t < 0.28)
-        cry += np.sin(2 * np.pi * (760 - 140 * t) * t) * np.exp(-np.clip(t - 0.18, 0, None) * 3.6) * (t >= 0.16)
-        return cry, 0.16
-    if kind == "frog":
-        t = _t(0.22)
-        return np.sin(2 * np.pi * 188 * t) * np.exp(-t * 12) + np.sin(2 * np.pi * 92 * t) * np.exp(-t * 36) * 0.55, 0.22
-    if kind in ("hum", "hum_winch"):
-        # A legendary on the line (V1-37): a low hum that swells and fades. By hand it wavers;
-        # the Zero-G Winch's is steady and a little higher.
-        t = _t(2.0)
-        winch = kind == "hum_winch"
-        phase = 2 * np.pi * (131.0 if winch else 110.0) * t + (0.0 if winch else 0.35 * np.sin(2 * np.pi * 5.5 * t))
-        wave = np.sin(phase) * 0.7 + np.sin(2 * phase) * 0.22 + np.sin(3 * phase) * 0.08
-        return wave * np.sin(np.pi * t / 2.0) ** 2, 0.22
-    if kind == "error":
-        t = _t(0.12)
-        return np.sin(2 * np.pi * 140 * t) * np.exp(-t * 18), 0.35
-    if kind == "splash":
-        t = _t(0.12)
-        return np.random.default_rng(29).uniform(-1, 1, len(t)) * np.exp(-t * 10), 0.35
-    if kind == "sell":
-        t = _t(0.12)
-        wave = np.sin(2 * np.pi * 660 * t) * (t < 0.06) + np.sin(2 * np.pi * 880 * t) * (t >= 0.06)
-        return wave * np.exp(-t * 18), 0.35
-    if kind == "bot":
-        t = _t(0.16)
-        wave = np.sin(2 * np.pi * 880 * t) * (t < 0.05) + np.sin(2 * np.pi * 1320 * t) * (t >= 0.07)
-        return wave * np.exp(-t * 10), 0.35
-    if kind == "horn":
-        # A small boat horn: two soft reedy toots, the second a little lower.
-        t = _t(0.95)
-        wave = np.zeros_like(t)
-        for start, length, freq in ((0.0, 0.32, 233.1), (0.42, 0.48, 207.7)):
-            u = t - start
-            on = (u >= 0) & (u < length)
-            env = np.clip(u / 0.03, 0, 1) * np.clip((length - u) / 0.06, 0, 1)
-            phase = 2 * np.pi * freq * u
-            wave += on * env * (np.sin(phase) + 0.5 * np.sin(2 * phase) + 0.3 * np.sin(3 * phase))
-        return wave, 0.24
-    if kind == "lake_day":
-        # A handbell, rung twice.
-        t = _t(1.6)
-        wave = np.zeros_like(t)
-        for start in (0.0, 0.42):
-            u = np.clip(t - start, 0, None)
-            wave += (t >= start) * np.exp(-u * 3.0) * (np.sin(2 * np.pi * 1318.5 * u) + 0.5 * np.sin(2 * np.pi * 3297 * u))
-        return wave, 0.12
-    if kind == "cookout":
-        # A dinner triangle, struck a few times.
-        t = _t(1.4)
-        wave = np.zeros_like(t)
-        for start in (0.0, 0.16, 0.32, 0.48):
-            u = np.clip(t - start, 0, None)
-            wave += (t >= start) * np.exp(-u * 4.0) * (np.sin(2 * np.pi * 2093 * u) + 0.6 * np.sin(2 * np.pi * 5230 * u))
-        return wave, 0.08
-    if kind == "legendary":
-        # A low, bright chord that swells as a legendary's name comes up (V1-37).
-        t = _t(2.4)
-        wave = sum(np.sin(2 * np.pi * f * t) * g for f, g in ((130.8, 1.0), (196.0, 0.7), (329.6, 0.5), (523.3, 0.25)))
-        return wave * np.sin(np.pi * np.minimum(1.0, t / 2.4)) ** 1.5, 0.14
-    if kind == "whale_song":
-        # Long, low gliding calls: the Star-Whale.
-        t = _t(4.2)
-        glide = 2 * np.pi * (70 * t + 22 * np.sin(2 * np.pi * 0.35 * t) / (2 * np.pi * 0.35))
-        wave = np.sin(glide) + 0.45 * np.sin(2.01 * glide) + 0.2 * np.sin(3.02 * glide)
-        return wave * np.sin(np.pi * t / 4.2) ** 2 * (0.7 + 0.3 * np.sin(2 * np.pi * 0.9 * t)), 0.22
-    if kind == "larch_wind":
-        t = _t(3.0)
-        noise = _lowpass(np.random.default_rng(13).uniform(-1, 1, len(t)).astype(np.float32), 0.06)
-        noise /= np.max(np.abs(noise)) + 1e-6
-        return noise * np.sin(np.pi * t / 3.0) ** 2, 0.22
-    if kind == "ice_tick":
-        t = _t(0.35)
-        wave = np.zeros_like(t)
-        for start, freq in ((0.0, 3200.0), (0.11, 2650.0), (0.19, 3900.0)):
-            u = np.clip(t - start, 0, None)
-            wave += (t >= start) * np.exp(-u * 120) * np.sin(2 * np.pi * freq * u)
-        return wave, 0.12
-    if kind == "spring":
-        # A few low bubbles rising and popping.
-        t = _t(0.9)
-        wave = np.zeros_like(t)
-        rng = np.random.default_rng(17)
-        for i in range(6):
-            start = i * 0.13 + float(rng.uniform(0, 0.05))
-            freq = float(rng.uniform(180, 320))
-            u = np.clip(t - start, 0, None)
-            wave += (t >= start) * np.exp(-u * 26) * np.sin(2 * np.pi * (freq * u + 900 * u * u))
-        return wave, 0.20
-    if kind == "raven":
-        t = _t(0.62)
-        caw = np.zeros_like(t)
-        for start in (0.0, 0.32):
-            u = t - start
-            on = (u >= 0) & (u < 0.24)
-            buzz = np.sign(np.sin(2 * np.pi * 310 * u)) * 0.5 + np.sin(2 * np.pi * (620 - 260 * u) * u)
-            caw += on * buzz * np.sin(np.pi * np.clip(u / 0.24, 0, 1))
-        return caw, 0.10
-    if kind == "choir":
-        # Soft "ah" voices: three detuned voices in a fifth, slow swell.
-        t = _t(4.0)
-        wave = np.zeros_like(t)
-        for f in (220.0, 221.4, 329.6, 330.9, 440.0):
-            wave += np.sin(2 * np.pi * f * t) + 0.3 * np.sin(4 * np.pi * f * t)
-        return wave * np.sin(np.pi * t / 4.0) ** 2 / 5.0, 0.20
-    t = _t(0.12)  # a click, for anything else
-    return np.sin(2 * np.pi * 740 * t) * np.exp(-t * 18), 0.35
-
-
 @lru_cache(maxsize=48)
 def tone(kind: str) -> np.ndarray:
-    """A sound as int16 samples at `SR`, synthesized once and cached (read-only)."""
+    """A sound as mono int16 samples at `SR`, synthesized once and cached (read-only).
+
+    The same cue the mixer plays (`cuesynth.build_cue`, its first variant), folded to mono;
+    Bot's shell chimes come from `botchimes`.
+    """
     from .botchimes import CHIMES, synthesize
     if kind in CHIMES:
         return synthesize(kind)
-    wave, gain = _synth(kind)
-    out = (np.clip(np.asarray(wave, np.float32) * gain, -1.0, 1.0) * 32767).astype(np.int16)
+    stereo = build_cue(kind, SR, 0).astype(np.int32)
+    out = ((stereo[:, 0] + stereo[:, 1]) // 2).astype(np.int16)
     out.setflags(write=False)
     return out
 

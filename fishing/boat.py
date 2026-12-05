@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .data import BOAT_DATA, WELLS
+from .outboard import footprint_box
 
 # Paddled, rowed and starlight boats carry no fuel (03 §6 "Power").
 UNFUELLED_POWER = frozenset({"paddle", "oars", "starlight"})
@@ -95,12 +96,18 @@ BOATS = {
 def footprint(model):
     """The boat's plan-view parts as (aft z, fore z, half width) boxes in the eye frame, metres.
 
-    Every boat has its hull box. The jon adds a narrow box for the outboard astern of its
-    transom, so docks, posts and shallows stop the motor as well as the hull.
+    Every boat has its hull box. A boat with an outboard (the jon, the pontoon and the generated
+    tiller and console boats) adds a narrow box for it astern of its transom, so docks, posts
+    and shallows stop the motor as well as the hull.
     """
     parts = [(model.stern, model.bow, model.half_beam)]
     if model.id == "jon":
         parts.append((JON_OUTBOARD_AFT, model.stern, JON_OUTBOARD_HALF_WIDTH))
+        return parts
+    box = footprint_box(model)
+    if box is not None:
+        aft, _fore, half = box
+        parts.append((aft, model.stern, half))
     return parts
 
 

@@ -589,35 +589,38 @@ class JonTiller(unittest.TestCase):
                     inside = np.all(np.abs(pts - centre) <= half, axis=1)
                     self.assertFalse(inside.any(), f"the tiller passes through the occluder at {centre}")
 
-    def test_the_jon_stands_planted_ahead_of_the_grip_and_other_figures_keep_the_centreline(self):
-        """Steering cannot slide the body, and the grip stays behind its forward/inward shoulder."""
+    def test_the_jon_stands_planted_ahead_of_the_grip_and_other_figures_stand_at_their_stations(self):
+        """Steering cannot slide the body; the jon's grip stays behind its forward/inward shoulder, and every
+        other figure takes its own boat's station (skipperview.station), pose and facing."""
         from .boatmesh import tiller_grip
-        from .skipperview import JON_STEER_SHOULDER, JON_FACE_IN, SkipperFigure, _floor_offset, _cat_to_eye
+        from .skipperview import JON_STEER_SHOULDER, JON_FACE_IN, SkipperFigure, _cat_to_eye, station
         from .catmesh import POSE_JOINTS
         camera = Camera(0.0, 1.22, 0.0, yaw=0.0, pitch=0.0, roll=0.0, fov_x=FOV, w=1280, h=720, build_rays=False)
+        expected = {"jon": "tiller", "rowboat": "row", "sail": "tiller", "pontoon": "helm"}
         for steer in STEERS:
             for boat_id in ("jon", "rowboat", "sail", "pontoon"):
                 state = self.state(steer)
                 state.boat_id = boat_id
                 actor = SkipperFigure().place(state, camera)
-                base = camera.eye_to_world(np.array([0.0, _floor_offset(state), 0.0], np.float32)).astype(np.float64)
+                st = station(state)
+                base = camera.eye_to_world(np.array([0.0, st.floor, 0.0], np.float32)).astype(np.float64)
                 offset = np.array([actor.x, actor.y, actor.z]) - base
                 jon = boat_id == "jon"
                 shoulder_x, _, shoulder_z = POSE_JOINTS["tiller"]["shoulder"]
                 sx, sz = _cat_to_eye(shoulder_x, shoulder_z, JON_FACE_IN)
                 with self.subTest(boat=boat_id, steer=steer):
                     self.assertAlmostEqual(float(offset @ camera.right),
-                                           JON_STEER_SHOULDER[0] - sx if jon else 0.0, places=5)
+                                           JON_STEER_SHOULDER[0] - sx if jon else st.x, places=5)
                     self.assertAlmostEqual(float(offset @ camera.forward),
-                                           JON_STEER_SHOULDER[1] - sz if jon else 0.0, places=5)
+                                           JON_STEER_SHOULDER[1] - sz if jon else st.z, places=5)
                     if jon:
                         grip = tiller_grip(steer)
                         self.assertLess(float(grip[2]), float(offset @ camera.forward))
                         self.assertLess(float((grip[[0, 2]] - JON_STEER_SHOULDER)
                                               @ np.array([math.sin(JON_FACE_IN), math.cos(JON_FACE_IN)])), 0.0)
-                        self.assertAlmostEqual(actor.yaw, JON_FACE_IN)
+                    self.assertAlmostEqual(actor.yaw, st.yaw)
                     self.assertAlmostEqual(float(offset[1]), 0.0, places=5)
-                    self.assertEqual(actor.look["pose"], "tiller" if jon else "helm")
+                    self.assertEqual(actor.look["pose"], expected[boat_id])
 
     def posed(self, steer, cat_distance=None, sweep=WAVE_SWEEP):
         """The Skipper's rig at the jon's helm over `sweep`, placed as the game places it, default look only.
@@ -759,10 +762,10 @@ class JonTiller(unittest.TestCase):
                 self.assertGreater(float(np.linalg.norm(wave_centre.max(axis=0) - wave_centre.min(axis=0))), 0.10)
                 self.assertLess(float(np.linalg.norm(grip_centre.max(axis=0) - grip_centre.min(axis=0))), 0.01)
 
-    def test_the_jon_takes_no_steer_swing_at_any_blend_and_the_other_boats_keep_theirs(self):
-        # The wheel turns the arm 0.55 rad per unit steer on the helm pose (actors.pose_state). The jon's tiller pose
-        # has no wheel; its separate reach channels steer the left arm. Other boats keep the
-        # full shared-arm swing at every blend.
+    def test_the_jon_takes_no_steer_swing_at_any_blend_and_the_wheel_boats_keep_theirs(self):
+        # The wheel turns the arm 0.55 rad per unit steer on the helm pose (actors.pose_state). The tiller pose
+        # has no wheel; its separate reach channels steer the left arm. The pontoon's wheel keeps the
+        # full shared-arm swing at every blend; the rowboat's oars and the daysailer's tiller take none.
         from .skipperview import SkipperFigure
         camera = Camera(0.0, 1.22, 0.0, yaw=0.0, pitch=0.0, roll=0.0, fov_x=FOV, w=1280, h=720, build_rays=False)
         for distance in (None, 5.0, *MID_BLEND_M[::4]):
@@ -784,7 +787,8 @@ class JonTiller(unittest.TestCase):
                     swing_at[steer] = (np.array(values), np.array(blends))
                 swing = swing_at[1.0][0] - swing_at[0.0][0]
                 blend = swing_at[1.0][1]
-                law = np.zeros_like(blend) if boat_id == "jon" else np.full_like(blend, 0.55)
+                # Only a wheel swings the shared arm; tillers, oars and paddles leave it be.
+                law = np.full_like(blend, 0.55) if boat_id == "pontoon" else np.zeros_like(blend)
                 with self.subTest(boat=boat_id, distance=None if distance is None else float(distance)):
                     np.testing.assert_allclose(swing, law, atol=1e-9)
 

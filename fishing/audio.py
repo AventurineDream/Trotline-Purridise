@@ -3,7 +3,8 @@
 How it fits: `runloop.run` builds one `Audio()`, calls `blip(kind)` for sound cues and
 `update(...)` once per frame with the scene (hour, lake, rain, propulsion, volumes). This
 module picks levels, crossfades and cue timing; `fishing.audiosynth` synthesises the
-beds and cues. Captions are produced elsewhere from the same cue kind names.
+beds and `fishing.cuesynth` the cues and oar strokes. Captions are produced elsewhere from
+the same cue kind names.
 On quit, `runloop.run` and `verify.window_smoke` call `shutdown_stores()` so shared builds stop
 before the interpreter joins threads (#168).
 
@@ -51,6 +52,7 @@ from pathlib import Path
 import numpy as np
 
 from . import audiosynth as synth
+from . import cuesynth as cues
 from . import detail
 from . import music
 from . import songs
@@ -113,6 +115,39 @@ PAD_PARTIALS = ((110.0, 0.5, -0.4), (110.21, 0.3, 0.4), (164.81, 0.32, 0.5), (16
 
 # Outboard partials: firing harmonics plus quiet half orders (a four-stroke's putter).
 ENGINE_ORDERS = np.arange(0.5, 16.5, 0.5)
+GEAR_ORDER = 31               # the lower unit's gear whine, an integer order so it stays in phase
+GRIT_SECONDS = 2.97           # the exhaust-noise loop; no firing rate divides it evenly
+CYCLE_WRAP = float(2 ** 20)   # firing cycles counted before the count wraps (hours of running)
+# Halyard taps on the mast while sailing: seconds between taps, and how many variants.
+PING_GAP = (4.0, 11.0)
+PING_VARIANTS = 4
+_PINGS: dict[tuple[int, int], np.ndarray] = {}
+
+
+def _cycle_noise(cycles: np.ndarray) -> np.ndarray:
+    """A repeatable value in [-0.5, 0.5) for each whole firing cycle: one cylinder's charge."""
+    h = np.sin(cycles * 12.9898 + 78.233) * 43758.5453
+    return h - np.floor(h) - 0.5
+
+
+def _ping(rate: int, variant: int) -> np.ndarray:
+    """A halyard clip tapping an aluminium mast, once or twice: (n, 2) int16, peak -30 dBFS."""
+    key = (rate, variant)
+    sound = _PINGS.get(key)
+    if sound is None:
+        rng = synth.seed_for(f"halyard:{variant}")
+        base = rng.uniform(1500.0, 2200.0)
+        modes = ((base, 1.0, 0.32), (base * 2.76, 0.4, 0.1), (base * 5.4, 0.12, 0.04), (base * 0.37, 0.2, 0.2))
+        tap = cues.ring(rate, 0.9, modes, rng, attack=0.002)
+        mono = np.zeros(len(tap) + int(0.2 * rate), np.float64)
+        mono[:len(tap)] += tap
+        if variant % 2:
+            gap = int(rng.uniform(0.1, 0.16) * rate)
+            mono[gap:gap + len(tap)] += 0.55 * tap
+        stereo = cues.pan(mono, rate, rng.uniform(-0.3, 0.3))
+        stereo *= 10 ** (-30 / 20) / (float(np.abs(stereo).max()) + 1e-12)
+        sound = _PINGS[key] = np.rint(stereo.T * 32767.0).astype(np.int16)
+    return sound
 
 _STORES: dict[tuple[int, int, int], "_BedStore"] = {}
 _STORES_LOCK = threading.Lock()
@@ -401,16 +436,16 @@ class _BedStore:
         on quit), the build ends at its next cue or stroke instead of running the whole bank
         (#168)."""
         start = _time.perf_counter()
-        for kind in synth.CUE_PEAK_DB:
-            for variant in range(synth.CUE_VARIANTS.get(kind, 1)):
+        for kind in cues.CUE_PEAK_DB:
+            for variant in range(cues.CUE_VARIANTS.get(kind, 1)):
                 if stop.is_set():
                     return
-                self._cues.setdefault((kind, variant), synth.build_cue(kind, self.rate, variant))
+                self._cues.setdefault((kind, variant), cues.build_cue(kind, self.rate, variant))
         strokes = []
-        for variant in range(synth.STROKE_VARIANTS):
+        for variant in range(cues.STROKE_VARIANTS):
             if stop.is_set():
                 return
-            strokes.append(synth.stroke(self.rate, variant))
+            strokes.append(cues.stroke(self.rate, variant))
         self._strokes = strokes
         self.build_seconds["cues"] = _time.perf_counter() - start
 
@@ -424,7 +459,7 @@ class _BedStore:
         try:
             if info is None:
                 raise OSError("audio cue worker failed")
-            bank = _copy_worker_output(path, F32).reshape(-1, 2)
+            bank = _copy_worker_output(path, np.int16).reshape(-1, 2)
             strokes = []
             for kind, variant, first, frames in info["index"]:
                 sound = bank[first:first + frames]
@@ -439,23 +474,19 @@ class _BedStore:
             self._cue_job = self._threads_pool().submit(self._cues_here, self._cue_stop)
 
     def cue(self, kind: str, variant: int) -> np.ndarray:
-        """Finished (n, 2) float32 cue; synthesised on the spot if the bank is not ready."""
+        """Finished (n, 2) int16 cue (`cuesynth.build_cue`); synthesised on the spot if the bank
+        is not ready."""
         self._poll_cues()
         sound = self._cues.get((kind, variant))
         if sound is None:
-            if kind in synth.CUE_PEAK_DB:
-                sound = synth.build_cue(kind, self.rate, variant)
-            else:
-                # V1-38 story and ambient calls have authored waveforms, not generic cue presets.
-                sound = _soundscape_cue(kind, self.rate)
-            self._cues[(kind, variant)] = sound
+            sound = self._cues[(kind, variant)] = cues.build_cue(kind, self.rate, variant)
         return sound
 
     def strokes(self) -> list[np.ndarray]:
         """The oar-stroke variants; synthesised on the spot if the bank is not ready."""
         self._poll_cues()
-        if len(self._strokes) < synth.STROKE_VARIANTS:
-            self._strokes = [synth.stroke(self.rate, v) for v in range(synth.STROKE_VARIANTS)]
+        if len(self._strokes) < cues.STROKE_VARIANTS:
+            self._strokes = [cues.stroke(self.rate, v) for v in range(cues.STROKE_VARIANTS)]
         return self._strokes
 
     def tick(self) -> None:
@@ -569,25 +600,6 @@ def shutdown_stores() -> None:
         store.shutdown()
 
 
-def _soundscape_cue(kind: str, rate: int) -> np.ndarray:
-    """Resample an authored mono soundscape cue to stereo float32 at the mixer rate."""
-    from . import soundscape
-
-    source = soundscape.tone(kind).astype(F32) / F32(32767.0)
-    if rate != soundscape.SR:
-        count = max(1, int(round(len(source) * rate / soundscape.SR)))
-        positions = np.arange(count, dtype=F32) * F32(soundscape.SR / rate)
-        left = np.floor(positions).astype(np.intp)
-        right = np.minimum(left + 1, len(source) - 1)
-        fraction = positions - left
-        source = source[left] + (source[right] - source[left]) * fraction
-    stereo = np.empty((len(source), 2), dtype=F32)
-    stereo[:, 0] = source
-    stereo[:, 1] = source
-    stereo.setflags(write=False)
-    return stereo
-
-
 class Audio:
     """The game's sound: ambience beds, propulsion and cues mixed onto SDL's queue.
 
@@ -657,7 +669,12 @@ class Audio:
         self._engine_gain = 0.0
         self._hum_gain = 0.0
         self._engine_phase = 0.0
+        self._engine_cycles = 0.0
+        self._grit: np.ndarray | None = None
         self._hum_phase = 0.0
+        self._sail_phase = 0.0
+        self._ping_at = 3.0
+        self._ping_next = 0
         self._oar_phase = 0.85
         self._stroke_next = 0
         self._pad_phase = np.zeros(len(PAD_PARTIALS), np.float64)
@@ -775,20 +792,18 @@ class Audio:
     def _tone(self, kind: str, variant: int = 0) -> np.ndarray:
         """Return one cue as PCM at the mixer's sample rate.
 
-        Shell chimes use `botchimes.synthesize` (mono int16). With the normal
-        store, synth-bank kinds are (n, 2) float32 cues from `build_cue`; other
-        V1-38 kinds use authored `soundscape.tone` waveforms resampled by
-        `_soundscape_cue`. A bare diagnostic Audio object without a store falls
-        back to `build_cue`.
+        Shell chimes use `botchimes.synthesize` (mono int16). Every other kind is an
+        (n, 2) int16 cue from `cuesynth.build_cue`, from the store's bank; a bare
+        diagnostic Audio object without a store builds it directly.
         """
         rate = getattr(self, "rate", CHIME_RATE)
         if kind in CHIMES:
             return synthesize_chime(kind, rate) if rate != CHIME_RATE else synthesize_chime(kind)
         store = getattr(self, "_store", None)
-        return store.cue(kind, variant) if store else synth.build_cue(kind, rate, variant)
+        return store.cue(kind, variant) if store else cues.build_cue(kind, rate, variant)
 
     def _voice(self, kind: str) -> np.ndarray:
-        count = synth.CUE_VARIANTS.get(kind, 1)
+        count = cues.CUE_VARIANTS.get(kind, 1)
         variant = self._variant.get(kind, 0)
         self._variant[kind] = (variant + 1) % count
         return self._tone(kind, variant)
@@ -1096,9 +1111,22 @@ class Audio:
     def _hum_target(self, drive: float) -> float:
         return _db(-46.0 + 8.0 * drive) if self._motorized and self._electric else 0.0
 
+    def _grit_chunk(self, frames: int) -> np.ndarray:
+        """(2, frames) of the exhaust-noise loop: a low bubbling band and a mid rasp."""
+        if self._grit is None:
+            n = synth.loop_length(GRIT_SECONDS, self.rate)
+            rng = synth.seed_for("engine:grit")
+            low = synth.noise(rng, n, self.rate, lambda f: synth.highpass(f, 70.0, 2) * synth.bump(f, 260.0, 0.9))
+            mid = synth.noise(rng, n, self.rate, lambda f: synth.bump(f, 1100.0, 1.0) * synth.lowpass(f, 3500.0, 2))
+            self._grit = np.stack([low, mid])
+        index = (self._clock + np.arange(frames)) % self._grit.shape[1]
+        return self._grit[:, index]
+
     def _engine(self, frames: int, dt: float) -> np.ndarray:
-        """Outboard: a stable harmonic engine tone. RPM and level follow the throttle
-        through one-pole smoothing and are ramped per sample, so nothing zippers."""
+        """Outboard: firing harmonics, each cylinder's charge a little different from the last,
+        an exhaust burble pulsing with every firing (bubbly at idle, rasping under way) and the
+        gear case whining as it winds up. RPM and level follow the throttle through one-pole
+        smoothing and are ramped per sample, so nothing zippers."""
         drive = self._drive()
         g0, f_start = self._engine_gain, self._f0
         target = self._engine_target(drive)
@@ -1125,10 +1153,25 @@ class Audio:
         table = np.sin(np.outer(orders, phase).astype(F32))
         table *= (amps / amps.sum()).astype(F32)[:, None]
         out = table.sum(axis=0)
-        return out * np.linspace(g0 * 2.2, g1 * 2.2, frames, endpoint=False, dtype=F32)
+        # Firing cycles: a smooth, repeatable irregularity from one charge to the next, and an
+        # exhaust pulse at each firing. Rougher at idle, steadier as it winds up.
+        cycles = self._engine_cycles + np.cumsum(freq) / self.rate
+        self._engine_cycles = float(cycles[-1]) % CYCLE_WRAP
+        whole = np.floor(cycles)
+        frac = cycles - whole
+        r0 = _cycle_noise(whole)
+        jitter = r0 + (_cycle_noise(whole + 1.0) - r0) * (frac * frac * (3.0 - 2.0 * frac))
+        out *= (1.0 + (0.5 - 0.3 * drive) * jitter).astype(F32)
+        pulse = (0.5 + 0.5 * np.cos(2 * np.pi * frac)) ** 4
+        grit = self._grit_chunk(frames)
+        burble = (grit[0] * (1.0 - 0.6 * drive) + grit[1] * (0.25 + 0.6 * drive)) * pulse * (1.0 + 0.8 * jitter)
+        out += (0.5 * burble).astype(F32)
+        out += (0.05 * drive * drive * np.sin(GEAR_ORDER * phase)).astype(F32)
+        return out * np.linspace(g0 * 2.0, g1 * 2.0, frames, endpoint=False, dtype=F32)
 
     def _hum(self, frames: int, dt: float) -> np.ndarray:
-        """Electric trolling motor: a quiet hum with a faint whine."""
+        """Electric trolling motor: a quiet hum with a faint commutator whine that rises with
+        the speed setting."""
         drive = self._drive()
         g0 = self._hum_gain
         target = self._hum_target(drive)
@@ -1140,7 +1183,7 @@ class Audio:
         phase = self._hum_phase + np.arange(1, frames + 1) * (2 * np.pi * f / self.rate)
         self._hum_phase = float(phase[-1] % (2 * np.pi))
         out = (np.sin(phase) + 0.45 * np.sin(2 * phase) + 0.12 * np.sin(3 * phase)
-               + 0.03 * np.sin(11 * phase)) / 1.6
+               + (0.03 + 0.05 * drive) * np.sin(7 * phase) + (0.02 + 0.04 * drive) * np.sin(13 * phase)) / 1.6
         return (out * np.linspace(g0, g1, frames, endpoint=False) * 1.4).astype(F32)
 
     def _oars(self, frames: int) -> None:
@@ -1160,10 +1203,31 @@ class Audio:
             self._stroke_next += 1
 
     def _flutter_am(self, frames: int) -> np.ndarray:
+        """The sail's luff: canvas shivering at a rate that wanders (quicker in the puffs), in
+        gusts that come and go."""
         t = (self._clock + np.arange(frames)) / self.rate
-        wave = (np.sin(2 * np.pi * 7.3 * t) + 0.6 * np.sin(2 * np.pi * 11.9 * t + 1.0)
-                + 0.4 * np.sin(2 * np.pi * 4.1 * t + 2.0)) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.11 * t))
-        return (0.55 + 0.45 * np.tanh(1.5 * wave)).astype(F32)
+        hz = (6.5 + 2.5 * np.sin(2 * np.pi * 0.13 * t) + 1.5 * np.sin(2 * np.pi * 0.37 * t + 1.0)
+              + 0.8 * np.sin(2 * np.pi * 1.1 * t + 2.0))
+        cycle = self._sail_phase + np.cumsum(hz) / self.rate
+        self._sail_phase = float(cycle[-1] % 1.0)
+        wave = (np.sin(2 * np.pi * cycle) + 0.45 * np.sin(4 * np.pi * cycle + 1.0)
+                + 0.25 * np.sin(6 * np.pi * cycle + 2.0))
+        gusts = (0.6 + 0.25 * np.sin(2 * np.pi * 0.11 * t) + 0.15 * np.sin(2 * np.pi * 0.047 * t + 0.5))
+        return (0.55 + 0.45 * np.tanh(1.5 * wave * gusts)).astype(F32)
+
+    def _rigging(self) -> None:
+        """While the sail is up, the halyard taps the mast now and then (one or two taps)."""
+        now = self._clock / self.rate
+        if not self._sailing:
+            self._ping_at = max(self._ping_at, now + 2.0)
+            return
+        if now < self._ping_at:
+            return
+        k = self._ping_next
+        self._ping_next += 1
+        self.shots.append((_ping(self.rate, k % PING_VARIANTS), 0, "sfx"))
+        h = math.sin(k * 91.7 + 3.1) * 43758.5453
+        self._ping_at = now + PING_GAP[0] + (PING_GAP[1] - PING_GAP[0]) * (h - math.floor(h))
 
     def _pad(self, frames: int, g0: float, g1: float) -> np.ndarray:
         """The Lagoon's faint shimmering pad, synthesised live (2, frames)."""
@@ -1250,6 +1314,7 @@ class Audio:
         motor = self._engine(frames, dt) + self._hum(frames, dt)
         buses["sfx"] += motor[None, :]
         self._oars(frames)
+        self._rigging()
         alive = []
         for samples, cursor, bus in self.shots:
             start = max(0, -cursor)

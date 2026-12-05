@@ -2,11 +2,13 @@
 
 In first person the Skipper is a pair of paws and a reflection (skipper.py). When
 the camera leaves the eye (the third-person chase camera, or a staged view such as
-a whale or the prologue) the boat would be empty, so `SkipperFigure` stands the
-Skipper's own rig in the boat instead: the saved look (skipperlook) at the helm on
-every boat but the jon. The jon stands planted ahead of the tiller grip, facing forward
-and slightly inward. Its left arm reaches back to steer; its right paw can wave.
-Helm figures keep their wheel swing and body lean.
+a whale or the prologue) the boat would be empty, so `SkipperFigure` puts the
+Skipper's own rig in the boat instead: the saved look (skipperlook) at the boat's helm
+station (`station`, helm.Station). Wheel boats stand it at the wheel, which keeps its
+swing and body lean. Tiller boats (the jon, the daysailer and the generated tiller boats)
+stand it planted ahead of the grip, facing forward and slightly inward; its left arm
+reaches back to steer and its right paw can wave. Rowing and paddling boats seat it on
+the thwart or seat with the oars or paddle in its paws.
 Every figure turns its head to the cats nearby and waves back when the boat idles within
 hailing range of one. Both renderers draw it through the same actors.pose_state / cat.vert
 path as the 52 cats.
@@ -23,7 +25,8 @@ import math
 
 import numpy as np
 
-from . import actors, boatmesh, catart, catmesh, catmotion, skipperlook
+from . import actors, boatmesh, catart, catmesh, catmotion, helm, skipperlook
+from .boatmesh import JON_TILLER, PONTOON_STATION, ROWBOAT_STATION, SAIL_TILLER, TillerRig
 from .dialogue import HAIL_RANGE_M, HAIL_SPEED_MPS
 
 # Measured eye-local cockpit floors for the four hand-built meshes; generated hulls
@@ -53,6 +56,8 @@ SHARE_M = 3.0          # cats within a few metres of the nearest share the Skipp
 # The shortened motor arm narrows the grip sweep and leaves the unchanged bench keep-out clear.
 JON_STEER_SHOULDER = (0.24, 0.985)
 JON_FACE_IN = -0.2
+# The daysailer's planted tiller shoulder, clear of the centreboard trunk and the side benches.
+SAIL_STEER_SHOULDER = (0.30, 0.95)
 
 
 def _cat_to_eye(x: float, z: float, yaw: float) -> tuple[float, float]:
@@ -61,12 +66,64 @@ def _cat_to_eye(x: float, z: float, yaw: float) -> tuple[float, float]:
     return x * c + z * s, -x * s + z * c
 
 
-def _reach_angles(steer: float) -> tuple[float, float]:
+def tiller_grip_for(st: helm.Station) -> np.ndarray:
+    """Where a standing `tiller` station's paw closes on the grip at zero steer, eye frame.
+
+    The jon's grip sits at this offset from its shoulder (in the cat's own frame) and at this
+    height over its floor, so every planted tiller figure reaches the same way.
+    """
+    grip = boatmesh.tiller_grip(0.0)
+    sx, _, sz = catmesh.POSE_JOINTS["tiller"]["shoulder"]
+    # The jon's offset, shoulder to grip, turned out of its inward yaw into the cat's frame.
+    dx, dz = _cat_to_eye(float(grip[0]) - JON_STEER_SHOULDER[0], float(grip[2]) - JON_STEER_SHOULDER[1],
+                         -JON_FACE_IN)
+    shoulder = st.to_eye((sx, 0.0, sz))
+    turned = st.turn((dx, 0.0, dz))
+    return np.array((shoulder[0] + turned[0], st.floor + float(grip[1]) - FLOOR["jon"], shoulder[2] + turned[2]),
+                    np.float32)
+
+
+def station(state) -> helm.Station:
+    """The Skipper's helm station aboard `state`'s boat (helm.Station), eye frame."""
+    boat_id = getattr(state, "boat_id", "")
+    sx, _, sz = catmesh.POSE_JOINTS["tiller"]["shoulder"]
+    if boat_id in ("jon", "sail"):
+        shoulder = JON_STEER_SHOULDER if boat_id == "jon" else SAIL_STEER_SHOULDER
+        off_x, off_z = _cat_to_eye(sx, sz, JON_FACE_IN)
+        return helm.Station("tiller", shoulder[0] - off_x, FLOOR[boat_id], shoulder[1] - off_z, JON_FACE_IN)
+    if boat_id == "rowboat":
+        return ROWBOAT_STATION
+    if boat_id == "pontoon":
+        return PONTOON_STATION
+    model = getattr(state, "boat", None)
+    if model is not None and not model.handcrafted:
+        from .boatfamilies import station as family_station
+        return family_station(model)
+    return helm.Station("helm", 0.0, _floor_offset(state), 0.0)
+
+
+def tiller_rig(state) -> TillerRig | None:
+    """The tiller a `tiller` station steers by on `state`'s boat, or None for wheels, oars and paddles."""
+    boat_id = getattr(state, "boat_id", "")
+    if boat_id == "jon":
+        return JON_TILLER
+    if boat_id == "sail":
+        return SAIL_TILLER
+    model = getattr(state, "boat", None)
+    if model is not None and not model.handcrafted:
+        from .boatfamilies import tiller_rig as family_rig
+        return family_rig(model)
+    return None
+
+
+def _reach_angles(steer: float, st: helm.Station | None = None, rig: TillerRig | None = None
+                  ) -> tuple[float, float]:
     """Return shoulder/elbow yaw turns (radians) reaching the grip at clamped -1..1 `steer`.
 
     Solve the two horizontal links with the elbow outboard of the shoulder-paw line,
     rather than folded against the torso. Authored y coordinates hold the mitt just above
     the grip. Out-of-reach targets clamp to the links; geometry tests reject lost contact.
+    `st` and `rig` are the boat's tiller station and tiller; the jon's by default.
     """
     joints = catmesh.POSE_JOINTS["tiller"]
     sx, _, sz = joints["shoulder"]
@@ -77,9 +134,15 @@ def _reach_angles(steer: float) -> tuple[float, float]:
     pz = wz + (wz - ez) * 0.022 / fore_length
     ux, uz = ex - sx, ez - sz
     fx, fz = px - ex, pz - ez
-    grip = boatmesh.tiller_grip(min(max(float(steer), -1.0), 1.0))
-    dx, dz = float(grip[0]) - JON_STEER_SHOULDER[0], float(grip[2]) - JON_STEER_SHOULDER[1]
-    tx, tz = _cat_to_eye(dx, dz, -JON_FACE_IN)
+    if st is None:
+        shoulder, yaw = JON_STEER_SHOULDER, JON_FACE_IN
+    else:
+        at = st.to_eye((sx, 0.0, sz))
+        shoulder, yaw = (float(at[0]), float(at[2])), st.yaw
+    steer = min(max(float(steer), -1.0), 1.0)
+    grip = boatmesh.tiller_grip(steer) if rig is None or rig == JON_TILLER else boatmesh.tiller_grip(steer, rig)
+    dx, dz = float(grip[0]) - shoulder[0], float(grip[2]) - shoulder[1]
+    tx, tz = _cat_to_eye(dx, dz, -yaw)
     length = math.hypot(tx, tz)
     l1, l2 = math.hypot(ux, uz), math.hypot(fx, fz)
     d = min(max(length, abs(l1 - l2) + 1e-6), l1 + l2 - 1e-6)
@@ -107,8 +170,9 @@ class SkipperFigure:
     def place(self, state, boat_cam) -> actors.Actor:
         """The Skipper's actor at the helm of `state`'s boat as `boat_cam` (the eye camera) sees it.
 
-        The jon's shoulder stays at JON_STEER_SHOULDER, yawed inward by JON_FACE_IN.
-        Only its left arm follows steer (`params`); other boats keep the centreline helm.
+        The figure takes the boat's station (`station`): its pose, its feet or seat, and its
+        facing. The jon's shoulder stays at JON_STEER_SHOULDER, yawed inward by JON_FACE_IN;
+        on tiller boats only the left arm follows steer (`params`).
 
         Args:
             state: The live sim state (look, boat, steer).
@@ -118,24 +182,18 @@ class SkipperFigure:
             The figure's Actor, its x, y, z and yaw set for this frame.
         """
         look = skipperlook.saved(state)
-        jon = getattr(state, "boat_id", "") == "jon"
-        appearance = skipperlook.appearance(look, "tiller" if jon else "helm")
+        st = station(state)
+        appearance = skipperlook.appearance(look, st.pose)
         key = json.dumps(appearance, sort_keys=True)
         if key != self._key:
             self.actor = actors.Actor("skipper", look["name"], 0.0, 0.0, 0.0, 0.0, None, {}, [], SEED,
                                       appearance=appearance)
             self._key = key
-        floor = _floor_offset(state)
-        x, z = 0.0, 0.0
-        if jon:
-            sx, _, sz = catmesh.POSE_JOINTS["tiller"]["shoulder"]
-            off_x, off_z = _cat_to_eye(sx, sz, JON_FACE_IN)
-            x, z = JON_STEER_SHOULDER[0] - off_x, JON_STEER_SHOULDER[1] - off_z
-        foot = boat_cam.eye_to_world(np.array([x, floor, z], np.float32))
+        foot = boat_cam.eye_to_world(np.array([st.x, st.floor, st.z], np.float32))
         forward = np.asarray(boat_cam.forward, np.float32)
         actor = self.actor
         actor.x, actor.y, actor.z = (float(v) for v in foot)
-        actor.yaw = math.atan2(float(forward[0]), float(forward[2])) + (JON_FACE_IN if jon else 0.0)
+        actor.yaw = math.atan2(float(forward[0]), float(forward[2])) + st.yaw
         return actor
 
     def params(self, state, reduced_motion: bool) -> dict:
@@ -189,7 +247,8 @@ class SkipperFigure:
                                         / (0.5 * HAIL_SPEED_MPS))
         wave = (1.0 - catmotion.smoother((distance - (WAVE_BACK_M - 6.0)) / 6.0)) * slow if target else 0.0
         steer = float(getattr(state, "steer", 0.0))
-        reach, reach_fore = _reach_angles(steer) if getattr(state, "boat_id", "") == "jon" else (0.0, 0.0)
+        st = station(state)
+        reach, reach_fore = _reach_angles(steer, st, tiller_rig(state)) if st.pose == "tiller" else (0.0, 0.0)
         return actors.pose_state(actor, *(target or (None, None)), float(getattr(state, "anim", 0.0)), reduced_motion,
                                  gesture=wave, steer=steer, attention=attention, idle=True,
                                  reach=reach, reach_fore=reach_fore)
