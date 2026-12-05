@@ -240,6 +240,7 @@ class SavesMixin:
         self._heard_days = {}
         self.ui = UIState(mode="play", has_save=has_save, input_device=self.ui.input_device,
                           dialogue_content=self._npc_content)
+        self._recentre_look()  # an orbit left in another save does not carry into this one
         self._refresh_npcs()
         if has_save:
             state.toast(f"Loaded {slot.name}.")
