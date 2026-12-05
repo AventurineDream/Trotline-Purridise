@@ -180,6 +180,68 @@ def rename_slot(save_path: str | Path, old_slug: str, new_display: str,
     return slug, target
 
 
+def promote_slot(save_path: str | Path, slug: str,
+                 legacy_path: str | Path | None = None) -> tuple[Path, Path | None] | None:
+    """Make the named save ``slug`` the main save, keeping every save and its backups.
+
+    The main save (if there is one) first moves into a named slot of its own, keeping
+    the name it showed in the browser (``rename_slot`` with that name, which also retires
+    an install-era legacy save so startup cannot re-import it). Then the chosen slot's
+    save.json and backup directory move to the main save's place and its emptied
+    directory is removed. The promoted save keeps its own slot_name.
+
+    Returns ``(main_path, old_main_new_path)`` — the second is None when there was no
+    main save to move — or None when ``slug`` is empty, escaping, a symlink or missing.
+    If moving the chosen save fails, the old main save is moved back where it was
+    before the error propagates; I/O errors and invalid main-save JSON raise.
+    """
+    default = Path(save_path)
+    root = slot_root(default)
+    if not slug or slug in {".", ".."} or Path(slug).name != slug or "\\" in slug:
+        return None
+    source = root / slug / "save.json"
+    if not source.is_file() or source.is_symlink() or source.parent.is_symlink():
+        return None
+    old_main = None
+    if default.is_file() and not default.is_symlink():
+        moved = rename_slot(default, "", slot_display_name(default), legacy_path=legacy_path)
+        if moved is None:
+            return None
+        old_main = moved[1]
+    backup = default.parent / "backup"
+    slot_backup = source.parent / "backup"
+    moved_backup = False
+    try:
+        if slot_backup.is_dir() and not slot_backup.is_symlink() and not backup.exists():
+            slot_backup.rename(backup)
+            moved_backup = True
+        source.rename(default)
+    except OSError:
+        if moved_backup:
+            backup.rename(slot_backup)
+        if old_main is not None:
+            _restore_main(default, old_main)
+        raise
+    try:
+        source.parent.rmdir()
+    except OSError:
+        pass  # a stray file left behind: harmless, list_slots skips directories without a save
+    return default, old_main
+
+
+def _restore_main(default: Path, slot_path: Path) -> None:
+    """Undo the first half of promote_slot: move a just-demoted main save back home."""
+    slot_backup = slot_path.parent / "backup"
+    backup = default.parent / "backup"
+    if slot_backup.is_dir() and not backup.exists():
+        slot_backup.rename(backup)
+    slot_path.rename(default)
+    try:
+        slot_path.parent.rmdir()
+    except OSError:
+        pass
+
+
 def delete_slot(save_path: str | Path, slug: str,
                 legacy_path: str | Path | None = None) -> bool:
     """Delete one save beside the original save_path, with its backups.

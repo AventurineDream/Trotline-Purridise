@@ -230,6 +230,91 @@ class SlotStorageChecks(unittest.TestCase):
                 self.assertFalse(saveslots.delete_slot(self.default, slug))
         self.assertTrue((outside / "save.json").is_file())
 
+    def test_make_main_swaps_the_saves_and_their_backups(self):
+        """The chosen save takes the main place; the old main keeps its name as a slot."""
+        main_raw = {"version": 2, "money": 1, "v2": {"skipper": {"name": "Harbor"}}}
+        self.write_save(self.default, main_raw)
+        self.write_save(self.default.parent / "backup" / "briar.v1.main.json", {"main": True})
+        chosen_raw = {"version": 2, "money": 2, "slot_name": "Mochi", "future": [1]}
+        self.write_save(self.root / "mochi" / "save.json", chosen_raw)
+        self.write_save(self.root / "mochi" / "backup" / "briar.v1.mochi.json", {"mochi": True})
+        unrelated = self.default.parent / "keep.txt"
+        unrelated.write_text("untouched", encoding="utf-8")
+        main, old_main = saveslots.promote_slot(self.default, "mochi")
+        self.assertEqual((main, old_main), (self.default, self.root / "harbor" / "save.json"))
+        self.assertEqual(json.loads(self.default.read_text()), chosen_raw)
+        self.assertEqual(json.loads(old_main.read_text()), {**main_raw, "slot_name": "Harbor"})
+        self.assertEqual(sorted(p.name for p in (self.default.parent / "backup").iterdir()),
+                         ["briar.v1.mochi.json"])
+        self.assertEqual(sorted(p.name for p in (old_main.parent / "backup").iterdir()),
+                         ["briar.v1.main.json"])
+        self.assertFalse((self.root / "mochi").exists())
+        self.assertEqual(unrelated.read_text(), "untouched")
+        listed = saveslots.list_slots(self.default)
+        self.assertEqual([(slot.name, slot.is_default) for slot in listed],
+                         [("Mochi", True), ("Harbor", False)])
+
+    def test_make_main_with_no_main_save_just_moves_the_slot(self):
+        """After the main save was deleted, any named save can fill its place."""
+        raw = {"version": 2, "slot_name": "Bell"}
+        self.write_save(self.root / "bell" / "save.json", raw)
+        self.assertEqual(saveslots.promote_slot(self.default, "bell"), (self.default, None))
+        self.assertEqual(json.loads(self.default.read_text()), raw)
+        self.assertEqual([slot.slug for slot in saveslots.list_slots(self.default)], [""])
+
+    def test_make_main_retires_the_legacy_v1_with_the_old_main(self):
+        """Moving the old main aside must not let startup re-import the install-era save."""
+        self.write_save(self.default, {"version": 2, "money": 1})
+        self.write_save(self.root / "bell" / "save.json", {"version": 2, "slot_name": "Bell"})
+        legacy = self.default.parent / "install" / "saves" / "briar.json"
+        self.write_save(legacy, {"version": 1, "money": 1})
+        saveslots.promote_slot(self.default, "bell", legacy_path=legacy)
+        self.assertTrue(saveslots.legacy_retired(self.default))
+        self.assertTrue(legacy.is_file())
+
+    def test_make_main_refuses_the_main_missing_or_escaping_slots(self):
+        """Nothing moves for the main itself, absent slots, traversal or links."""
+        self.write_save(self.default, {"version": 2, "money": 1})
+        before = self.default.read_bytes()
+        outside = self.default.parent / "outside"
+        self.write_save(outside / "save.json", {"version": 2})
+        self.root.mkdir()
+        slugs = ["", "missing", "../outside", "..", "a\\b"]
+        try:
+            (self.root / "link").symlink_to(outside, target_is_directory=True)
+            slugs.append("link")
+        except OSError:
+            pass
+        for slug in slugs:
+            with self.subTest(slug=slug):
+                self.assertIsNone(saveslots.promote_slot(self.default, slug))
+        self.assertEqual(self.default.read_bytes(), before)
+        self.assertTrue((outside / "save.json").is_file())
+        self.assertEqual([slot.slug for slot in saveslots.list_slots(self.default)], [""])
+
+    def test_a_failed_make_main_puts_the_old_main_back(self):
+        """If the chosen save cannot move, both saves end where they started."""
+        self.write_save(self.default, {"version": 2, "money": 1})
+        self.write_save(self.default.parent / "backup" / "briar.v1.main.json", {"main": True})
+        chosen = self.root / "mochi" / "save.json"
+        self.write_save(chosen, {"version": 2, "slot_name": "Mochi"})
+        self.write_save(chosen.parent / "backup" / "briar.v1.mochi.json", {"mochi": True})
+        real_rename = Path.rename
+
+        def failing(path, target):
+            if path == chosen:
+                raise OSError("disk says no")
+            return real_rename(path, target)
+
+        with patch.object(Path, "rename", failing), self.assertRaises(OSError):
+            saveslots.promote_slot(self.default, "mochi")
+        self.assertEqual(json.loads(self.default.read_text())["money"], 1)
+        self.assertTrue((self.default.parent / "backup" / "briar.v1.main.json").is_file())
+        self.assertTrue(chosen.is_file())
+        self.assertTrue((chosen.parent / "backup" / "briar.v1.mochi.json").is_file())
+        self.assertEqual([slot.slug for slot in saveslots.list_slots(self.default)],
+                         ["", "mochi"])
+
 
 class _SlotSessionFixture:
     """Share temporary saves and real menu-entry helpers, not inherited test cases."""
@@ -542,10 +627,10 @@ class SlotSessionChecks(_SlotSessionFixture, unittest.TestCase):
             self.session._keys(Keys(pressed={"d"}), 0)
         self.session._keys(Keys(pressed={"return"}), 0)
 
-    def test_delete_sits_between_new_save_and_back_and_asks_first(self):
+    def test_delete_sits_after_new_save_and_asks_first(self):
         """#205: Delete opens a confirmation; Esc backs out with the save intact."""
         from .ui import SLOT_ACTIONS
-        self.assertEqual(SLOT_ACTIONS[2:], ("New save", "Delete", "Back"))
+        self.assertEqual(SLOT_ACTIONS[2:], ("New save", "Delete", "Make main", "Back"))
         slot = self.seed_slot("Mochi", 321)
         self.enter_browser()
         self.session._keys(Keys(pressed={"s"}), 0)
@@ -595,6 +680,95 @@ class SlotSessionChecks(_SlotSessionFixture, unittest.TestCase):
         self.session.tick(Keys(quit=True), 0)
         self.assertFalse(active.path.exists())
         self.assertEqual(title_options(self.session.ui.has_save)[0], "Start the morning")
+
+    def make_main(self, slot):
+        """Select slot in the browser and press Make main on the action row."""
+        self.enter_browser()
+        self.session.ui.slot_i = next(i for i, entry in enumerate(self.session.ui.slots)
+                                      if entry.path == slot.path)
+        self.choose_action("Make main")
+
+    def test_make_main_on_the_save_in_play_keeps_autosave_on_it(self):
+        """The active save becomes main; its later autosaves land at the main path."""
+        self.session.save()
+        old_money = self.session.state.money
+        active = self.seed_slot("Mochi", 321)
+        self.session._load_slot(active)
+        self.make_main(active)
+        self.assertEqual(self.session.ui.mode, "saves")
+        self.assertIn("Mochi is now the main save", self.session.ui.note)
+        self.assertEqual(self.session.save_path, self.default)
+        self.assertEqual(self.session.ui.slots[0].name, "Mochi")
+        self.assertTrue(self.session.ui.slots[0].is_default)
+        self.assertEqual(self.session.ui.slot_i, 0)
+        self.session.state.money = 999
+        self.session.save()
+        self.assertEqual(json.loads(self.default.read_text())["money"], 999)
+        self.assertFalse(active.path.exists())
+        demoted = self.session.ui.slots[1]
+        self.assertFalse(demoted.is_default)
+        self.assertEqual(json.loads(demoted.path.read_text())["money"], old_money)
+
+    def test_make_main_while_playing_the_old_main_follows_it_to_its_new_slot(self):
+        """Playing the main save: it moves aside, keeps its name, and autosaves follow it."""
+        self.session.save()
+        other = self.seed_slot("Bell", 222)
+        self.make_main(other)
+        self.assertEqual(json.loads(self.default.read_text())["money"], 222)
+        self.assertNotEqual(self.session.save_path, self.default)
+        self.assertTrue(self.session.save_path.is_file())
+        name = self.session.state.unknown_save_fields["slot_name"]
+        self.session.state.money = 5
+        self.session.save()
+        self.assertEqual(json.loads(self.default.read_text())["money"], 222)
+        saved = json.loads(self.session.save_path.read_text())
+        self.assertEqual((saved["money"], saved["slot_name"]), (5, name))
+        self.assertIn(name, [slot.name for slot in self.session.ui.slots[1:]])
+
+    def test_the_main_save_opens_at_the_next_launch(self):
+        """What startup reads (the main path) is the chosen save after Make main."""
+        self.session.save()
+        chosen = self.seed_slot("Launch Cat", 4321)
+        self.make_main(chosen)
+        self.assertEqual(State.load(self.default, self.world).money, 4321)
+
+    def test_make_main_on_the_main_save_or_in_devmode_changes_nothing(self):
+        """Main is already main; Devmode never moves files."""
+        self.session.save()
+        before = self.default.read_bytes()
+        self.enter_browser()
+        self.session.ui.slot_i = 0
+        self.choose_action("Make main")
+        self.assertIn("already the main save", self.session.ui.note)
+        self.assertEqual(self.default.read_bytes(), before)
+        slot = self.seed_slot("Stored Cat", 555)
+        dev = Session(self.world, self.default, State.new(self.world, seed=144), False, dev=True)
+        dev._open_saves()
+        dev.ui.slot_i = 1
+        from .ui import SLOT_ACTIONS
+        dev.ui.slot_action_i = SLOT_ACTIONS.index("Make main")
+        dev._keys(Keys(pressed={"return"}), 0)
+        self.assertIn("Devmode", dev.ui.note)
+        self.assertEqual(self.default.read_bytes(), before)
+        self.assertTrue(slot.path.is_file())
+
+    def test_make_main_after_deleting_the_active_main_never_writes_the_old_state_over_it(self):
+        """A deleted save in memory stays detached even though its old path is main again."""
+        self.session.save()
+        self.session.state.money = 13
+        self.enter_browser()
+        self.choose_action("Delete")
+        self.session._keys(Keys(pressed={"return"}), 0)
+        self.assertFalse(self.default.exists())
+        other = self.seed_slot("Bell", 222)
+        self.session._open_saves()
+        self.session.ui.slot_i = 1
+        self.choose_action("Make main")
+        self.assertEqual(json.loads(self.default.read_text())["money"], 222)
+        self.session.save()
+        self.session.tick(Keys(quit=True), 0)
+        self.assertEqual(json.loads(self.default.read_text())["money"], 222)
+        self.assertFalse(other.path.exists())
 
     def test_devmode_does_not_delete_saves(self):
         """Devmode keeps every file on disk, as it does for Rename."""
@@ -696,6 +870,19 @@ class SlotPointerChecks(_SlotSessionFixture, unittest.TestCase):
         self.assertFalse(doomed.path.exists())
         self.assertTrue(kept.path.is_file())
         self.assertFalse(self.session.ui.slot_deleting)
+
+    def test_displayed_make_main_button_swaps_the_selected_save(self):
+        """Click a save row's neighbour button: the chosen save becomes main."""
+        self.session.save()
+        chosen = self.seed_slot("Clicked Main", 77)
+        self.enter_browser()
+        self.session.ui.slot_i = next(i for i, slot in enumerate(self.session.ui.slots)
+                                      if slot.path == chosen.path)
+        self.draw()
+        from .ui import SLOT_ACTIONS
+        self.click_target("slot_action_i", SLOT_ACTIONS.index("Make main"))
+        self.assertEqual(json.loads(self.default.read_text())["money"], 77)
+        self.assertEqual(self.session.ui.slots[0].name, "Clicked Main")
 
     def test_slot_fields_invalidate_previously_displayed_pointer_targets(self):
         """Every browser field that affects content or selection participates in identity."""
