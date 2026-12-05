@@ -43,7 +43,9 @@ Reed Passage. [Lake framework](docs/issue-51/README.md) · [Fish data and captur
   thermocline scanner, zero-G winch.
 - **Cozy by default** (nothing can be lost), plus an opt-in **Old Salt** routine
   mode.
-- **Built to a 3 GB RAM cap** with fully procedural art.
+- **Built to a 3 GB RAM cap** with fully procedural art and sound: every call, splash,
+  chime and engine note is synthesised (`fishing/cuesynth.py`, `fishing/audiosynth.py`), and
+  every sound has a caption.
 
 ## Playing
 

@@ -39,6 +39,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 
 from . import audiosynth as synth
+from . import cuesynth as cues
 from . import calendar, detail, encounter, runloop, songs, soundscape, verify
 from .audio import (
     BED_CAP_BYTES,
@@ -48,7 +49,6 @@ from .audio import (
     Audio,
     _BedStore,
     _copy_worker_output,
-    _soundscape_cue,
     _store_for,
     _unlink,
     shutdown_stores,
@@ -68,7 +68,7 @@ NATURE_TRIM_DB = -12.0  # nature sits at about a quarter of its authored level (
 NATURE_BAND = (AMBIENCE_BAND[0] + NATURE_TRIM_DB, AMBIENCE_BAND[1] + NATURE_TRIM_DB)
 PROPULSION_BAND = (-35.0 + NATURE_TRIM_DB, -20.0)  # the old floor leaned on the nature beds
 JUMP_LIMIT = 0.25          # full-scale units per 44.1 kHz sample; a click is a step this big
-CUE_KINDS = ("bite", "splash", "sell", "click", "error", "bot", "loon", "gull", "frog", "twinkle")
+CUE_KINDS = soundscape.KINDS  # every one-shot the game plays (cuesynth.RECIPES)
 
 SCENES = {
     **{f"{lake}-{when}": dict(lake_id=lake, hour=hour)
@@ -389,6 +389,46 @@ class Cues(unittest.TestCase):
             self.assertEqual(session.sound, expected)
             self.assert_captioned(session, [session.sound])
 
+    def test_the_boat_answers_its_controls_with_captioned_sounds(self):
+        session = self.session(self.state(1440 + 300))
+        state = session.state
+        state.anchored = False
+        heard = []
+        for action in (session._anchor, session._anchor, session._engine, session._engine):
+            session.sound = None
+            action()
+            heard.append(session.sound)
+        first = "engine_start" if state.engine_on else "engine_stop"
+        self.assertEqual(heard[:2], ["anchor_drop", "anchor_up"])
+        self.assertEqual(set(heard[2:]), {"engine_start", "engine_stop"})
+        self.assertEqual(heard[3], first)
+
+        def toggle_sail():
+            state.sail_raised = not state.sail_raised
+
+        with patch.object(state, "toggle_sail", side_effect=toggle_sail):
+            for expected in ("sail_up", "sail_down"):
+                session._sail()
+                self.assertEqual(session.sound, expected)
+        self.assert_captioned(session, heard + ["sail_up", "sail_down"])
+        # A refusal is a toast, not a sail sound.
+        session.sound = None
+        with patch.object(state, "toggle_sail", return_value="This boat has no sail."):
+            session._sail()
+        self.assertIsNone(session.sound)
+
+    def test_hauling_a_line_from_the_check_menu_sounds_the_wet_line(self):
+        session = self.session(self.state(1440 + 300))
+        session.ui.mode, session.ui.check_line, session.ui.check_i = "check", 0, 0
+        session.sound = None
+        pull = SimpleNamespace(kind="pull", arg=None)
+        with patch("fishing.sessionhaul.check_rows", return_value=[pull]), \
+                patch.object(session.state, "lines", [SimpleNamespace()]), \
+                patch.object(session.state, "pull_line", return_value=None), patch.object(session, "save"):
+            session._check_keys(Keys(pressed={"return"}), 0.05)
+        self.assertEqual(session.sound, "line_pull")
+        self.assert_captioned(session, [session.sound])
+
     def test_hook_count_increase_emits_a_captioned_bite(self):
         session = self.session(self.state(1440 + 300))
         state = session.state
@@ -647,7 +687,7 @@ class CueBuildStop(unittest.TestCase):
             stop.set()  # quit arrives while the first cue is built
             return np.zeros((2, 4), np.float32)
 
-        with patch.object(synth, "build_cue", side_effect=build_cue):
+        with patch.object(cues, "build_cue", side_effect=build_cue):
             store._cues_here(stop)
         self.assertEqual(len(built), 1)
 
@@ -742,7 +782,7 @@ class ClosedStore(unittest.TestCase):
             builders.append(threading.current_thread())
             return np.zeros((4, 2), np.float32)
 
-        with patch.object(synth, "build_cue", side_effect=build_cue):
+        with patch.object(cues, "build_cue", side_effect=build_cue):
             first = self.store.cue("bite", 0)
             second = self.store.cue("bite", 0)
         self.assertIs(first, second)  # the second read is cached, not rebuilt
@@ -758,11 +798,11 @@ class ClosedStore(unittest.TestCase):
             builders.append(threading.current_thread())
             return np.zeros((4, 2), np.float32)
 
-        with patch.object(synth, "stroke", side_effect=stroke):
+        with patch.object(cues, "stroke", side_effect=stroke):
             first = self.store.strokes()
             second = self.store.strokes()
         self.assertIs(first, second)  # the same cached list is reused, not rebuilt
-        self.assertEqual(len(builders), synth.STROKE_VARIANTS)
+        self.assertEqual(len(builders), cues.STROKE_VARIANTS)
         self.assertTrue(all(t is threading.current_thread() for t in builders))  # no pool
         self.assertEqual((self.store._pool, self.store._song_pool, self.store._cue_job),
                          (None, None, None))
@@ -935,21 +975,23 @@ class AudioChecks(unittest.TestCase):
             # A >= 4 ms raised-cosine attack reaches only ~15% by 1 ms.
             self.assertLess(float(env[:first].max()), 0.25 * settled, kind)
 
-    def test_authored_soundscape_cues_keep_their_original_tones(self):
-        """V1-38 story calls must not degrade to generic synth beeps."""
-        for kind in (name for name in soundscape.KINDS if name not in synth.CUE_PEAK_DB):
+    def test_every_sound_has_its_own_recipe_and_one_source(self):
+        """No captioned sound falls back to the generic click, each variant differs, and the mono
+        `soundscape.tone` is the very cue the mixer plays, folded down (V1-38)."""
+        self.assertEqual(set(soundscape.KINDS), set(cues.RECIPES))
+        self.assertEqual(set(cues.CUE_PEAK_DB), set(cues.RECIPES))
+        for kind in soundscape.KINDS:
             with self.subTest(kind=kind):
-                source = soundscape.tone(kind).astype(np.float32) / np.float32(32767.0)
-                count = int(round(len(source) * self.rate / soundscape.SR))
-                positions = np.arange(count, dtype=np.float32) * np.float32(soundscape.SR / self.rate)
-                left = np.floor(positions).astype(np.intp)
-                right = np.minimum(left + 1, len(source) - 1)
-                fraction = positions - left
-                expected = source[left] + (source[right] - source[left]) * fraction
-                actual = self.audio._tone(kind)
-                self.assertEqual(actual.shape, (count, 2), kind)
-                np.testing.assert_allclose(actual[:, 0], expected, atol=1e-7)
-                np.testing.assert_array_equal(actual[:, 0], actual[:, 1])
+                built = cues.build_cue(kind, soundscape.SR, 0)
+                self.assertEqual(built.dtype, np.int16)
+                folded = ((built[:, 0].astype(np.int32) + built[:, 1]) // 2).astype(np.int16)
+                np.testing.assert_array_equal(soundscape.tone(kind), folded)
+                if kind != "click":
+                    self.assertFalse(np.array_equal(built, cues.build_cue("click", soundscape.SR, 0)))
+                variants = [cues.build_cue(kind, soundscape.SR, v) for v in range(cues.CUE_VARIANTS.get(kind, 1))]
+                for i, first in enumerate(variants):
+                    for second in variants[i + 1:]:
+                        self.assertFalse(np.array_equal(first, second))
 
     def test_nature_is_trimmed_to_a_quarter_and_rain_and_sfx_are_not(self):
         """#168: nature beds and scheduled calls play at NATURE_TRIM of their authored amplitude;

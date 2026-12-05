@@ -174,16 +174,21 @@ class PlayMixin:
 
     def _anchor(self):
         self.state.set_anchored(not self.state.anchored)
+        self.sound = "anchor_drop" if self.state.anchored else "anchor_up"
 
     def _sail(self):
         error = self.state.toggle_sail()
         if error:
             self.state.toast(error)
+        else:
+            self.sound = "sail_up" if self.state.sail_raised else "sail_down"
 
     def _engine(self):
         error = self.state.toggle_engine()
         if error:
             self.state.toast(error)
+        else:
+            self.sound = "engine_start" if self.state.engine_on else "engine_stop"
 
     def _bot(self):
         sound = summon_bot(self.state, self.world)
