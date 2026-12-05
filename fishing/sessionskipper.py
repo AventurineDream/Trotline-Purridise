@@ -259,4 +259,5 @@ class SkipperMixin:
         self._title_catchup_pending = False
         self.ui = UIState(mode="play", input_device=self.ui.input_device,
                           dialogue_content=self._npc_content)
+        self._recentre_look()  # a new morning starts behind the bow, whatever the last game left
         self.save()
