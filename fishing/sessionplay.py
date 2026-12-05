@@ -88,6 +88,7 @@ class PlayMixin:
         settings = self.state.v2.setdefault("settings", {})
         third = settings.get("third_person") is not True
         settings["third_person"] = third
+        self._recentre_look()
         self.state.toast("Third-person view." if third else "First-person view.")
         self.save()
 

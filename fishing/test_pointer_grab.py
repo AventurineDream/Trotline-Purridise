@@ -27,10 +27,13 @@ class PointerConfinementChecks(unittest.TestCase):
         platform = self.sync("play")
         platform.set_pointer_visible.assert_called_once_with(False)
         platform.set_pointer_grab.assert_called_once_with(True)
+        # Relative motion: a sweep never stops at the window edge, so the orbit goes round.
+        platform.set_pointer_relative.assert_called_once_with(True)
 
     def test_play_without_focus_releases_the_grab(self):
         platform = self.sync("play", focused=False)
         platform.set_pointer_grab.assert_called_once_with(False)
+        platform.set_pointer_relative.assert_called_once_with(False)
 
     def test_menus_show_the_pointer_and_release_it(self):
         for mode in ("pause", "settings", "journal", "help", "title", "chart"):
@@ -38,11 +41,13 @@ class PointerConfinementChecks(unittest.TestCase):
                 platform = self.sync(mode)
                 platform.set_pointer_visible.assert_called_once_with(True)
                 platform.set_pointer_grab.assert_called_once_with(False)
+                platform.set_pointer_relative.assert_called_once_with(False)
 
     def test_whale_return_shows_the_pointer_but_keeps_play_confined(self):
         platform = self.sync("play", whale_return=True)
         platform.set_pointer_visible.assert_called_once_with(True)
         platform.set_pointer_grab.assert_called_once_with(True)
+        platform.set_pointer_relative.assert_called_once_with(False)  # its skip button is clicked
 
 
 class PlatformGrabChecks(unittest.TestCase):
@@ -77,6 +82,32 @@ class PlatformGrabChecks(unittest.TestCase):
         self.assertEqual(getter(self.platform.window), 1)
         self.platform.set_pointer_grab(False)
         self.assertEqual(getter(self.platform.window), 0)
+
+    def test_relative_mode_calls_sdl_only_when_the_state_changes(self):
+        original = self.platform._set_relative
+        if original is None:
+            self.skipTest("linked SDL has no SDL_SetRelativeMouseMode")
+        with patch.object(self.platform, "_set_relative", wraps=original) as spy:
+            self.platform.set_pointer_relative(True)
+            self.platform.set_pointer_relative(True)
+            self.assertEqual(spy.call_count, 1)
+            self.platform.set_pointer_relative(False)
+            self.assertEqual(spy.call_count, 2)
+
+    def test_releasing_the_grab_releases_relative_mode(self):
+        spy = Mock(return_value=0)
+        with patch.object(self.platform, "_set_relative", spy):
+            self.platform.set_pointer_relative(True)
+            self.platform.set_pointer_grab(False)
+        self.assertEqual([c.args for c in spy.call_args_list], [(1,), (0,)])
+        self.assertFalse(self.platform._pointer_relative)
+
+    def test_relative_mode_is_a_noop_without_the_sdl_symbol(self):
+        platform = Platform.__new__(Platform)
+        platform._set_relative = None
+        platform._pointer_relative = None
+        platform.set_pointer_relative(True)
+        self.assertIsNone(platform._pointer_relative)
 
     def test_grab_is_a_noop_without_the_sdl_symbol(self):
         platform = Platform.__new__(Platform)
