@@ -160,6 +160,11 @@ def draw(painter, frame, state, world, content, camera) -> list:
         label = distance_label(state, mark)
         sx, sy, on_screen, direction = screen_place(camera, mark.x, HOVER_M + bob, mark.z, w, h)
         if on_screen:
+            # Under a HUD panel (last frame's, the layout holds still) it slides down to just
+            # below the panel, still on its stem, so a high third-person view keeps it readable.
+            for px, py, pw, ph in getattr(painter, "_last_hud_rects", ()) or ():
+                if px - size <= sx <= px + pw + size and py - size - text_h <= sy <= py + ph + size:
+                    sy = py + ph + size + 4
             # A dotted stem down to the water, so the diamond reads as standing over its place.
             foot = screen_place(camera, mark.x, 0.0, mark.z, w, h)
             if foot[2]:

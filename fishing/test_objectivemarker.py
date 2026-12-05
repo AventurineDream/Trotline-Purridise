@@ -173,6 +173,20 @@ class ObjectiveMarker(MarkerPlay):
         self.assertEqual(len(found), 1)
         self.assertIn(found[0].kind, ("cat", "landing"))
 
+    def test_a_marker_under_a_hud_panel_slides_below_it(self):
+        self.play_chapter_one_meet()
+        row = place("briar:reed_edge_2")[1]
+        self.look_at(row["x"], row["z"])
+        _frame, drawn, _cam = self.frame()
+        x, y, label = drawn[0]
+        panel = (int(x) - 100, int(y) - 40, 200, 80)
+        self.painter._last_hud_rects = [panel]
+        frame, moved, _cam = self.frame()
+        mx, my, _label = next(d for d in moved if d[2] == label)
+        self.assertEqual(mx, x)
+        self.assertGreater(my, panel[1] + panel[3])
+        self.assertGreater(self.gold_near(frame, mx, my), 20)
+
     def test_inside_a_place_it_reads_here(self):
         self.play_chapter_one_meet()
         mark = objectivemarker.targets(self.state, self.world, self.content)[0]

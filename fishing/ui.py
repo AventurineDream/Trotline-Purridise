@@ -944,7 +944,9 @@ class UI:
             text_size = 1
         self._text_scale = TEXT_SIZE_SCALES[text_size]
         self._dyslexia_font = bool(settings.get("dyslexia_font", False))
-        # HUD top panels and play prompts this frame; toasts keep clear of them.
+        # HUD top panels and play prompts this frame; toasts keep clear of them. The last
+        # frame's stay readable (the objective marker is painted before this frame's HUD).
+        self._last_hud_rects = list(getattr(self, "_hud_rects", None) or ())
         self._hud_rects = []
         mode = ui.mode
         h, w = frame.shape[:2]
