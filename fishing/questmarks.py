@@ -50,6 +50,9 @@ class Mark:
         next: The place to go to now: the next of an ordered run, or any unfinished place.
         order: The 1-based place in an ordered run; 0 when the order doesn't matter.
         scout: Bot scouts here (a scout_report step), so sending him should head for it.
+        inner_radius: For a ring-shaped area ("anywhere near the landing"), the radius of the
+            hole in its middle, else 0. A ring surrounds its centre rather than marking a spot:
+            its centre is not even in it, so nothing should point at the centre.
     """
 
     quest_id: str
@@ -64,6 +67,12 @@ class Mark:
     next: bool = True
     order: int = 0
     scout: bool = False
+    inner_radius: float = 0.0
+
+    @property
+    def around(self) -> bool:
+        """A ring of water around its centre (somewhere near), not a place to go to."""
+        return self.inner_radius > 0.0
 
 
 def _steps(definition: dict) -> list:
@@ -167,14 +176,17 @@ def _ref_mark(world, ref: str, **fields) -> Mark | None:
     found = place(ref)
     if found is not None:
         kind, row = found
+        inner = 0.0
         if "x" in row:
             x, z = float(row["x"]), float(row["z"])
             radius = float(row.get("r", 0.0))
+            inner = float(row.get("inner_r", 0.0))
         else:
             pts = row["points"]
             x, z = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
             radius = max(math.hypot(p[0] - x, p[1] - z) for p in pts)
-        return Mark(x=x, z=z, radius=radius, label=row.get("name", ref), kind=kind, **fields)
+        return Mark(x=x, z=z, radius=radius, label=row.get("name", ref), kind=kind,
+                    inner_radius=inner, **fields)
     zone = ref.split(":", 1)[1]
     point = zone_point(world, zone)
     if point is None:

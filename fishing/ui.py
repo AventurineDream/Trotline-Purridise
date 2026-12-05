@@ -2353,6 +2353,7 @@ class UI:
     def _plot_quest_marks(self, frame, quest_marks, x, y, mw, mh, large=False) -> list:
         """Ring each quest place to scale and pin it with a gold diamond; done places are hollow.
 
+        A ring-shaped place ("anywhere near the landing") is drawn as its outline alone.
         Ordered runs carry their number beside the pin. Returns the (x, y, radius) frame
         pixels each pin covers, for the resident pins to step around.
         """
@@ -2368,6 +2369,8 @@ class UI:
             colour = QUEST_DONE if mark.done else QUEST_GOLD
             if ring >= size + 2:
                 self._ring(frame, px, py, ring, colour)
+            if mark.around:
+                continue  # "somewhere near": the ring is the place; no pin on its centre
             self._shape(frame, "diamond ring" if mark.done else "diamond", px, py,
                         size if mark.next or mark.done else size - 1, colour)
             if mark.order and large:
