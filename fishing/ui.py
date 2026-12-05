@@ -2583,7 +2583,7 @@ class UI:
         y = margin + int(140 * unit) + 18
         for raw_text, _ttl in state.toasts[-3:]:
             text = _toast_for_device(raw_text, input_device)
-            if raw_text == "Shall we add that?":
+            if str(raw_text).endswith("Shall we add that?"):  # alone or on a bite's notice
                 text += " Hold Y to read." if input_device == "gamepad" else " J reads the page."
             text = self._trim(text, size, w - 48, "sans")
             tw = self._measure(text, size, "sans") + 16
@@ -3693,6 +3693,7 @@ _HELP = (
         "There is no rod and reel. The lines do the fishing.",
         "Idle the boat, point at open water, and set.",
         "Each hook takes one bait. A line can mix up to three.",
+        "Open water bites about half the hooks in 12 hours.",
         "Corks mark the hooks. A flag means a fish is on.",
         "Tired fish go red on the chart, about four hours left.",
         "The landing and water around it are a no-line zone.",

@@ -248,9 +248,13 @@ ZONE_FALLBACK_MULTIPLIER = _LAKE_CONTENT["zone_fallback_multiplier"]
 ZONE_NAME = {row["id"]: row["name"] for row in _LAKE_CONTENT["zones"]}
 LAKES = {row["id"]: {key: value for key, value in row.items()
                       if key not in ("id", "species_count", "species_ids", "rate_multipliers", "zone_labels",
-                                     "loading_quips")}
+                                     "loading_quips", "fish_price_scale")}
          for row in _LAKE_CONTENT["lakes"]}
 LAKE_SPECIES_IDS = {row["id"]: tuple(row["species_ids"]) for row in _LAKE_CONTENT["lakes"]}
+# What each lake's buyer pays against a species' list price. Bites come at the same pace in
+# every lake's open water (catchpace), so the later, richer waters pay less a pound to keep
+# each chapter's earnings where the pacing report wants them.
+LAKE_PRICE_SCALE = {row["id"]: float(row.get("fish_price_scale", 1.0)) for row in _LAKE_CONTENT["lakes"]}
 # Loading-card lines: shared ones suit any water, each lake's own are unique to it.
 LOADING_QUIPS = tuple(_LAKE_CONTENT["loading_quips"])
 LAKE_LOADING_QUIPS = {row["id"]: tuple(row["loading_quips"]) for row in _LAKE_CONTENT["lakes"]}
@@ -430,8 +434,10 @@ def quality_name(q: float) -> str:
     return "tired"
 
 
-def fish_value(species_id: str, weight: float, quality: float) -> float:
-    return round(SPECIES_BY_ID[species_id].price * weight * quality, 2)
+def fish_value(species_id: str, weight: float, quality: float, lake_id: str | None = None) -> float:
+    """Sale value in dollars; `lake_id` applies that lake's buyer (LAKE_PRICE_SCALE)."""
+    scale = LAKE_PRICE_SCALE.get(lake_id, 1.0) if lake_id is not None else 1.0
+    return round(SPECIES_BY_ID[species_id].price * scale * weight * quality, 2)
 
 
 def weight_string(weight: float) -> str:

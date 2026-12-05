@@ -127,7 +127,7 @@ def expected_day_value(world, lake, x, z, bait, silent=False) -> float:
             if rate > 0:
                 sp = SPECIES_BY_ID[sid]
                 weight = sp.min_lb + (sp.max_lb - sp.min_lb) * 0.39  # E[u**1.55]
-                total += rate * fish_value(sid, weight, 1.0)
+                total += rate * fish_value(sid, weight, 1.0, lake)
     return total
 
 
@@ -436,8 +436,10 @@ def first_catch(seed: int) -> dict:
 # --- how often the game speaks up -------------------------------------------------------
 
 # No spec figure: V1-44's own limits for the first game day, the busiest by design (every
-# species is new, so most catches bring a book prompt as well as the bite notice).
-PROMPTS_PER_MIN_MAX = 2.0   # toasts a real minute, on average
+# species is new, so most catches bring a book prompt, which rides on the bite's notice).
+# The catch-rate baseline (a dozen worm hooks take about six fish in twelve hours) brings
+# about 20 bites on the first day where there were 9, so the cap moved from 2.0 with it.
+PROMPTS_PER_MIN_MAX = 3.25  # toasts a real minute, on average
 BOT_LINES_PER_MIN_MAX = 0.5  # Bot's own lines; before V1-44 he said "Fish on" at every bite (0.68)
 
 

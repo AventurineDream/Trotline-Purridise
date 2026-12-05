@@ -1139,7 +1139,8 @@ class _ContentV2Validator:
             "id", "name", "landing", "region", "blurb", "species_count", "species_ids",
             "zone_ids", "zone_labels", "palette", "placeholder", "unlock_chapter",
             "travel_caption", "loading_quips", "lake_days"}, {"rate_multipliers", "placeholder_depths",
-                                                              "environment", "areas", "waypoints"})
+                                                              "environment", "areas", "waypoints",
+                                                              "fish_price_scale"})
         self.require_saved_ids(lakes_file, "zones", zones)
         self.require_saved_ids(lakes_file, "lakes", lakes)
         if lakes_file not in self.unavailable_files and not {"briar", "cedar"}.issubset(lakes):
@@ -1358,6 +1359,10 @@ class _ContentV2Validator:
                 self.error(lakes_file, where + ".zone_ids", "must include landing and open")
             self.number(lakes_file, where + ".unlock_chapter", row.get("unlock_chapter"),
                         integer=True, minimum=0, maximum=5)
+            if "fish_price_scale" in row:
+                # What the lake's buyer pays against the species' list price (data.fish_value).
+                self.number(lakes_file, where + ".fish_price_scale", row.get("fish_price_scale"),
+                            minimum=.05, maximum=5)
             self.text(lakes_file, where + ".travel_caption", row.get("travel_caption"))
             self.loading_quips(lakes_file, where + ".loading_quips", row.get("loading_quips"),
                                LOADING_QUIPS_PER_LAKE_MIN, quip_owners)

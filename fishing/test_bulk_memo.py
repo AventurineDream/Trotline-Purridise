@@ -19,7 +19,7 @@ import math
 import unittest
 from unittest.mock import patch
 
-from . import bottools, sim
+from . import bottools, catchpace, sim
 from .data import hour_of_day
 from .sim import Hook, SetLine, State
 from .world import World
@@ -178,9 +178,17 @@ class BulkMemoChecks(unittest.TestCase):
     def assert_same_replay(self, world, build, seconds):
         """Replay `build` memoized, small-memoized and memo-free; all must land alike.
 
+        The soak ramp's 30-hour promise is switched off here, so hooks that barely bite stay
+        baited through the long soak and keep asking the memo; the ramp stays outside the
+        memo's key either way (test_catchpace keeps the promise).
+
         Returns:
             The memo-free outcome, for the scenario's own preconditions.
         """
+        with patch.multiple(catchpace, MAX_SOAK_H=math.inf, SOAK_RAMP_START_H=math.inf):
+            return self._assert_same_replay(world, build, seconds)
+
+    def _assert_same_replay(self, world, build, seconds):
         free, free_reads = replay(world, build, seconds, memo_free())
         memo, memo_reads = replay(world, build, seconds)
         small, small_reads = replay(world, build, seconds, small_memo())
