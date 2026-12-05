@@ -235,7 +235,13 @@ def set_linux_runpaths(folder: Path) -> None:
             subprocess.run([patchelf, "--set-rpath", "$ORIGIN", str(library)], check=True)
 
 
-def pyinstaller_command(libraries: list[Path]) -> list[str]:
+# Executable icons, from scripts/build_icons.py. Linux has no executable icon: the game
+# sets its window icon itself (fishing/appicon.py), as it does on every platform.
+EXECUTABLE_ICONS = {"windows": ROOT / "art" / "icons" / "app" / "app-icon.ico",
+                    "macos": ROOT / "art" / "icons" / "app" / "app-icon.icns"}
+
+
+def pyinstaller_command(libraries: list[Path], label: str = "") -> list[str]:
     sep = os.pathsep
     command = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--console",
@@ -252,6 +258,9 @@ def pyinstaller_command(libraries: list[Path]) -> list[str]:
         "--add-data", f"{STAGE / 'fonts'}{sep}fishing/assets/fonts",
         "--add-data", f"{STAGE / 'licenses'}{sep}licenses",
     ]
+    icon = EXECUTABLE_ICONS.get(label)
+    if icon is not None and icon.is_file():
+        command += ["--icon", str(icon)]
     for library in libraries:
         command += ["--add-binary", f"{library}{sep}."]
     command.append(str(ROOT / "scripts" / "package_entry.py"))
@@ -267,7 +276,7 @@ def build_bundle(label: str, sdl_dir: Path | None, font_dir: Path | None) -> Pat
     (STAGE / "licenses" / "README.txt").write_text(MANIFEST, encoding="utf-8")
     print(f"staged SDL: {', '.join(p.name for p in libraries)}")
     print(f"staged fonts: {', '.join(fonts)}")
-    subprocess.run(pyinstaller_command(libraries), cwd=ROOT, check=True)
+    subprocess.run(pyinstaller_command(libraries, label), cwd=ROOT, check=True)
     bundle = DIST / APP
     executable = bundle / (f"{APP}.exe" if label == "windows" else APP)
     if not executable.is_file():
