@@ -339,12 +339,15 @@ story shots take priority; the selected view returns when staging ends.
 sideways turns the view, and moving it up looks up. Off, Gentle, Normal (the default) and
 Quick set how far one sweep across the window turns it: about 46°, 75° and 115° for
 Gentle, Normal and Quick. The pointer is hidden during play and shows again in menus, so
-clicks and menus work as before. Turning stops about 70° either side. Pitch uses the arrow
-keys' limits; a turn past them is dropped when the arrow keys reach their limit, so Down
-works at once. Without pointer motion the view eases back to centre after about 1.2 seconds;
-with Reduced motion on it snaps. Menus, dialogue, story shots and a lost window focus start
-the recentre at once. Third person swings its orbit by the same turn. The setting is saved;
-the turn is not.
+clicks and menus work as before. In first person, turning stops about 70° either side, and
+without pointer motion the view eases back to centre after about 1.2 seconds (with Reduced
+motion on it snaps); menus, dialogue, story shots and a lost window focus start the recentre
+at once. In third person the same turn orbits the camera round the boat, all the way round,
+and the orbit stays wherever you leave it, through menus and story shots; switching camera
+view, or setting Mouse look to Off, brings it back behind the boat. During play the pointer
+reports raw motion (SDL relative mode), so a sweep never stops at the window edge. Pitch uses
+the arrow keys' limits; a turn past them is dropped when the arrow keys reach their limit, so
+Down works at once. The setting is saved; the turn is not.
 
 Short taps are retained even when pressed and released between rendered frames.
 Losing window focus clears pending input and menu repeat, while held steering

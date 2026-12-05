@@ -1,4 +1,7 @@
-"""Mouse look: pointer travel turns the gameplay view, and the turn settles back to centre.
+"""Mouse look: pointer travel turns the gameplay view.
+
+In first person the turn settles back to centre. In third person it orbits the boat a full
+circle and stays where the player leaves it.
 
 Platform.poll reports each frame's pointer travel as a fraction of the window width
 (Input.mouse_delta), so a sweep across the window turns the view the same at any size. Session keeps the
@@ -6,10 +9,12 @@ turn as a yaw and pitch offset in radians. That offset is runtime state and is n
 These helpers hold the arithmetic, away from SDL and the renderers, so the tests can pin
 gain, clamps and recentring exactly.
 
-Constraints: in play the pointer is hidden and confined to the window (Platform.set_pointer_grab),
-so a sweep stops at the window edge and cannot cross to another display. Menus show the pointer
+Constraints: in play the pointer is hidden, confined to the window (Platform.set_pointer_grab)
+and in relative mode (Platform.set_pointer_relative), so a sweep never stops at the window edge
+and cannot cross to another display. Menus show the pointer
 and release it. The whale return shows it but stays confined, as it is still play.
-A turn never passes the keyboard look's pitch bounds or YAW_LIMIT.
+A turn never passes the keyboard look's pitch bounds. A first-person turn never passes
+YAW_LIMIT; a third-person orbit wraps instead, so it can go all the way round.
 """
 import math
 
@@ -83,25 +88,38 @@ def cycle(name: str, step: int) -> str:
     return LEVELS[(LEVELS.index(name) + step) % len(LEVELS)]
 
 
-def clamp(yaw: float, pitch: float, key_look: float) -> tuple[float, float]:
+def wrap(yaw: float) -> float:
+    """An angle folded into [-pi, pi), so a full orbit never grows without bound.
+
+    Args:
+        yaw: An angle in radians.
+
+    Returns:
+        The same direction as `yaw`, in [-pi, pi).
+    """
+    return (yaw + math.pi) % math.tau - math.pi
+
+
+def clamp(yaw: float, pitch: float, key_look: float, *, orbit: bool = False) -> tuple[float, float]:
     """Keep a turn inside the view limits.
 
     Args:
         yaw: Turn to the right, in radians. Positive turns east.
         pitch: Turn upward, in radians. Positive looks up.
         key_look: The keyboard look already applied, state.look, in radians.
+        orbit: The third-person orbit: yaw goes all the way round and is wrapped, not limited.
 
     Returns:
-        (yaw, pitch) with |yaw| <= YAW_LIMIT, and key_look + pitch inside
-        [KEY_LOOK_MIN, KEY_LOOK_MAX].
+        (yaw, pitch) with |yaw| <= YAW_LIMIT (or wrapped into [-pi, pi) when orbiting), and
+        key_look + pitch inside [KEY_LOOK_MIN, KEY_LOOK_MAX].
     """
-    yaw = min(max(yaw, -YAW_LIMIT), YAW_LIMIT)
+    yaw = wrap(yaw) if orbit else min(max(yaw, -YAW_LIMIT), YAW_LIMIT)
     pitch = min(max(pitch, KEY_LOOK_MIN - key_look), KEY_LOOK_MAX - key_look)
     return yaw, pitch
 
 
 def turn(yaw: float, pitch: float, dx: float, dy: float, gain_rad: float,
-         key_look: float) -> tuple[float, float]:
+         key_look: float, *, orbit: bool = False) -> tuple[float, float]:
     """Add one frame's pointer travel to the turn, then clamp it.
 
     Args:
@@ -112,11 +130,12 @@ def turn(yaw: float, pitch: float, dx: float, dy: float, gain_rad: float,
             space, so moving up gives a negative dy.
         gain_rad: Radians per window width, from gain().
         key_look: The keyboard look already applied, state.look, in radians.
+        orbit: The third-person orbit, which wraps all the way round; see clamp().
 
     Returns:
         The new (yaw, pitch). Moving the pointer right turns right, and moving it up looks up.
     """
-    return clamp(yaw + dx * gain_rad, pitch - dy * gain_rad, key_look)
+    return clamp(yaw + dx * gain_rad, pitch - dy * gain_rad, key_look, orbit=orbit)
 
 
 def settle(yaw: float, pitch: float, dt: float, *, snap: bool = False) -> tuple[float, float]:
