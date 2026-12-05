@@ -17,9 +17,10 @@ import numpy as np
 from . import objectivemarker, questmarks, units
 from .lakes import place
 from .render import Renderer
+from . import test_prologue
 from .test_story import StoryPlay
 from .platform import Text
-from .ui import UI, UIState
+from .ui import QUEST_GOLD, UI, UIState
 
 
 class UnitText(unittest.TestCase):
@@ -266,3 +267,85 @@ class UnitsEverywhere(MarkerPlay):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstLineHasNoMarker(unittest.TestCase):
+    """Her Old Boat: "set a trotline anywhere near the landing" points nowhere.
+
+    Plays a real new morning to the first quest, as test_prologue does. Its place is the
+    landing_edge ring around the slip, which the boat starts in the middle of, and its
+    centre is where Grandmother Whiskers sits: no diamond may stand over her for it.
+    """
+
+    _p = test_prologue.Prologue  # borrowed helpers; the class itself is not imported to run
+    setUp, press, new_morning, read = _p.setUp, _p.press, _p.new_morning, _p.read
+    status, set_first_line = _p.status, _p.set_first_line
+
+    def start_first_quest(self):
+        self.new_morning()
+        self.read()
+        self.assertEqual(self.status("story_c0_s1"), "active")
+        self.ring = next(m for m in questmarks.marks(self.state, self.world, self.content)
+                         if m.quest_id == "story_c0_s1")
+        self.assertTrue(self.ring.around)
+
+    def draw(self):
+        renderer = Renderer(self.world, 320, 180, software=True)
+        self.addCleanup(renderer.close)
+        text = Text()
+        self.addCleanup(text.close)
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        return frame, objectivemarker.draw(UI(text, self.world), frame, self.state, self.world,
+                                           self.content, renderer.camera_for(self.state))
+
+    def test_no_marker_at_the_landing_when_the_quest_is_accepted(self):
+        self.start_first_quest()
+        self.assertEqual(objectivemarker.targets(self.state, self.world, self.content), [])
+        frame, drawn = self.draw()
+        self.assertEqual(drawn, [])
+        self.assertFalse(np.all(frame == objectivemarker.GOLD, axis=2).any())
+
+    def test_no_marker_anywhere_a_line_would_count(self):
+        self.start_first_quest()
+        for distance in (20.0, 60.0, 100.0, 149.0):
+            for angle in np.linspace(0.0, math.tau, 12, endpoint=False):
+                self.state.x = self.ring.x + math.sin(angle) * distance
+                self.state.z = self.ring.z + math.cos(angle) * distance
+                self.assertEqual(objectivemarker.targets(self.state, self.world, self.content), [])
+
+    def test_out_beyond_the_ring_the_marker_points_back_to_its_edge_not_to_grandmother(self):
+        self.start_first_quest()
+        gran = next(n for n in self.state.npcs if n.id == "grandmother_whiskers")
+        for angle in np.linspace(0.0, math.tau, 24, endpoint=False):
+            x = self.ring.x + math.sin(angle) * 260.0
+            z = self.ring.z + math.cos(angle) * 260.0
+            if self.world.navigable(x, z):
+                break
+        self.state.x, self.state.z = x, z
+        found = objectivemarker.targets(self.state, self.world, self.content)
+        self.assertEqual([m.quest_id for m in found], ["story_c0_s1"])
+        mx, mz = objectivemarker.marker_point(self.state, found[0])
+        self.assertAlmostEqual(math.hypot(mx - self.ring.x, mz - self.ring.z), self.ring.radius, places=3)
+        self.assertGreater(math.hypot(mx - gran.anchor.x, mz - gran.anchor.z), 100.0)
+        self.assertAlmostEqual(objectivemarker.distance_to(self.state, found[0]), 110.0, places=3)
+
+    def test_once_the_line_is_set_the_marker_goes_to_her_to_hand_it_in(self):
+        self.start_first_quest()
+        self.set_first_line()
+        self.assertEqual(self.status("story_c0_s1"), "ready")
+        found = objectivemarker.targets(self.state, self.world, self.content)
+        self.assertEqual([(m.quest_id, m.kind) for m in found], [("story_c0_s1", "cat")])
+
+    def test_the_chart_draws_the_ring_without_a_pin_on_the_landing(self):
+        self.start_first_quest()
+        text = Text()
+        self.addCleanup(text.close)
+        painter = UI(text, self.world)
+        size = 400
+        frame = np.zeros((size, size, 3), np.uint8)
+        covered = painter._plot_quest_marks(frame, [self.ring], 0, 0, size, size, large=True)
+        self.assertEqual(covered, [])
+        u, v = painter._chart_pixel(self.ring.x, self.ring.z, size, size)
+        gold = np.all(frame == np.array(QUEST_GOLD, np.uint8), axis=2)
+        self.assertFalse(gold[max(0, v - 4):v + 5, max(0, u - 4):u + 5].any(), "no pin on the centre")
+        self.assertTrue(gold.any(), "the ring itself is drawn")

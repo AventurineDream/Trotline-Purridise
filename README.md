@@ -154,8 +154,10 @@ when you earn it.
 **Objective marker.** On the water, a gold diamond hovers over each place the HUD's
 quest wants next (up to the nearest three), with the distance beneath it. A place
 off screen or behind you is pinned to the left or right edge with an arrow: turn that
-way. Inside a place the distance reads "here". When a quest is ready, the marker moves
-to whoever takes the turn-in. Settings → **Units** switches distances, the HUD's speed
+way. Inside a place the distance reads "here". A step with no set place has no marker:
+"catch any fish", or Grandmother's first "set a line anywhere near the landing", whose
+ring of water you start in (sail out past it and the marker stands on its near edge,
+never over her). When a quest is ready, the marker moves to whoever takes the turn-in. Settings → **Units** switches distances, the HUD's speed
 and depth, Bot's depth reports and the book between feet and metres; Settings →
 **Objective marker** turns the marker off.
 

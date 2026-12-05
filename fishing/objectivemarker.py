@@ -6,6 +6,12 @@ from the boat beneath it in feet or metres (the Units setting). A place off scre
 behind the camera is pinned to the screen's edge with an arrow pointing the way to turn.
 Inside a place's radius the distance reads "here".
 
+A step with no set place has no marker. That covers a step that names no place at all
+("catch any fish") and one whose place is a ring of water around where the Skipper
+already is ("set a line anywhere near the landing"). A ring has no spot to point at, so
+while the boat is inside it there is no marker. Out beyond it, the marker stands on the
+ring's near edge, the way back into it, and never on its centre.
+
 The marker is screen paint over the 3D frame, drawn before the HUD so the panels stay on
 top; it reads the frame's own camera, so first and third person, a turned view and a
 staged camera all place it right. Settings → Objective marker turns it off.
@@ -42,14 +48,30 @@ def targets(state, world, content) -> list:
     water), the first quest in journal order that does takes its place.
     """
     pending = [m for m in marks(state, world, content)
-               if m.next and not m.done and m.lake_id == world.id]
+               if m.next and not m.done and m.lake_id == world.id
+               and marker_point(state, m) is not None]
     if not pending:
         return []
     tracked = tracked_quest_id(state, content)
     quest = tracked if any(m.quest_id == tracked for m in pending) else pending[0].quest_id
     chosen = [m for m in pending if m.quest_id == quest]
-    chosen.sort(key=lambda m: math.hypot(m.x - state.x, m.z - state.z))
+    chosen.sort(key=lambda m: distance_to(state, m))
     return chosen[:MAX_TARGETS]
+
+
+def marker_point(state, mark) -> tuple[float, float] | None:
+    """Where on the water the marker for `mark` stands, or None when it has none.
+
+    A place's own point, except for a ring ("somewhere near"): none while the boat is
+    within it, else the nearest point of its outer edge.
+    """
+    if not mark.around:
+        return mark.x, mark.z
+    dx, dz = state.x - mark.x, state.z - mark.z
+    d = math.hypot(dx, dz)
+    if d <= mark.radius:
+        return None
+    return mark.x + dx / d * mark.radius, mark.z + dz / d * mark.radius
 
 
 def distance_to(state, mark) -> float:
@@ -158,7 +180,8 @@ def draw(painter, frame, state, world, content, camera) -> list:
     spacing = size * 2 + text_h + 10
     for mark in found:
         label = distance_label(state, mark)
-        sx, sy, on_screen, direction = screen_place(camera, mark.x, HOVER_M + bob, mark.z, w, h)
+        mx, mz = marker_point(state, mark)
+        sx, sy, on_screen, direction = screen_place(camera, mx, HOVER_M + bob, mz, w, h)
         if on_screen:
             # Under a HUD panel (last frame's, the layout holds still) it slides down to just
             # below the panel, still on its stem, so a high third-person view keeps it readable.
@@ -166,7 +189,7 @@ def draw(painter, frame, state, world, content, camera) -> list:
                 if px - size <= sx <= px + pw + size and py - size - text_h <= sy <= py + ph + size:
                     sy = py + ph + size + 4
             # A dotted stem down to the water, so the diamond reads as standing over its place.
-            foot = screen_place(camera, mark.x, 0.0, mark.z, w, h)
+            foot = screen_place(camera, mx, 0.0, mz, w, h)
             if foot[2]:
                 top, bottom = int(sy) + size + 2, int(foot[1])
                 for py in range(top, min(h, bottom), 4):
