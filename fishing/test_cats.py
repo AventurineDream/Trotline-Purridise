@@ -1336,9 +1336,9 @@ class ChartPins(unittest.TestCase):
             captured = {}
             original = ui._map_key
 
-            def spy(frame, state_, x, y, w, h, places, residents, sonar_visible):
+            def spy(frame, state_, x, y, w, h, places, residents, sonar_visible, **rest):
                 captured["residents"] = list(residents)
-                return original(frame, state_, x, y, w, h, places, residents, sonar_visible)
+                return original(frame, state_, x, y, w, h, places, residents, sonar_visible, **rest)
 
             ui._map_key = spy
             ui.draw(np.zeros((720, 1280, 3), np.uint8), state, UIState(mode="map"))
