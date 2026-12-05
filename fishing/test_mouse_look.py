@@ -504,3 +504,120 @@ class MouseLookCamera(PlaySession):
         local = np.concatenate([f.pts for f in self.renderer._boat_faces(state)]).mean(axis=0)
         placed = np.concatenate([f.pts for f in faces]).mean(axis=0)
         np.testing.assert_allclose(placed, own.eye_to_world(local[None])[0], atol=1e-3)
+
+
+class ThirdPersonOrbit(PlaySession):
+    """Third person: the orbit goes all the way round and stays where the player leaves it."""
+
+    def make_session(self, level=None):
+        session = super().make_session(level)
+        session.state.v2.setdefault("settings", {})["third_person"] = True
+        return session
+
+    def test_the_orbit_goes_all_the_way_round(self):
+        session = self.make_session()
+        swept = 0.0
+        for _ in range(60):  # 60 × 0.1 window widths at Normal: about 1.2 turns
+            session.tick(self.motion(0.1), DT)
+            swept += 0.1 * TURN
+            self.assertGreaterEqual(session.look_yaw, -math.pi)
+            self.assertLess(session.look_yaw, math.pi)
+            self.assertAlmostEqual(math.cos(session.look_yaw), math.cos(swept), places=6)
+            self.assertAlmostEqual(math.sin(session.look_yaw), math.sin(swept), places=6)
+        self.assertGreater(swept, 2 * math.pi)
+
+    def test_the_orbit_passes_behind_and_ahead_of_the_boat_both_ways(self):
+        for direction in (1.0, -1.0):
+            with self.subTest(direction=direction):
+                session = self.make_session()
+                while abs(session.look_yaw) < math.pi - 0.2:
+                    session.tick(self.motion(0.02 * direction), DT)
+                self.assertGreater(abs(session.look_yaw), mouselook.YAW_LIMIT)
+
+    def test_the_orbit_holds_where_it_is_left(self):
+        session = self.make_session()
+        session.tick(self.motion(0.9), DT)
+        turned = session.look_yaw, session.look_pitch
+        for _ in range(100):  # 10 s without motion
+            session.tick(Keys(), 0.1)
+        self.assertEqual((session.look_yaw, session.look_pitch), turned)
+
+    def test_reduced_motion_holds_the_orbit_too(self):
+        session = self.make_session()
+        session.state.v2["settings"]["reduced_motion"] = True
+        session.tick(self.motion(0.9), DT)
+        turned = session.look_yaw
+        for _ in range(30):
+            session.tick(Keys(), 0.1)
+        self.assertEqual(session.look_yaw, turned)
+
+    def test_menus_focus_loss_and_stories_keep_the_orbit(self):
+        session = self.make_session()
+        session.tick(self.motion(1.5, -0.1), DT)
+        turned = session.look_yaw, session.look_pitch
+        session.ui.mode = "pause"
+        session.tick(self.motion(0.3), 0.1)
+        session.ui.mode = "play"
+        session.tick(Keys(mouse_delta=(0.3, 0.0), mouse_moved=True, focused=False), 0.1)
+        session.focused = True
+        session.stage = SimpleNamespace(over=False)
+        session._tick_look(self.motion(0.3), DT)
+        self.assertEqual((session.look_yaw, session.look_pitch), turned)
+
+    def test_turning_mouse_look_off_recentres_the_orbit(self):
+        session = self.make_session()
+        session.look_yaw = 2.5
+        session.state.v2["settings"]["mouse_look"] = "off"
+        session.tick(Keys(), 0.1)
+        self.assertAlmostEqual(session.look_yaw, 2.5 * math.exp(-0.1 / mouselook.TAU_S))
+
+    def test_changing_the_camera_view_recentres(self):
+        session = self.make_session()
+        session.look_yaw, session.look_pitch = 2.5, 0.2
+        session._toggle_camera_view()
+        self.assertFalse(session.state.v2["settings"]["third_person"])
+        self.assertEqual((session.look_yaw, session.look_pitch), (0.0, 0.0))
+        session.look_yaw = 0.5
+        session._adjust_setting(4, 1)  # Settings → Camera view
+        self.assertTrue(session.state.v2["settings"]["third_person"])
+        self.assertEqual(session.look_yaw, 0.0)
+
+    def test_first_person_still_stops_at_the_limit_and_recentres(self):
+        session = self.make_session()
+        session.state.v2["settings"]["third_person"] = False
+        for _ in range(30):
+            session.tick(self.motion(0.5), DT)
+        self.assertAlmostEqual(session.look_yaw, mouselook.YAW_LIMIT)
+        for _ in range(40):
+            session.tick(Keys(), 0.1)
+        self.assertLess(session.look_yaw, mouselook.YAW_LIMIT)
+
+
+class ThirdPersonOrbitCamera(PlaySession):
+    """The chase camera follows the orbit all the way round."""
+
+    def setUp(self):
+        self.renderer = Renderer(self.world, 160, 90, software=True)
+        self.addCleanup(self.renderer.close)
+
+    def test_a_half_orbit_looks_back_at_the_bow_from_ahead(self):
+        session = self.make_session()
+        session.state.v2["settings"]["third_person"] = True
+        session.look_yaw = math.pi - 1e-6
+        state = session.state
+        cam = _camera(self.renderer, session)
+        ahead = (math.sin(state.yaw), math.cos(state.yaw))
+        offset = (cam.x - state.x, cam.z - state.z)
+        self.assertAlmostEqual(offset[0] * ahead[0] + offset[1] * ahead[1], THIRD_PERSON_DISTANCE,
+                               places=4)
+        self.assertAlmostEqual(math.cos(cam.yaw - state.yaw), -1.0, places=6)
+        self.assertIsNotNone(cam.boat, "the hull stays on the boat's own eye")
+
+    def test_a_full_orbit_renders_a_full_frame_from_every_side(self):
+        session = self.make_session()
+        session.state.v2["settings"]["third_person"] = True
+        for turn in (0.0, math.pi / 2, math.pi - 1e-3, -math.pi / 2):
+            with self.subTest(turn=turn):
+                session.look_yaw = turn
+                frame = self.renderer.render(session.state, _camera(self.renderer, session))
+                self.assertEqual(frame.shape, (90, 160, 3))

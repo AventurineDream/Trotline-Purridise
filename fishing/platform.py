@@ -476,6 +476,12 @@ class Platform:
         if self._set_mouse_grab is not None:
             self._set_mouse_grab.argtypes = [c_void_p, c_int]
             self._set_mouse_grab.restype = None
+        # Relative mode reports pointer travel without the pointer ever reaching an edge, so a
+        # third-person orbit can go all the way round. Looked up, not bound, like the grab.
+        self._set_relative = getattr(s, "SDL_SetRelativeMouseMode", None)
+        if self._set_relative is not None:
+            self._set_relative.argtypes = [c_int]
+            self._set_relative.restype = c_int
         s.SDL_GetWindowSurface.argtypes = [c_void_p]
         s.SDL_GetWindowSurface.restype = ctypes.POINTER(SDL_Surface)
         s.SDL_UpdateWindowSurface.argtypes = [c_void_p]
@@ -532,6 +538,7 @@ class Platform:
         self._mouse_window_pos = None
         self._pointer_visible = None
         self._pointer_grabbed = None
+        self._pointer_relative = None
         window_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
         # Video and audio initialization are idempotent.
         if s.SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK
@@ -622,10 +629,33 @@ class Platform:
             SDL_SetWindowMouseGrab (before 2.0.16), so the pointer is then left free.
         """
         grabbed = bool(grabbed)
+        if not grabbed:
+            self.set_pointer_relative(False)
         if self._set_mouse_grab is None or self._pointer_grabbed == grabbed:
             return
         self._set_mouse_grab(self.window, int(grabbed))
         self._pointer_grabbed = grabbed
+
+    def set_pointer_relative(self, relative: bool) -> None:
+        """Report pointer travel without a pointer position, or return to the ordinary pointer.
+
+        Play uses it so a look-around sweep never stops at the window edge: the third-person
+        orbit can go all the way round in one long sweep. SDL hides the pointer and keeps it
+        in the window while relative. Releasing the grab releases this too.
+
+        Args:
+            relative: True for relative motion; False for the ordinary pointer.
+        Side effects:
+            Calls SDL only when the state changes. Does nothing when the linked SDL lacks
+            SDL_SetRelativeMouseMode, or for a platform without a window. A driver that
+            refuses relative mode leaves the confined pointer in place.
+        """
+        relative = bool(relative)
+        if (getattr(self, "_set_relative", None) is None or getattr(self, "window", None) is None
+                or getattr(self, "_pointer_relative", None) == relative):
+            return
+        self._set_relative(int(relative))
+        self._pointer_relative = relative
 
     def _refresh_viewport(self):
         """Refresh logical-to-presentation mapping; return the software surface."""

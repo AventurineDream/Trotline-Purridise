@@ -1,7 +1,8 @@
-"""Procedural synthesis for the lake's voice: seamless stereo beds, event grains and cues.
+"""Procedural synthesis for the lake's voice: seamless stereo beds and the grains in them.
 
 How it fits: `fishing.audio` owns the SDL device, the live mix, crossfades and cue
 scheduling; this module only turns (kind, sample rate, loop length) into NumPy arrays.
+The one-shot cues (`fishing.cuesynth`) are built from the primitives here.
 It never touches SDL or game state. `audio` runs `_worker` in a child interpreter at
 low CPU priority, so its Python-level event loops never hold the game's GIL or steal
 its core; the samples come back through a memory-mapped scratch file.
@@ -16,8 +17,7 @@ Constraints:
   through `build_bed` so the bed store's worker path serves them as it serves the beds.
 - Every grain and cue ramps in over at least `MIN_ATTACK` seconds; nothing starts on a
   step, so nothing clicks or startles.
-- Beds come back unit-RMS so the mixer sets their level in dBFS; cues come back
-  normalised to a stated peak in dBFS.
+- Beds come back unit-RMS so the mixer sets their level in dBFS.
 """
 
 from __future__ import annotations
@@ -380,7 +380,7 @@ def chirp_grain(rate, rng, freq, pulses, pulse_len, gap) -> np.ndarray:
     return car * env
 
 
-# Birds: a few distinct FM species. Each returns a dry mono phrase.
+# Birds: a few distinct FM species (and a woodpecker's drum). Each returns a dry mono phrase.
 def bird_feebee(rate, rng):
     k = rng.uniform(0.95, 1.05)
     parts = []
@@ -450,6 +450,43 @@ def bird_whistle(rate, rng):
             n = int(0.11 * rate)
             parts += [voice(glide(n, ((0, 3700 * k), (1, 3640 * k))), rate) * fade(n, rate, 0.012, 0.03),
                       np.zeros(int(0.035 * rate), F32)]
+    return np.concatenate(parts)
+
+
+def bird_drummer(rate, rng):
+    """A woodpecker drumming on a dead limb: a fast roll of hollow knocks that slows and fades."""
+    knock_len = int(0.06 * rate)
+    t = np.arange(knock_len, dtype=F32) / F32(rate)
+    tree = rng.uniform(0.85, 1.15)
+    knock = np.zeros(knock_len, F32)
+    for f, amp, tau in ((620.0, 1.0, 0.012), (1480.0, 0.5, 0.006), (310.0, 0.6, 0.02)):
+        knock += F32(amp) * np.sin(2 * np.pi * f * tree * t).astype(F32) * np.exp(-t / tau).astype(F32)
+    knock *= fade(knock_len, rate, 0.001, 0.01)
+    hits = int(rng.integers(12, 22))
+    gap = 1.0 / rng.uniform(16.0, 20.0)
+    out = np.zeros(int((hits * gap * 1.3 + 0.1) * rate), F32)
+    at = 0.0
+    for k in range(hits):
+        i = int(at * rate)
+        out[i:i + knock_len] += knock[:len(out) - i] * F32(1.0 - 0.5 * k / hits)
+        at += gap * (1.0 + 0.015 * k)
+    return out
+
+
+def bird_konkaree(rate, rng):
+    """A red-winged blackbird from the reeds: "konk-la-reee", two clipped notes and a buzzy
+    trill."""
+    parts = []
+    for f, dur in ((rng.uniform(2000, 2300), 0.07), (rng.uniform(2700, 2900), 0.05)):
+        n = int(dur * rate)
+        parts += [voice(glide(n, ((0, f * 0.9), (0.4, f), (1, f * 0.95))), rate, ((1, 1.0), (2, 0.25)))
+                  * fade(n, rate, 0.006, 0.015), np.zeros(int(0.03 * rate), F32)]
+    n = int(rng.uniform(0.55, 0.75) * rate)
+    t = np.arange(n, dtype=F32) / F32(rate)
+    centre = rng.uniform(3300, 3700)
+    trill = centre * (1 + 0.12 * np.sin(2 * np.pi * 46.0 * t)) * (1 - 0.06 * t / t[-1])
+    buzz = voice(trill.astype(F32), rate, ((1, 1.0), (2, 0.35), (3, 0.1)))
+    parts.append(buzz * (0.75 + 0.25 * np.sin(2 * np.pi * 92.0 * t)).astype(F32) * fade(n, rate, 0.03, 0.12))
     return np.concatenate(parts)
 
 
@@ -740,9 +777,10 @@ def bed_frogs(rate: int, n: int, lake: str) -> Bed:
 BIRDS = {
     # (species, individuals, mean seconds between phrases, gain, phrase variants, wet dB)
     "briar": ((bird_feebee, 1, 10.0, 0.7, 4, -10.0), (bird_warble, 2, 8.0, 0.8, 6, -11.0),
-              (bird_twitter, 1, 12.0, 0.45, 4, -10.0), (bird_flute, 1, 14.0, 0.6, 4, -8.0)),
+              (bird_twitter, 1, 12.0, 0.45, 4, -10.0), (bird_flute, 1, 14.0, 0.6, 4, -8.0),
+              (bird_konkaree, 1, 16.0, 0.4, 3, -9.0), (bird_drummer, 1, 34.0, 0.3, 2, -5.0)),
     "cedar": ((gull_call, 2, 15.0, 0.55, 5, -6.0), (bird_warble, 1, 14.0, 0.6, 4, -10.0),
-              (bird_twitter, 1, 18.0, 0.35, 3, -10.0)),
+              (bird_twitter, 1, 18.0, 0.35, 3, -10.0), (bird_drummer, 2, 26.0, 0.35, 3, -4.0)),
     "flathead": ((bird_whistle, 1, 17.0, 0.6, 4, -7.0), (bird_feebee, 1, 26.0, 0.45, 3, -8.0)),
     "crater": ((bird_twitter, 1, 28.0, 0.35, 3, -6.0), (bird_whistle, 1, 34.0, 0.35, 3, -5.0)),
     "nebula": ((star_bell, 4, 7.0, 0.25, 8, -2.0),),
@@ -808,140 +846,7 @@ def build_bed(key: str, rate: int, n: int, stop: threading.Event | None = None) 
     raise KeyError(key)
 
 
-# ---------------------------------------------------------------- cues
-
-# Peak level each cue is normalised to, in dBFS. All sit between -16 and -6 dBFS; the bite
-# is the loudest so the ambience never buries it.
-CUE_PEAK_DB = {"bite": -8.0, "splash": -12.0, "sell": -11.0, "click": -15.0, "error": -13.0,
-               "bot": -12.0, "loon": -13.0, "gull": -14.0, "frog": -14.0, "twinkle": -15.0}
-DEFAULT_PEAK_DB = -14.0
-CUE_VARIANTS = {"loon": 3, "gull": 3, "frog": 4, "twinkle": 3, "splash": 4}
-
-
-def _bell(rate, freq, n, tau, partials=((1.0, 1.0), (2.0, 0.22), (3.0, 0.08), (4.2, 0.04))):
-    t = np.arange(n, dtype=F32) / F32(rate)
-    out = np.zeros(n, F32)
-    for ratio, amp in partials:
-        if ratio * freq < 0.45 * rate:
-            out += F32(amp) * np.sin(2 * np.pi * freq * ratio * t).astype(F32) \
-                * np.exp(-t * ratio ** 0.7 / tau).astype(F32)
-    return out * envelope(n, rate, MIN_ATTACK, 1e3, release=0.03)
-
-
-def _at(n, rate, start, grain):
-    out = np.zeros(n, F32)
-    i = int(start * rate)
-    out[i:i + len(grain)] += grain[:max(0, n - i)]
-    return out
-
-
-def _splash(rate, rng, size=1.0):
-    """Water splash: two shaped noise bursts (impact, fall-back) and a few droplets."""
-    n = int(0.55 * rate)
-    body = noise(rng, next_fast(n), rate, lambda f: highpass(f, 250, 2) * bump(f, 1400, 1.4))[:n]
-    out = body * envelope(n, rate, 0.005, 0.045 * size)
-    out += 0.5 * body[::-1].copy() * _at(n, rate, 0.06, envelope(int(0.3 * rate), rate, 0.012, 0.07))
-    for _ in range(3):
-        out += 0.35 * _at(n, rate, rng.uniform(0.08, 0.24), bubble(rate, rng, rng.uniform(1300, 2800), 0.018))
-    return out
-
-
-def cue_dry(kind: str, rate: int, variant: int) -> tuple[np.ndarray, float, float]:
-    """Dry mono source of one cue variant, its reverb time (s) and wet level (dB)."""
-    rng = seed_for(f"cue:{kind}:{variant}")
-    if kind == "bite":
-        splash = _splash(rate, rng)
-        n = int(0.9 * rate)
-        pluck = _bell(rate, 392.0, int(0.8 * rate), 0.22,
-                      tuple((k, 1.0 / k ** 1.4) for k in range(1, 7)))
-        return _at(n, rate, 0.0, splash) * 0.9 + _at(n, rate, 0.035, pluck) * 0.8, 0.6, -14.0
-    if kind == "splash":
-        return _splash(rate, rng, 0.8 + 0.1 * variant), 0.5, -16.0
-    if kind == "loon":
-        n = int(1.9 * rate)
-        lift = rng.uniform(0.94, 1.06)
-        curve = glide(n, ((0, 560), (0.16, 600), (0.3, 930), (0.62, 910), (0.8, 780), (1, 740))) * F32(lift)
-        t = np.arange(n, dtype=F32) / F32(rate)
-        curve *= 1 + 0.010 * np.sin(2 * np.pi * 5.4 * t) * np.clip((t - 0.5) * 3, 0, 1)
-        dry = voice(curve, rate, ((1, 1.0), (2, 0.3), (3, 0.1))) * fade(n, rate, 0.12, 0.35)
-        return dry, 1.8, -5.0
-    if kind == "gull":
-        return gull_call(rate, rng, 2 + variant % 2), 1.2, -8.0
-    if kind == "frog":
-        g = frog_gunk(rate, rng)
-        if variant % 2:
-            g = np.concatenate([g, np.zeros(int(0.12 * rate), F32), frog_gunk(rate, rng) * F32(0.8)])
-        return g, 0.6, -9.0
-    if kind == "twinkle":
-        n = int(1.3 * rate)
-        notes = ((1568.0, 2093.0, 2637.0), (1760.0, 2349.0, 2637.0), (2093.0, 2637.0, 3136.0))[variant % 3]
-        dry = sum(_at(n, rate, 0.11 * i, star_bell(rate, rng, f)[:n]) for i, f in enumerate(notes))
-        return dry, 2.0, -3.0
-    if kind == "sell":
-        n = int(0.7 * rate)
-        return (_at(n, rate, 0.0, _bell(rate, 784.0, int(0.6 * rate), 0.16))
-                + _at(n, rate, 0.075, _bell(rate, 1175.0, int(0.6 * rate), 0.2))), 0.5, -13.0
-    if kind == "bot":
-        n = int(0.4 * rate)
-        return (_at(n, rate, 0.0, _bell(rate, 880.0, int(0.3 * rate), 0.07, ((1.0, 1.0), (2.0, 0.08))))
-                + _at(n, rate, 0.07, _bell(rate, 1320.0, int(0.3 * rate), 0.09, ((1.0, 1.0), (2.0, 0.06))))), \
-            0.4, -16.0
-    if kind == "error":
-        # A soft wooden "bonk-bonk", falling a third: tells, never scolds.
-        n = int(0.42 * rate)
-        part = ((1.0, 1.0), (3.9, 0.12))
-        return (_at(n, rate, 0.0, _bell(rate, 392.0, int(0.3 * rate), 0.07, part))
-                + _at(n, rate, 0.12, _bell(rate, 311.0, int(0.3 * rate), 0.08, part))), 0.35, -18.0
-    if kind == "click":
-        n = int(0.09 * rate)
-        return _bell(rate, 1500.0, n, 0.012, ((1.0, 1.0), (1.93, 0.4), (0.27, 0.5))), 0.3, -20.0
-    n = int(0.15 * rate)
-    return _bell(rate, 740.0, n, 0.03, ((1.0, 1.0), (2.0, 0.1))), 0.3, -20.0
-
-
-def build_cue(kind: str, rate: int, variant: int = 0) -> np.ndarray:
-    """A finished cue: (n, 2) float32 at `rate`, dry centred plus a short stereo
-    reverb tail, peak-normalised to CUE_PEAK_DB (dBFS)."""
-    dry, rt60, wet_db = cue_dry(kind, rate, variant)
-    dry = dry.astype(F32) * fade(len(dry), rate, MIN_ATTACK, 0.01)
-    wet = reverberate(dry, reverb_ir(rate, rt60, "cue:" + kind), wet_db)
-    out = wet
-    out[:, :len(dry)] += dry[None, :] * F32(0.7071)
-    out *= fade(out.shape[1], rate, MIN_ATTACK, 0.04)[None, :]
-    out -= out.mean(axis=1, keepdims=True)
-    peak = float(np.max(np.abs(out))) + 1e-9
-    out *= F32(10 ** (CUE_PEAK_DB.get(kind, DEFAULT_PEAK_DB) / 20.0) / peak)
-    return np.ascontiguousarray(out.T)
-
-
-def stroke(rate: int, variant: int) -> np.ndarray:
-    """One oar stroke for both oars: catch, swish through the water, oarlock knock, and
-    drips falling off the blades on the recovery. (n, 2) float32, peak about -16 dBFS."""
-    rng = seed_for(f"stroke:{variant}")
-    n = int(1.4 * rate)
-    out = np.zeros((2, n), F32)
-    swish_len = int(0.5 * rate)
-    for ch, lag in ((0, 0.0), (1, rng.uniform(0.01, 0.03))):
-        sw = noise(rng, next_fast(swish_len), rate, lambda f: bump(f, 900, 1.0) * highpass(f, 200, 2))[:swish_len]
-        env = fade(swish_len, rate, 0.12, 0.25) * np.sin(np.linspace(0, np.pi, swish_len)).astype(F32)
-        add_wrapped(out[ch], sw * env * F32(0.5), int(lag * rate), 1.0)
-        catch = _splash(rate, rng, 0.5)[: int(0.2 * rate)] * fade(int(0.2 * rate), rate, 0.006, 0.08)
-        add_wrapped(out[ch], catch * F32(0.35), int(lag * rate), 1.0)
-        knock = hull_knock(rate, rng, rng.uniform(170, 210), 0.05) * F32(0.18)
-        add_wrapped(out[ch], knock, int((lag + 0.02) * rate), 1.0)
-        for _ in range(int(rng.integers(3, 6))):
-            d = bubble(rate, rng, rng.uniform(1200, 2600), rng.uniform(0.01, 0.02))
-            add_wrapped(out[ch], d * F32(rng.uniform(0.1, 0.2)), int(rng.uniform(0.6, 1.2) * rate), 1.0)
-    out *= fade(n, rate, MIN_ATTACK, 0.05)[None, :]
-    out -= out.mean(axis=1, keepdims=True)
-    out *= F32(10 ** (-16 / 20) / (float(np.max(np.abs(out))) + 1e-9))
-    return np.ascontiguousarray(out.T)
-
-
 # ---------------------------------------------------------------- worker process
-
-STROKE_VARIANTS = 6
-
 
 def write_bed(key: str, rate: int, n: int, path: str) -> float:
     """Build bed `key` (see `build_bed`) and write its int16 (2, n) samples raw to `path`.
@@ -953,28 +858,10 @@ def write_bed(key: str, rate: int, n: int, path: str) -> float:
     return bed.unit
 
 
-def write_cues(rate: int, path: str) -> list[list]:
-    """Build every cue variant and oar stroke at `rate` and write them back to back to
-    `path` as raw float32 (frames, 2) blocks.
-
-    Returns:
-        [[name, variant, first_frame, frames], ...]; name is a cue kind or "stroke".
-    """
-    index, start = [], 0
-    with open(path, "wb") as out:
-        jobs = [(kind, v) for kind in CUE_PEAK_DB for v in range(CUE_VARIANTS.get(kind, 1))]
-        jobs += [("stroke", v) for v in range(STROKE_VARIANTS)]
-        for kind, variant in jobs:
-            sound = stroke(rate, variant) if kind == "stroke" else build_cue(kind, rate, variant)
-            sound.astype(F32, copy=False).tofile(out)
-            index.append([kind, variant, start, len(sound)])
-            start += len(sound)
-    return index
-
-
 def _worker(argv: list[str]) -> None:
     """`bed <key> <rate> <frames> <path>` or `cues <rate> <path>`: synthesise, write the
     samples to path, and print one JSON line ({"unit"} or {"index"}, plus "seconds").
+    The cue bank is `cuesynth.write_cues`.
 
     Side effect: on platforms with `os.nice`, raises this process's niceness by 10 so the
     game's frames come first; this priority adjustment is Unix/platform-dependent.
@@ -985,6 +872,7 @@ def _worker(argv: list[str]) -> None:
     if argv[0] == "bed":
         result = {"unit": write_bed(argv[1], int(argv[2]), int(argv[3]), argv[4])}
     elif argv[0] == "cues":
+        from .cuesynth import write_cues  # cuesynth builds on this module, so it is imported here
         result = {"index": write_cues(int(argv[1]), argv[2])}
     else:
         raise SystemExit(f"unknown job {argv[0]!r}")

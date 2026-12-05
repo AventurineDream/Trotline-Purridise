@@ -110,10 +110,8 @@ class HaulMixin:
             self.ui.check_i = (self.ui.check_i + 1) % len(rows)
             self.ui.note = ""
         selected = rows[self.ui.check_i % len(rows)]
-        if selected.kind == "hook" and keys.pressed & {"left", "right"}:
-            self._check_act(selected)
-        elif self._menu_selected(keys):
-            self._check_act(selected)
+        if (selected.kind == "hook" and keys.pressed & {"left", "right"}) or self._menu_selected(keys):
+            self.sound = self._check_act(selected) or self.sound
 
     def _check_act(self, row):
         index = self.ui.check_line
@@ -145,7 +143,7 @@ class HaulMixin:
                 return self._fail(err)
             self.ui.mode = "play"
             self.save()
-            return "click"
+            return "line_pull"
         return None
 
     def _open_e(self):

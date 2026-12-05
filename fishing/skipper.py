@@ -150,13 +150,15 @@ def _stick(m, a, b, radius, rgb, samples=6):
 def _tiller_pivot(state):
     """The grip a paw holds, in the eye frame: the boat's own control where it sits in view.
 
-    The jon's is the far end of its tiller extension (boatmesh.tiller_grip). The arm swings with
-    the outboard, and the grip follows the arm's tip, so the paw stays on it at every steer.
+    A boat steered by a tiller (skipperview.tiller_rig: the jon, the daysailer, the river runner,
+    the duck jon and the sloop) offers the far end of its tiller extension (boatmesh.tiller_grip). The
+    arm swings with the outboard or rudder, and the grip follows the arm's tip, so the paw stays on it
+    at every steer.
     """
-    if state.boat_id == "jon":
-        return tiller_grip(state.steer)
-    if state.boat_id == "sail":
-        return np.array((0.12 + state.steer * 0.14, -0.54, 0.68), np.float32)
+    from .skipperview import tiller_rig
+    rig = tiller_rig(state)
+    if rig is not None:
+        return tiller_grip(state.steer, rig)
     if state.boat_id == "rowboat":
         return np.array((0.50, -0.24, 0.89), np.float32)
     return np.array((0.05, -0.80, state.boat.stern + 0.5), np.float32)
@@ -206,7 +208,8 @@ def paw_mesh(state, reduced_motion: bool = False, parts: bool = False):
         return m.arrays(parts)
     if kind in ("tiller", "tiller_oar"):
         pivot = _tiller_pivot(state)
-        if state.boat_id == "jon":
+        from .skipperview import tiller_rig
+        if tiller_rig(state) is not None:
             grip = pivot + np.array((0.0, 0.02, 0.0), np.float32)
         else:
             grip = np.array((0.32 - float(state.steer) * 0.10, -0.33, 0.90), np.float32)
@@ -219,7 +222,9 @@ def paw_mesh(state, reduced_motion: bool = False, parts: bool = False):
             if state.boat_id == "rowboat":
                 lock = np.array((side * 0.59, -0.33, 0.96), np.float32)
             else:
-                lock = np.array((side * 0.9, -0.55, -0.4), np.float32)
+                from .boatfamilies import oarlock
+                x, y, z = oarlock(state.boat)
+                lock = np.array((side * x, y, z), np.float32)
             _stick(m, grip - (lock - grip) * 0.15, lock, 0.020, WOOD)
             _paw(m, grip + np.array((0.0, 0.025, -0.01), np.float32), (side * 0.25, 0.0, 1.0), side, key)
     if kind == "paddle":

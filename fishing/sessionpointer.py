@@ -35,8 +35,11 @@ class PointerMixin:
             Updates ``look_yaw``, ``look_pitch`` and the rest timer, and keeps the turn within the
             keyboard look's limits. Motion turns the view only in play, with the window focused,
             no staging or cutscene owning the camera, the setting on, and the pointer off every
-            displayed target. Any other frame, such as a menu, lost focus, or a story, eases the
-            turn back at once. Motion over a displayed target holds the turn until the pointer rests.
+            displayed target. In first person, any other frame, such as a menu, lost focus, or a
+            story, eases the turn back at once, and motion over a displayed target holds the turn
+            until the pointer rests. In third person the orbit goes all the way round and holds
+            wherever the player leaves it, through rests, menus and stories alike; only turning
+            mouse look Off recentres it.
         """
         settings = self.state.v2.get("settings", {}) if isinstance(self.state.v2, dict) else {}
         gain = mouselook.gain(mouselook.level(settings))
@@ -44,23 +47,30 @@ class PointerMixin:
         snap = bool(settings.get("reduced_motion", False))
         clock = self.stage if self.stage is not None else self.whale_clock
         story_owns_camera = clock is not None and not clock.over
+        orbit = settings.get("third_person") is True
         dx, dy = getattr(keys, "mouse_delta", (0.0, 0.0))
         if gain <= 0.0 or self.ui.mode != "play" or not self.focused or story_owns_camera:
             self._look_rest = mouselook.REST_S
-            self.look_yaw, self.look_pitch = mouselook.settle(
-                self.look_yaw, self.look_pitch, dt, snap=snap)
+            if not orbit or gain <= 0.0:
+                self.look_yaw, self.look_pitch = mouselook.settle(
+                    self.look_yaw, self.look_pitch, dt, snap=snap)
         elif (dx or dy) and not self._pointer_over_target(keys):
             self._look_rest = 0.0
             self.look_yaw, self.look_pitch = mouselook.turn(
-                self.look_yaw, self.look_pitch, dx, dy, gain, self.state.look)
+                self.look_yaw, self.look_pitch, dx, dy, gain, self.state.look, orbit=orbit)
         else:
             self._look_rest += dt
-            if self._look_rest >= mouselook.REST_S:
+            if self._look_rest >= mouselook.REST_S and not orbit:
                 self.look_yaw, self.look_pitch = mouselook.settle(
                     self.look_yaw, self.look_pitch, dt, snap=snap)
         # Excess past the keyboard look's limit is dropped, not kept, so Down works at once.
         self.look_yaw, self.look_pitch = mouselook.clamp(
-            self.look_yaw, self.look_pitch, self.state.look)
+            self.look_yaw, self.look_pitch, self.state.look, orbit=orbit)
+
+    def _recentre_look(self) -> None:
+        """Put the view back behind the bow, as a change of camera view does."""
+        self.look_yaw = self.look_pitch = 0.0
+        self._look_rest = mouselook.REST_S
 
     def _pointer_over_target(self, keys) -> bool:
         """Whether the live pointer is over a target the current screen has displayed.

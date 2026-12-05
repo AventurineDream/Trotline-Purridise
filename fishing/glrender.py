@@ -499,8 +499,8 @@ class LakeRenderer(SoftwareRenderer):
         result[:, :, 9] = np.asarray(materials, np.float32)[:, None]
         return result.reshape(-1, 10)
 
-    def _detailed_boat(self, state):
-        faces = self._boat_faces(state)
+    def _detailed_boat(self, state, figure=False):
+        faces = self._boat_faces(state, figure)
         if state.boat_id!="jon":
             return faces
         def q(pts,normal,color):
@@ -580,9 +580,10 @@ class LakeRenderer(SoftwareRenderer):
 
     def _boat_vertices(self,state,cam):
         wind_key = round(state.game_minutes+state.minute_acc,2) if state.sail_raised else 0
-        key = (state.boat_id,state.sail_raised,wind_key,tuple(sorted(state.look_paint.items())),state.well_tier,state.light,float(state.steer),state.rowboat_trolling_motor)
+        figure = cam.boat is not None  # the Skipper's figure is aboard: oars and paddle in its paws
+        key = (state.boat_id,state.sail_raised,wind_key,tuple(sorted(state.look_paint.items())),state.well_tier,state.light,float(state.steer),state.rowboat_trolling_motor,figure)
         if key!=self._boat_key:
-            self._boat_local = self._pack_faces(self._detailed_boat(state))
+            self._boat_local = self._pack_faces(self._detailed_boat(state,figure))
             self._boat_key = key
         boat = self._boat_local.copy()
         cam = cam.boat_frame()  # a staged or mouse-turned view sees the hull where it floats (V1-35)
