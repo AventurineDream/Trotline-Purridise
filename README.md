@@ -154,8 +154,10 @@ when you earn it.
 **Objective marker.** On the water, a gold diamond hovers over each place the HUD's
 quest wants next (up to the nearest three), with the distance beneath it. A place
 off screen or behind you is pinned to the left or right edge with an arrow: turn that
-way. Inside a place the distance reads "here". When a quest is ready, the marker moves
-to whoever takes the turn-in. Settings → **Units** switches distances, the HUD's speed
+way. Inside a place the distance reads "here". A step with no set place has no marker:
+"catch any fish", or Grandmother's first "set a line anywhere near the landing", whose
+ring of water you start in (sail out past it and the marker stands on its near edge,
+never over her). When a quest is ready, the marker moves to whoever takes the turn-in. Settings → **Units** switches distances, the HUD's speed
 and depth, Bot's depth reports and the book between feet and metres; Settings →
 **Objective marker** turns the marker off.
 
@@ -184,6 +186,15 @@ SDL2 and SDL2_ttf have to be on the system. The launcher installs NumPy and Mode
 That makes a `.venv` if you don't have one, installs the dependencies, and starts the game. A save is written to your platform's user-data folder (autosave about every 45 seconds, and on quit). An older `saves/briar.json` is migrated there on first launch, with a backup.
 
 To set up a fresh clone and check it first, run `sh scripts/setup.sh` (on Windows, `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`). For an offline package that runs without Python, see the [release checklist](docs/RELEASE-CHECKLIST.md): `python3 scripts/build_package.py` builds it.
+
+The app icon is the cat-in-a-rowboat tile in `art/icons/`, drawn as square JPEGs
+(`trotline-purridise-beta.jpg` is the one in use; `trotline-purridise.jpg`, without
+the "beta" label, is kept for later). `python3 scripts/build_icons.py` cuts them out
+of their backdrop and writes the window icon (`fishing/assets/icon/app-icon.png`, set
+at startup on every platform) and the Windows and macOS executable icons
+(`art/icons/app/`, used by the package build). To switch icons, run
+`python3 scripts/build_icons.py trotline-purridise` and commit the results. That
+script needs Pillow; the game does not.
 
 **Python versions.** Running from source needs Python 3.10 or newer. CI (`validation.yml`) and the release packages use Python 3.12, and that is the version whose green run gates a merge. Use 3.12 to match CI exactly. The local gate also passes on 3.14 (`uv venv .venv --python 3.14`). Lint with `ruff check .`; the rules are in `ruff.toml`.
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .bundle import bundled_library, is_frozen, platform_library_name
-from . import detail
+from . import appicon, detail
 from .gamepad import (
     Gamepad, SDL_ControllerAxisEvent, SDL_ControllerButtonEvent,
     SDL_ControllerDeviceEvent, SDL_CONTROLLERDEVICEADDED,
@@ -590,11 +590,33 @@ class Platform:
                 SDL_WINDOWPOS_CENTERED,w,h,window_flags)
         if not self.window:
             raise RuntimeError(self._err())
+        self._set_icon()
         self._input = Input()
         self._focused = True
         self._refresh_viewport()
         self._resize_pending = False
         self._input.viewport = self.viewport
+
+    def _set_icon(self) -> None:
+        """Give the window the game's app icon; without it the system's icon stays."""
+        pixels = appicon.load()
+        if pixels is None:
+            return
+        try:
+            s = self.sdl
+            s.SDL_SetWindowIcon.argtypes = [c_void_p, ctypes.POINTER(SDL_Surface)]
+            s.SDL_SetWindowIcon.restype = None
+            height, width = pixels.shape[:2]
+            # Bytes R, G, B, A in memory: SDL_PIXELFORMAT_RGBA32 on either byte order.
+            rgba32 = 0x16762004 if sys.byteorder == "little" else 0x16462004
+            surface = s.SDL_CreateRGBSurfaceWithFormatFrom(
+                pixels.ctypes.data_as(c_void_p), width, height, 32, width * 4, rgba32)
+            if not surface:
+                return
+            s.SDL_SetWindowIcon(self.window, surface)  # SDL keeps its own copy
+            s.SDL_FreeSurface(surface)
+        except (AttributeError, OSError, ValueError):
+            pass  # an icon is never worth failing to open the window over
 
     @property
     def viewport(self) -> tuple[int, int]:
