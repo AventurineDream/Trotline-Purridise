@@ -11,7 +11,7 @@ from .platform import Text, find_font
 from .sim import State
 from .ui import (
     DIM, GOLD, SPECIES, UI, UIState, _prompt_for_device, _toast_for_device, help_topics,
-    shop_rows,
+    shop_rows, uncharted_zones,
 )
 from .world import World
 
@@ -397,7 +397,10 @@ class GuideLayoutChecks(unittest.TestCase):
                 self.assertFalse(overlap, f"{first[0]!r} overlaps {second[0]!r}")
         icons = [label for label, x, _y, _size, _family in records
                  if x < map_right and label.isdigit()]
-        self.assertEqual(len(icons), len({zone for zone, _x, _z, _radius in world.zones}))
+        # Every charted zone has its icon; a zone a quest has yet to chart (the reeds,
+        # until Pip & Pebble's passage is found) stays off the chart.
+        uncharted = uncharted_zones(state, world.id, ui.narrative_content)
+        self.assertEqual(len(icons), len({zone for zone, _x, _z, _radius in world.zones} - uncharted))
 
         state.npcs = tuple(npc for npc in state.npcs if npc is not willow)
         without_willow = np.zeros_like(frame)
@@ -661,7 +664,8 @@ class MinimapControlChecks(unittest.TestCase):
         ui._panel = lambda *args, **kwargs: None
         ui._measure = lambda text, size, family="sans": 6 * len(text)  # a 6 px cell
         ui._chart_view = None
-        for method in ("_plot_trinidad_cove", "_plot_npcs", "_plot_boat", "_plot_bot"):
+        for method in ("_plot_trinidad_cove", "_quest_marks", "_plot_quest_marks", "_plot_npcs",
+                       "_plot_boat", "_plot_bot"):
             setattr(ui, method, lambda *args, **kwargs: None)
         frame = np.zeros((360, 640, 3), dtype=np.uint8)
         state = type("MapState", (), {"lines": []})()

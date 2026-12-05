@@ -1,8 +1,8 @@
 """Bot, the tin deckhand. He rides the bow until you send him out.
 
-He does not change bite rates, prices, or the boat. B launches him toward
-the nearest line, or a short way ahead, and B calls him back. Pulling the
-line he is watching brings him home too.
+He does not change bite rates, prices, or the boat. B launches him toward a place a quest
+asks him to scout when one is in reach, else the nearest line, else a short way ahead, and
+B calls him back. Pulling the line he is watching brings him home too.
 """
 
 from __future__ import annotations
@@ -55,8 +55,15 @@ def status(state) -> str:
     }.get(state.bot_phase, "BOT  aboard")
 
 
-def summon(state, world) -> str | None:
-    """Launch or recall. Returns a sound name, or None."""
+def summon(state, world, scout=()) -> str | None:
+    """Launch or recall. Returns a sound name, or None.
+
+    Args:
+        state: The sim State; Bot's fields change in place.
+        world: The lake.
+        scout: Unfinished places a quest asks him to scout (questmarks.scout_targets), nearest
+            first. The nearest one in reach is where he goes: "Bot knows where to look".
+    """
     if state.bot_phase in ("go", "out"):
         state.bot_phase = "back"
         state.bot_target_line_id = None
@@ -65,7 +72,11 @@ def summon(state, world) -> str | None:
     if state.bot_phase == "back":
         state.toast("Bot is already on his way.")
         return None
-    target = _target(state, world)
+    target, where = _scout_target(state, world, scout), None
+    if target is not None:
+        target, where = target[:3], target[3]
+    else:
+        target = _target(state, world)
     if target is None:
         state.toast("Bot won't run up on the bank.")
         return "error"
@@ -79,7 +90,8 @@ def summon(state, world) -> str | None:
     state.bot_yaw = math.atan2(target[0] - state.bot_x, target[1] - state.bot_z)
     if state.bot_hooks < 0:
         state.bot_hooks = state.hooked_total
-    where = "the nearest line" if state.lines else "open water"
+    if where is None:
+        where = "the nearest line" if state.lines else "open water"
     state._bot_called_bite = False
     state.toast(f"Bot shoves off toward {where}.")
     return "bot"
@@ -451,11 +463,30 @@ def _afloat(world, x: float, z: float) -> bool:
     return float(world.shore_sd(x, z)) < -0.6
 
 
-def _target(state, world):
+def _scout_target(state, world, scout):
+    """(x, z, None, name) of the nearest quest scouting place in reach, or None.
+
+    A waypoint is a spot in the water, so he goes to it. A zone counts anywhere inside it, so
+    he only heads for its mark when the usual spot ahead of the bow lies outside the zone.
+    """
+    reach = comfort.scout_range_factor(state, calendar.weather_at(state))
+    ahead = _target(state, world, lines=False)
+    for mark in scout:
+        if math.hypot(mark.x - state.x, mark.z - state.z) >= 140.0 * reach:
+            continue
+        if mark.kind == "zone" and ahead is not None and world.zone_at(ahead[0], ahead[1]) == (
+                world.zone_at(mark.x, mark.z)):
+            continue
+        if _afloat(world, mark.x, mark.z):
+            return mark.x, mark.z, None, mark.label
+    return None
+
+
+def _target(state, world, lines=True):
     reach = comfort.scout_range_factor(state, calendar.weather_at(state))
     best = None
     best_d = 1.0e9
-    for line in state.lines:
+    for line in (state.lines if lines else ()):
         mx = (line.x0 + line.x1) * 0.5
         mz = (line.z0 + line.z1) * 0.5
         dist = math.hypot(mx - state.x, mz - state.z)

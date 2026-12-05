@@ -312,6 +312,11 @@ class World:
         from .shoreline import shoreline_props
         if not self.placeholder and not self.nebula:
             self.props.extend(shoreline_props(self, Prop))
+        if not self.placeholder:
+            # Quest places you can see (questprops): the Reed Passage's bed, then the buoys.
+            from .questprops import quest_mark_faces, reed_passage_props
+            self.props.extend(reed_passage_props(self, Prop))
+            self.faces.extend(quest_mark_faces(self))
         # Physical footprints of the two piers and the crossbeam. The values
         # match the camp meshes, including their extent into the slip.
         self.dock_barriers = np.array([

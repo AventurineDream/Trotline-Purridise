@@ -186,7 +186,9 @@ class PlayMixin:
             self.state.toast(error)
 
     def _bot(self):
-        sound = summon_bot(self.state, self.world)
+        from .questmarks import scout_targets
+        sound = summon_bot(self.state, self.world,
+                           scout_targets(self.state, self.world, self._npc_content))
         if sound:
             self.sound = sound
 
