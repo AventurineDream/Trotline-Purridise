@@ -12,6 +12,9 @@ from .data import BAITS
 from .haul import haul_cadence
 from .ui import check_rows
 
+# Check-screen shortcuts, in canonical keys (the chart, idle and sail keys), to row kinds.
+CHECK_SHORTCUTS = (({"tab"}, "take_all"), ({"shift", "rshift"}, "rebait"), ({"q"}, "pull"))
+
 
 class HaulMixin:
     """Session mixin: set, check and haul screens, and legendary encounters during a haul."""
@@ -103,6 +106,12 @@ class HaulMixin:
         if not rows:
             self.ui.mode = "play"
             return
+        shortcut = self._check_shortcut(keys)
+        if shortcut is not None:
+            # Jump the cursor to the action's row too, so the screen shows what was done.
+            self.ui.check_i = next(i for i, row in enumerate(rows) if row.kind == shortcut)
+            self.sound = self._check_act(rows[self.ui.check_i]) or self.sound
+            return
         if keys.tap("up", dt):
             self.ui.check_i = (self.ui.check_i - 1) % len(rows)
             self.ui.note = ""
@@ -112,6 +121,20 @@ class HaulMixin:
         selected = rows[self.ui.check_i % len(rows)]
         if (selected.kind == "hook" and keys.pressed & {"left", "right"}) or self._menu_selected(keys):
             self.sound = self._check_act(selected) or self.sound
+
+    @staticmethod
+    def _check_shortcut(keys):
+        """The check-screen action a keyboard shortcut asks for, or None.
+
+        Tab resolves catches, Shift rebaits bare hooks and Q pulls the line. They are the
+        chart, idle and sail keys, so they follow those bindings. Keyboard only: the pad's
+        Back button also sends Tab, and on the pad these stay rows you pick with A.
+        """
+        pressed = set(keys.pressed) - set(getattr(keys, "gamepad_pressed", ()))
+        for names, kind in CHECK_SHORTCUTS:
+            if pressed & names:
+                return kind
+        return None
 
     def _check_act(self, row):
         index = self.ui.check_line
