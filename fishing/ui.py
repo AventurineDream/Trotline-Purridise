@@ -184,8 +184,10 @@ SHOP_TABS = ("Sell", "Bait", "Gear", "Paint", "Boats", "Lakes", "Kitchen", "Bot"
 _TABS = SHOP_TABS
 TEXT_SIZE_SCALES = (0.9, 1.0, 1.15)
 MODES = comfort.MODES
-SETTINGS_ROW_COUNT = 18
+SETTINGS_ROW_COUNT = 19
+SETTINGS_REWARDS_ROW = SETTINGS_ROW_COUNT - 2       # opens the Beta rewards page (sessionrewards)
 SETTINGS_KEYBOARD_CONTROLS_ROW = SETTINGS_ROW_COUNT - 1
+SETTINGS_PAGE_ROWS = frozenset({SETTINGS_REWARDS_ROW, SETTINGS_KEYBOARD_CONTROLS_ROW})  # open a page, no -/+
 VOLUME_NAMES = ("master", "music", "ambience", "sfx")
 VOLUME_LABELS = {
     "master": "Master volume", "music": "Music volume",
@@ -590,6 +592,14 @@ class UIState:
     pause_i: int = 0
     settings_page: str = "main"
     settings_i: int = 0
+    # The Beta rewards page (sessionrewards): the typed code without hyphens, the last
+    # redeem's note and whether it succeeded, the pad grid's focus, and the rewards list as
+    # (name, status, blurb) rows, which the session refreshes.
+    reward_code: str = ""
+    reward_note: str = ""
+    reward_ok: bool = False
+    reward_key: tuple = (0, 0)
+    reward_rows: list = field(default_factory=list)
     key_binding_i: int = 0
     capturing_key: bool = False
     caption: str = ""
@@ -768,7 +778,7 @@ def shop_rows(state, tab: int) -> list[Row]:
                 "Refuel here; if stranded, call a tow back to this landing.",
                 missing > 0.001, "fuel",
             ))
-        for model in fleet.shop_boats():
+        for model in fleet.shop_boats(state):
             owned = model.id in state.owned_boats
             locked = fleet.shop_error(state, state.lake_id, model.id)
             if model.id==state.boat_id:
@@ -956,6 +966,8 @@ class UI:
                   "well": "well", "help": "help", "journal": "book"}.get(mode, "")
         if mode == "settings" and ui.settings_page == "keys":
             scroll = "keys"
+        elif mode == "settings" and ui.settings_page == "rewards":
+            scroll = ""
         elif mode == "cook_confirm" and ui.cook_kind in {"dish", "cookout"}:
             scroll = "cook_fish"
         save_window = (ui.pointer.windows.get("saves")
@@ -1058,6 +1070,8 @@ class UI:
         elif mode == "settings":
             if ui.settings_page == "keys":
                 self._keybindings(frame, state, ui)
+            elif ui.settings_page == "rewards":
+                self._rewards_page(frame, ui)
             else:
                 self._settings(frame, state, ui)
         elif mode == "skipper":
@@ -3342,6 +3356,7 @@ class UI:
             ("Dev mode", "On (saves paused)" if dev_enabled else "Off"),
             ("Units", units_label(units_of(settings))),
             ("Objective marker", "Off" if settings.get("objective_marker") is False else "On"),
+            ("Beta rewards", "Redeem a code  >"),
             ("Keyboard controls", "Open  >"),
         ])
         return rows
@@ -3382,11 +3397,11 @@ class UI:
             color = GOLD if index == ui.settings_i else INK
             prefix = "> " if index == ui.settings_i else "  "
             self._text(frame, prefix + self._trim(label, body, left_width - 10), x + m, ry, body, color, shadow=False)
-            value_right = x + pw - m if index == SETTINGS_KEYBOARD_CONTROLS_ROW else controls_x - 8
+            value_right = x + pw - m if index in SETTINGS_PAGE_ROWS else controls_x - 8
             value = self._trim(value, body, value_right - (x + m + left_width) - 4)
             self._text(frame, value, value_right - self._measure(value, body, "mono"), ry, body, color, shadow=False)
             ui.pointer.add((x + m - 4, ry - 1, pw - 2 * m + 8, row_h), "activate", "settings_i", index)
-            if index != SETTINGS_KEYBOARD_CONTROLS_ROW:
+            if index not in SETTINGS_PAGE_ROWS:
                 self._pointer_button(frame, ui, "-", (controls_x, ry, control_w, row_h - 2),
                                      "adjust_minus", "settings_i", index)
                 self._pointer_button(frame, ui, "+", (controls_x + control_w + 6, ry, control_w, row_h - 2),
@@ -3394,6 +3409,88 @@ class UI:
         foot_y = y + ph - m - foot_h
         for line in foot_lines:
             self._text(frame, line, x + m, foot_y, small, DIM, shadow=False)
+            foot_y += small_h + 2
+        self._pointer_button(frame, ui, "Back", (x + pw - m - 86, y + ph - m - button_h, 86, button_h))
+
+    def _rewards_page(self, frame, ui: UIState):
+        """The Beta rewards page: the code box, the result note, the character grid and the
+        rewards with their status. Grid keys are pointer targets that focus `reward_key`."""
+        from .sessionrewards import CODE_GRID
+        h, w = frame.shape[:2]
+        head, body, small = (self._size(frame, key) for key in ("head", "body", "small"))
+        compact = max(8, (h - 24) // 26)
+        head, body, small = min(head, compact + 6), min(body, compact + 2), min(small, compact)
+        head_h, body_h, small_h = (self.cell(size)[1] for size in (head, body, small))
+        m = max(8, min(22, h // 32, w // 40))
+        pw = min(w - 16, max(int(w * 0.74), 760))
+        inner = pw - 2 * m
+        cells = max(12, inner // self.cell(small)[0])
+        intro = _phrase_lines("Beta testers get a code by email. A code works once on this computer, "
+                              "and its rewards reach every save here.", cells)
+        foot = self._controls(ui, "Type the code  ·  Backspace deletes  ·  Enter redeems  ·  Esc returns",
+                              "D-pad/stick move  ·  A picks  ·  Redeem  ·  B returns")
+        foot_lines = _phrase_lines(foot, cells)
+        # Each reward's blurb wraps to two lines at most; the second is trimmed if it must be.
+        rows = [(name, status, _phrase_lines(blurb, cells)[:2]) for name, status, blurb in ui.reward_rows]
+        button_h = max(20, small_h + 6)
+        key_h = max(16, body_h + 4)
+        gap = max(2, min(6, w // 200))
+        foot_h = len(foot_lines) * (small_h + 2) + button_h + 6
+        content = (head_h + 8 + len(intro) * (small_h + 2) + 6 + body_h + 10 + small_h + 8
+                   + len(CODE_GRID) * (key_h + gap) + 8
+                   + sum(body_h + 6 + len(lines) * (small_h + 2) for _n, _s, lines in rows) + foot_h)
+        ph = min(h - 12, 2 * m + content)
+        x, y = (w - pw) // 2, (h - ph) // 2
+        self._panel(frame, x, y, pw, ph, 0.97)
+        cy = y + m
+        self._text(frame, "BETA REWARDS", x + m, cy, head, INK, shadow=False)
+        cy += head_h + 8
+        for line in intro:
+            self._text(frame, line, x + m, cy, small, DIM, False, "sans")
+            cy += small_h + 2
+        cy += 6
+        box_h = body_h + 8
+        self._fill(frame, x + m, cy, inner, box_h, (12, 24, 24), 1)
+        shown = rewards_format(ui.reward_code)
+        if shown:
+            self._text(frame, self._trim(shown + "_", body, inner - 8), x + m + 6, cy + 4, body, INK, shadow=False)
+        else:
+            self._text(frame, rewards_example(), x + m + 6, cy + 4, body, DIM, shadow=False)
+        cy += box_h + 2
+        if ui.reward_note:
+            self._text(frame, self._trim(ui.reward_note, small, inner, "sans"), x + m, cy, small,
+                       GOOD if ui.reward_ok else WARN, False, "sans")
+        cy += small_h + 8
+        labels = {"backspace": "Del", "clear": "Clear", "redeem": "Redeem"}
+        pad = ui.input_device == "gamepad"
+        unit = (inner - gap * 9) / 10
+        for row, keys in enumerate(CODE_GRID):
+            # The last row's word keys share the width the two letters leave.
+            widths = [unit] * len(keys) if len(keys) == 10 else (
+                [unit, unit] + [(inner - 2 * unit - gap * (len(keys) - 1)) / (len(keys) - 2)] * (len(keys) - 2))
+            kx = float(x + m)
+            for col, key in enumerate(keys):
+                rect = (int(kx), cy, int(widths[col]), key_h)
+                self._pointer_button(frame, ui, labels.get(key, key), rect, "activate", "reward_key", (row, col),
+                                     selected=pad and ui.reward_key == (row, col), size=small)
+                kx += widths[col] + gap
+            cy += key_h + gap
+        cy += 8
+        for name, status, lines in rows:
+            unlocked = status in ("Unlocked", "Coming soon")
+            status_w = self._measure(status, small, "sans")
+            self._text(frame, self._trim(name, body, inner - status_w - 12), x + m, cy, body,
+                       GOLD if unlocked else INK, shadow=False)
+            self._text(frame, status, x + pw - m - status_w, cy + (body_h - small_h) // 2, small,
+                       GOOD if status == "Unlocked" else DIM, False, "sans")
+            cy += body_h + 2
+            for line in lines:
+                self._text(frame, self._trim(line, small, inner, "sans"), x + m, cy, small, DIM, False, "sans")
+                cy += small_h + 2
+            cy += 4
+        foot_y = y + ph - m - foot_h
+        for line in foot_lines:
+            self._text(frame, line, x + m, foot_y, small, DIM, False, "sans")
             foot_y += small_h + 2
         self._pointer_button(frame, ui, "Back", (x + pw - m - 86, y + ph - m - button_h, 86, button_h))
 
@@ -3943,6 +4040,7 @@ _HELP = (
         "Keyboard controls: Enter rebinds. Backspace or Esc",
         "cancels. Keys in use swap with the one you replace.",
         "Reset keyboard controls brings back the defaults.",
+        "Beta rewards: type a beta tester's code to redeem it.",
         "",
         "Menus: hover focuses, click selects; the wheel browses rows.",
         "A menu click never steers or acts on the water.",
@@ -4298,6 +4396,16 @@ HELP_N = len(help_pages())
 # spreads when it is drawn (UIState.help_spreads); page turns fall back on this before then.
 HELP_SPREADS = (HELP_N + 1) // 2
 FIELD_GUIDE_TITLE = f"{GAME_TITLE}  ·  Field Guide"
+
+
+def rewards_format(code: str) -> str:
+    """A typed reward code in groups of four, as far as it goes."""
+    return "-".join(code[i:i + 4] for i in range(0, len(code), 4))
+
+
+def rewards_example() -> str:
+    from .rewards import EXAMPLE_CODE
+    return EXAMPLE_CODE.translate(str.maketrans("ABCDEFGHJKMNPQRS", "XXXXXXXXXXXXXXXX"))
 
 
 def _clamp(index: int, count: int) -> int:

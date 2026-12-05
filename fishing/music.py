@@ -22,6 +22,9 @@ Constraints:
   that arrives before the first block is held and starts the first piece at once.
 - Mute drops the sounding piece at once (`stop`) and cancels any crossover.
 - The store holds at most RESIDENT_PIECES pieces: the sounding one and the next one.
+- The bonus pieces (`songs.BONUS`, the beta songs reward) join every lake's rotation once
+  `Layer.set_bonus` turns them on. Turned on mid-bag, they are shuffled into the rest of the
+  current bag, so they are heard within one pass of the lake's pieces.
 """
 
 from __future__ import annotations
@@ -51,11 +54,33 @@ class Rotation:
     lake's whole sequence is the same on every run.
     """
 
-    def __init__(self, lake: str):
-        self._pieces = songs.playlist(lake)
+    def __init__(self, lake: str, bonus: bool = False):
+        self._lake = lake
+        self._pieces = songs.playlist(lake, bonus)
         self._rng = synth.seed_for(f"rotation:{lake}")
         self._bag: list[songs.Song] = []
         self._last: songs.Song | None = None
+
+    @property
+    def pieces(self) -> tuple[songs.Song, ...]:
+        """Every piece this rotation draws from: the lake's own, then any bonus pieces."""
+        return self._pieces
+
+    def set_bonus(self, bonus: bool) -> None:
+        """Add the bonus pieces to this rotation, or take them out.
+
+        Added pieces are shuffled into the bag in progress, each at a seeded place, so they
+        come up before the lake's pieces repeat. Removed ones leave the bag at once.
+        """
+        pieces = songs.playlist(self._lake, bonus)
+        if pieces == self._pieces:
+            return
+        added = [song for song in pieces if song not in self._pieces]
+        self._pieces = pieces
+        self._bag = [song for song in self._bag if song in pieces]
+        if self._bag:
+            for song in added:
+                self._bag.insert(int(self._rng.integers(len(self._bag) + 1)), song)
 
     def next(self) -> songs.Song:
         """The next piece in the rotation."""
@@ -109,6 +134,23 @@ class Layer:
         self._cursor = 0
         self._gain = 0.0
         self._lists: dict[str, _Playlist] = {}  # each lake's queue, kept across visits
+        self._bonus = False                     # the beta songs reward: bonus pieces join every lake
+
+    def set_bonus(self, bonus: bool) -> None:
+        """Turn the bonus pieces on or off in every lake's rotation, now and on later visits.
+
+        Turning them off also replaces a queued bonus piece with the lake's next piece; one
+        already sounding plays to its end.
+        """
+        bonus = bool(bonus)
+        if bonus == self._bonus:
+            return
+        self._bonus = bonus
+        for playlist in self._lists.values():
+            playlist.rotation.set_bonus(bonus)
+            if not bonus and playlist.queued.bonus:
+                playlist.queued = playlist.rotation.next()
+        self._retain()
 
     def cue(self) -> None:
         """Dawn, dusk or a staged story moment: the queued piece starts as soon as it may.
@@ -135,7 +177,7 @@ class Layer:
         """The lake's rotation and queued piece: made on its first visit and kept after, so a
         return resumes the bag where it stopped (#168) instead of starting it again."""
         if lake not in self._lists:
-            rotation = Rotation(lake)
+            rotation = Rotation(lake, self._bonus)
             self._lists[lake] = _Playlist(lake, rotation, rotation.next())
         return self._lists[lake]
 

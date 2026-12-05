@@ -11,3 +11,6 @@ shots/
 /build/
 /dist/
 /*.spec
+
+# Beta reward codes are secret: only their digests (fishing/assets/rewards/codes.json) are committed.
+*reward-codes*.csv

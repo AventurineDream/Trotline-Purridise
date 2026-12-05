@@ -80,6 +80,12 @@ def boat_lineup(destination, *, text=None, renderer=None, world=None):
                            "length_m": round(model.length, 2), "beam_m": round(model.half_beam * 2, 2)})
         rows = [np.concatenate(tiles[i:i + 6], axis=1) for i in range(0, len(tiles), 6)]
         write_png(out / "boat-lineup.png", np.concatenate(rows))
+        # Reward boats are not in the shop's lineup; each gets its own studio tile.
+        for model in BOATS.values():
+            if model.reward:
+                state = State.new(world, seed=91)
+                state.boat_id = model.id
+                write_png(out / f"reward-{model.id}.png", studio(state))
         (out / "boat-lineup.json").write_text(json.dumps(legend, indent=2) + "\n")
         if renderer is not None:
             for family, boat_id in COCKPIT_BOATS.items():

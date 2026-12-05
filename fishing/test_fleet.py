@@ -1,4 +1,5 @@
-"""V1-21 fleet: 24 boats, power types, traits, chapter-gated shop tiers and pacing."""
+"""V1-21 fleet: 24 boats for sale plus the beta reward jet-ski, power types, traits, chapter-gated
+shop tiers and pacing."""
 
 import unittest
 from unittest.mock import patch
@@ -43,7 +44,8 @@ def story(state, finished):
 
 class FleetData(unittest.TestCase):
     def test_twenty_four_boats_follow_the_table(self):
-        self.assertEqual(len(BOATS), 24)
+        self.assertEqual(len(fleet.sold_boats()), 24)
+        self.assertEqual([model.id for model in BOATS.values() if model.reward], ["golden_ducky"])
         raft = BOATS["log_raft"]
         self.assertEqual((raft.tier, raft.price, raft.lines, raft.power, raft.top_speed),
                          (1, 300, 3, "paddle", 1.2))
@@ -68,7 +70,7 @@ class FleetData(unittest.TestCase):
                 "river_runner": 14, "duck_jon": 14, "marsh_runner": 16, "deepv_skiff": 17,
                 "coastal_craft": 18, "mahogany_runabout": 17, "fiberglass_cruiser": 20, "lake_taxi": 19,
                 "small_sloop": 18, "tug_skiff": 18, "party_barge": 24, "houseboat": 32,
-                "steam_barge": 22, "nebula_cruiser": 20, "celestial_flagship": 30}
+                "steam_barge": 22, "nebula_cruiser": 20, "celestial_flagship": 30, "golden_ducky": 10.5}
         self.assertEqual(set(feet), {m.id for m in BOATS.values() if not m.handcrafted})
         deepest = max(BOATS[b].draft for b in fleet.LEGACY_BOATS)
         for boat_id, length_ft in feet.items():
@@ -143,6 +145,22 @@ class ShopTiers(unittest.TestCase):
     def buyable(self, state, lake_id):
         return {model.id for model in BOATS.values() if fleet.shop_error(state, lake_id, model.id) is None}
 
+    def test_reward_boats_are_never_sold_and_listed_only_once_owned(self):
+        state = State.new(self.briar, seed=86)
+        story(state, 5)
+        self.assertIn("beta tester reward", fleet.shop_error(state, "briar", "golden_ducky"))
+        self.assertNotIn("golden_ducky", self.buyable(state, "nebula"))
+        self.assertNotIn("golden_ducky", [row.arg for row in shop_rows(state, 4) if row.kind == "boat"])
+        state._park(self.briar)
+        state.money = 20000
+        self.assertIn("beta tester reward", state.buy_boat("golden_ducky", self.briar))
+        self.assertEqual((state.money, state.boat_id), (20000, "jon"))
+        state.owned_boats.append("golden_ducky")
+        rows = [row for row in shop_rows(state, 4) if row.kind == "boat"]
+        self.assertEqual((rows[-1].arg, rows[-1].right, rows[-1].enabled), ("golden_ducky", "owned", True))
+        self.assertIsNone(state.buy_boat("golden_ducky", self.briar))
+        self.assertEqual((state.boat_id, state.money), ("golden_ducky", 20000))
+
     def test_shop_unlocks_new_tiers_after_the_right_chapter(self):
         expected_tiers = {0: {1, 2}, 1: {1, 2}, 2: {1, 2, 3, 4}, 3: {1, 2, 3, 4, 5, 6},
                           4: set(range(1, 8)), 5: set(range(1, 9))}
@@ -150,10 +168,10 @@ class ShopTiers(unittest.TestCase):
             with self.subTest(chapters_finished=finished):
                 state = State.new(self.briar, seed=82)
                 story(state, finished)
-                wanted = {m.id for m in BOATS.values() if m.id in fleet.LEGACY_BOATS
+                wanted = {m.id for m in fleet.sold_boats() if m.id in fleet.LEGACY_BOATS
                           or (m.tier in tiers and not m.sold_at)}
                 self.assertEqual(self.buyable(state, "briar"), wanted)
-                at_nebula = {m.id for m in BOATS.values() if m.id in fleet.LEGACY_BOATS or m.tier in tiers}
+                at_nebula = {m.id for m in fleet.sold_boats() if m.id in fleet.LEGACY_BOATS or m.tier in tiers}
                 self.assertEqual(self.buyable(state, "nebula"), at_nebula)
 
     def test_shop_rows_list_older_boats_first_and_explain_locks(self):
@@ -189,7 +207,7 @@ class ShopTiers(unittest.TestCase):
 
     def test_each_tiers_cheapest_new_boat_costs_three_to_six_days_of_income(self):
         for tier, chapter in fleet.UNLOCK_AFTER_CHAPTER.items():
-            cheapest = min(m.price for m in BOATS.values() if m.tier == tier and m.id not in fleet.LEGACY_BOATS)
+            cheapest = min(m.price for m in fleet.sold_boats() if m.tier == tier and m.id not in fleet.LEGACY_BOATS)
             days = cheapest / INCOME_MIDPOINT[chapter]
             with self.subTest(tier=tier, days=round(days, 2)):
                 self.assertGreaterEqual(days, 3.0)

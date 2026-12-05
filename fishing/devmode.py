@@ -18,7 +18,7 @@ from .sim import Catch
 COMMANDS = (
     "+$1,000", "Refill bait", "Starter kit", "Advance 1 game hour",
     "Catch standard fish", "Fill first line", "Change lake",
-    "Set up Old Lantern encounter", "Reset in-memory session",
+    "Set up Old Lantern encounter", "Reset in-memory session", "Preview beta rewards",
 )
 
 # The key's layout-independent name (as the controls list spells it), shown when the
@@ -187,6 +187,11 @@ class DevMode:
             self.confirming_reset = True
             self.reset_choice = 1
             self.message = "Choose Reset to confirm; Cancel or Esc keeps this session."
+        elif command_index == 9:
+            # Unlocked for this run only: no code is used and the rewards ledger is not written.
+            added = self.session.preview_rewards()
+            self.message = ("Beta rewards unlocked for this run: the bonus songs and the jet-ski."
+                            if added else "Beta rewards are already unlocked.")
 
     def _refill_bait(self):
         """Fill remaining bait-box capacity with common worms, without exceeding the box."""

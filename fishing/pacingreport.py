@@ -36,8 +36,9 @@ def guardrails(income):
                      "days_of_income": round(days, 2), "ok": days <= REQUIRED_GEAR_DAYS})
     boats = []
     stages = {s.id: s for s in pacing.STAGES}
-    for tier in sorted({b.tier for b in BOATS.values()}):
-        new = [b for b in BOATS.values() if b.tier == tier and b.id not in EXISTING_BOATS]
+    sold = [b for b in BOATS.values() if not b.reward]  # a reward boat is never priced
+    for tier in sorted({b.tier for b in sold}):
+        new = [b for b in sold if b.tier == tier and b.id not in EXISTING_BOATS]
         cheapest = min(new, key=lambda b: b.price)
         stage = TIER_STAGE[UNLOCK_AFTER_CHAPTER[tier]]
         midpoint = stages[stage].midpoint

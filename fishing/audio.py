@@ -871,7 +871,7 @@ class Audio:
     def update(self, dt: float, throttle: float, speed: float, muted: bool,
                *, hour: float = 12.0, rain: float = 0.0, sailing: bool = False,
                motorized: bool = True, rowing: bool = False, volumes=None, lake_id="briar",
-               finale: bool = False, electric: bool = False):
+               finale: bool = False, electric: bool = False, bonus_music: bool | None = None):
         """Advance the soundscape by `dt` seconds and keep ~80 ms queued ahead.
 
         Args:
@@ -882,6 +882,8 @@ class Audio:
             rain: 0..1 rain amount; sailing/motorized/rowing/electric: propulsion.
             volumes: Optional saved bus levels, as for `set_volumes`.
             finale: Enable the post-finale Star-Whale ambience cue.
+            bonus_music: True adds the bonus pieces (the beta songs reward) to every lake's
+                music rotation, False takes them out; None leaves them as they are.
 
         Side effects: queues at most MAX_BLOCKS_PER_UPDATE blocks onto the device.
         """
@@ -889,6 +891,8 @@ class Audio:
         # still calls this with the four positional arguments.
         self._lake_id = lake_id
         self._finale = bool(finale)
+        if bonus_music is not None:
+            self._music.set_bonus(bonus_music)
         if volumes is not None:
             self.set_volumes(volumes)
         if muted:

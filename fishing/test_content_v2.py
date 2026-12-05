@@ -27,7 +27,7 @@ class ContentV2Checks(unittest.TestCase):
         self.assertEqual(len(content.baits), 17)
         self.assertEqual(len(content.pantry), 6)
         self.assertEqual(len(content.dishes), 10)
-        self.assertEqual(len(content.boats), 24)
+        self.assertEqual(len(content.boats), 25)  # 24 sold boats and the beta reward jet-ski
         self.assertLessEqual({"jon", "rowboat", "sail", "pontoon"}, set(content.boats))
         self.assertEqual(set(content.lakes), {"briar", "cedar", "flathead", "crater", "nebula"})
         self.assertEqual(len(SPECIES), 144)

@@ -36,7 +36,7 @@ class FamilyMeshes(unittest.TestCase):
         self.assertEqual(set(boatfamilies.FAMILIES), {model.family for model in GENERATED}
                          | {"pioneer", "rowed", "jon", "utility", "runabout", "sail_trawler", "pontoon", "cosmic"})
         self.assertEqual(set(boatfamilies.SPECS), {model.id for model in GENERATED})
-        self.assertEqual(len(GENERATED), 20)
+        self.assertEqual(len(GENERATED), 21)  # the twenty sold, and the reward jet-ski
 
     def test_generated_meshes_are_finite_fit_their_hull_and_the_gpu_budget(self):
         for model in GENERATED:

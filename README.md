@@ -109,6 +109,24 @@ in **Saves** and press **Make main**: that save (with its backups) moves into th
 main save's place, and the old main save becomes a named save under the name it showed.
 Nothing is lost, and the save you are playing keeps autosaving to wherever it moved.
 
+### Beta rewards
+
+Beta testers get a single-use code. Redeem it at **Pause → Settings → Beta rewards**: type the
+code with the keyboard, or pick its characters from the on-screen grid with a gamepad or the
+mouse, then press Enter or **Redeem**. Case, spaces and hyphens don't matter.
+
+| Tier | For | Unlocks |
+| --- | --- | --- |
+| Tester | every beta tester | the Beta Outfit Pack (coming in a later update; the code already counts) |
+| Contributor | testers who sent feedback | the above, plus four bonus songs on every lake |
+| Champion | three or more useful pieces of feedback | all of the above, plus the Golden Rubber Ducky Jet-ski |
+
+A code works once on each computer. Its rewards reach every save there, including saves
+started later. The jet-ski is added to your boats with a full tank; switch to it in the
+**Boats** tab at any landing. If a code would add nothing new, it is not used up, so you can
+pass it on. Dev mode cannot redeem codes. Issuing codes is covered in
+[docs/BETA-REWARDS.md](docs/BETA-REWARDS.md).
+
 ## The current build
 
 Everything below describes what is playable on `main` today. The game was
@@ -239,7 +257,8 @@ The panel offers **+$1,000**, **Refill bait**, **Starter kit** ($1,000 and a
 bait-box refill), **Advance 1 game hour**, **Catch standard fish**, **Fill first
 line** with distinct standard species, **Change lake** (unlocks the selected
 authored route in memory; requires a docked boat and no deployed lines), **Set
-up Old Lantern encounter**, and **Reset in-memory session**. The legendary
+up Old Lantern encounter**, **Preview beta rewards** (unlocks the bonus songs and the
+Golden Rubber Ducky Jet-ski for this run only, without a code), and **Reset in-memory session**. The legendary
 fixture requires Little Briar, no deployed lines, a held line, and enough
 bait-box capacity; it uses the authored Old Lantern requirements and real hook.
 

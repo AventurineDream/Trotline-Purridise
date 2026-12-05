@@ -1,4 +1,8 @@
-"""Boat shop rules: chapter unlocks, landing-exclusive boats and display order (02 §9, 03 §6)."""
+"""Boat shop rules: chapter unlocks, landing-exclusive boats and display order (02 §9, 03 §6).
+
+Reward boats (`BoatModel.reward`, the beta Golden Rubber Ducky Jet-ski) are never for sale:
+the Boats tab lists one only once a redeemed code has added it to the fleet (`rewards`).
+"""
 
 from __future__ import annotations
 
@@ -12,7 +16,8 @@ UNLOCK_AFTER_CHAPTER = {1: 0, 2: 0, 3: 2, 4: 2, 5: 3, 6: 3, 7: 4, 8: 5}
 
 
 def unlock_chapter(boat_id: str) -> int:
-    return 0 if boat_id in LEGACY_BOATS else UNLOCK_AFTER_CHAPTER[BOATS[boat_id].tier]
+    model = BOATS[boat_id]
+    return 0 if boat_id in LEGACY_BOATS or model.reward else UNLOCK_AFTER_CHAPTER[model.tier]
 
 
 def chapter_finished(state, number: int) -> bool:
@@ -29,6 +34,8 @@ def shop_error(state, lake_id: str, boat_id: str) -> str | None:
     """Why this boat can't be bought at this landing, or None. Owned boats always switch."""
     if boat_id in state.owned_boats:
         return None
+    if BOATS[boat_id].reward:
+        return "A beta tester reward. Redeem a code in Settings."
     chapter = unlock_chapter(boat_id)
     if not chapter_finished(state, chapter):
         return f"Unlocks after chapter {chapter}."
@@ -38,8 +45,16 @@ def shop_error(state, lake_id: str, boat_id: str) -> str | None:
     return None
 
 
-def shop_boats():
-    """The four older boats in their old order, then new boats by tier and price."""
-    newer = sorted((model for model in BOATS.values() if model.id not in LEGACY_BOATS),
+def sold_boats():
+    """Every boat the shop sells: all but the reward boats."""
+    return [model for model in BOATS.values() if not model.reward]
+
+
+def shop_boats(state=None):
+    """The four older boats in their old order, then new boats by tier and price, then any
+    reward boat `state` owns (none when `state` is None)."""
+    newer = sorted((model for model in sold_boats() if model.id not in LEGACY_BOATS),
                    key=lambda model: (model.tier, model.price, model.id))
-    return [BOATS[boat_id] for boat_id in LEGACY_BOATS] + newer
+    owned = [] if state is None else [model for model in BOATS.values()
+                                      if model.reward and model.id in state.owned_boats]
+    return [BOATS[boat_id] for boat_id in LEGACY_BOATS] + newer + owned

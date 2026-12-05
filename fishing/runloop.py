@@ -270,7 +270,8 @@ def run(*, software=False, save_path: str | Path | None = None, dev=False,
                          rowing=(boat.power in ("paddle", "oars") and not electric
                                  and abs(session.state.throttle)>0.01),
                          volumes=session.state.v2.get("settings", {}).get("volumes", {}),
-                         finale=scene_state(session.state, "story_c5_whale") == "done")
+                         finale=scene_state(session.state, "story_c5_whale") == "done",
+                         bonus_music=session.has_reward("beta_songs"))
             for kind in audio.take_played():
                 session.hear_ambient(kind)
             if session.ui.mode != "title" or session.ui.has_save:

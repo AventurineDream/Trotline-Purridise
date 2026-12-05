@@ -29,6 +29,7 @@ from .sessionbook import BookMixin
 from .sessionhaul import HaulMixin
 from .sessionplay import PlayMixin
 from .sessionpointer import PointerMixin
+from .sessionrewards import RewardsMixin
 from .sessionsaves import SavesMixin
 from .sessionsettings import SettingsMixin
 from .sessionshop import ShopMixin
@@ -52,6 +53,7 @@ class Session(StoryMixin,
               HaulMixin,
               ShopMixin,
               SettingsMixin,
+              RewardsMixin,
               SkipperMixin):
     """One player's game: the save, the lake, the UI state and every screen's input handling.
 
@@ -114,6 +116,7 @@ class Session(StoryMixin,
         self._detached_from_save = False  # set by a Devmode reset; see ``save``
         self.legacy_path = Path(legacy_path) if legacy_path is not None else None
         self.state = state
+        self._init_rewards()  # this computer's beta rewards, shared by every save (rewards.py)
         self.dev_mode = None
         if dev:
             from .devmode import DevMode
@@ -240,6 +243,7 @@ class Session(StoryMixin,
                     input_source.mouse_wheel_remainder = 0.0
             if self.dev_mode.skip_world_tick:
                 return
+        self._apply_rewards()  # a reward boat reaches whichever save is loaded
         self._book_presentation(dt)
         driving_presses = keys.pressed & DRIVING_KEYS if self.ui.mode in DRIVING else set()
         self._menu_held.intersection_update(keys.held)
@@ -495,9 +499,10 @@ class Session(StoryMixin,
         self._pointer_activate = False
         if self._route_pointer(keys):
             return
-        # Both name-entry surfaces own input, not the global mute/throttle shortcuts.
+        # The name-entry surfaces and the reward code own input, not the mute/throttle shortcuts.
         typing = ((mode == "skipper" and (self.ui.skipper_typing or self.ui.skipper_keyboard))
-                  or (mode == "saves" and self.ui.slot_renaming))
+                  or (mode == "saves" and self.ui.slot_renaming)
+                  or (mode == "settings" and self.ui.settings_page == "rewards"))
         if mode!="title" and not typing and keys.held & {"shift","rshift"}:
             self.state.throttle_setting = 0.0
             self.state.throttle = 0.0
