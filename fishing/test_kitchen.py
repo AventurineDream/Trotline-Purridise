@@ -445,11 +445,15 @@ class KitchenChecks(unittest.TestCase):
                           if sid in legacy} for i, bait in enumerate(ordinary_baits)}
         self.assertEqual(hashlib.sha256(json.dumps(matches, sort_keys=True).encode()).hexdigest(),
                          'a68bd13fb8a92a543aaf8fb807ecac5a755e806e33a0246a33c128703812f7cf')
-        rates = [{sid: rate for sid, rate in species_rates(zone, bait, hour, weather, depth).items() if sid in legacy}
+        # Nine significant figures: the pace uses powers and tanh, whose last bit can differ
+        # between platforms' maths libraries (Windows and Linux), while the rates themselves
+        # must not.
+        rates = [{sid: float(f"{rate:.9g}") for sid, rate in species_rates(zone, bait, hour, weather, depth).items()
+                  if sid in legacy}
                  for zone in ('flats', 'deep', 'lilies') for bait in ordinary_baits
                  for hour in (6, 12, 18, 23) for weather in ('clear', 'mist', 'rain') for depth in (2, 10)]
         self.assertEqual(hashlib.sha256(json.dumps(rates, sort_keys=True).encode()).hexdigest(),
-                         '4840aaf4df6d4ddb53f404469976ef4deb23edd1d99fcc654fef3bdf434d01c0')
+                         '532be395e906ee1d3f76e558dec278f3100470b31512e17de5286dc2cd48e854')
         state, other = self.state, State.new(self.world, seed=43015)
         line = self.line([Hook(True) for _ in range(12)])
         other.lines = [SetLine.from_json(line.to_json())]
