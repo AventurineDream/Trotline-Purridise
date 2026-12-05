@@ -347,6 +347,7 @@ def begin_haul(state, line):
         for hook in line.hooks:
             if hook.catch is None and not hook.baited:
                 hook.baited = True
+                hook.soak = 0.0
                 hook.extra_fields[FREE_BAIT] = True
     if dish.effect == "shiny_credit":
         from .book import tracker_unlocked

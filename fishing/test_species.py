@@ -32,6 +32,15 @@ def _canonical_rows():
     return result
 
 
+
+# Rarity ranges per tier, in raw interest per game hour (catchpace paces the bites).
+TIER_RATE_RANGES = {'C': (0.015, 0.05), 'U': (0.004, 0.017), 'R': (0.0002, 0.001), 'V': (0.0001, 0.0002)}
+# Original rows the catch-rate rework made rarer, with their baseline rates.
+RARER_SINCE_BASELINE = {'striped_bass': 0.0025, 'shortnose_gar': 0.0025, 'alligator_gar': 0.0008,
+                        'blue_sucker': 0.002, 'black_buffalo': 0.002, 'gizzard_shad': 0.002,
+                        'threadfin_shad': 0.002}
+
+
 class SpeciesDataChecks(unittest.TestCase):
     def test_tiny_species_never_display_as_zero_weight(self):
         self.assertEqual(weight_string(.005), '0.005 lb')
@@ -82,6 +91,11 @@ class SpeciesDataChecks(unittest.TestCase):
         authored = {r['id']: r for r in CONTENT_V2_RAW['species.json']['species']}
         for sid, expected in repainted.items():
             row = {key: value for key, value in authored[sid].items() if key != 'look'}
+            # The catch-rate rework made these seven much rarer (test_catchpace); every
+            # other field of theirs is still pinned at its original value.
+            if sid in RARER_SINCE_BASELINE:
+                self.assertLess(row['rate'], RARER_SINCE_BASELINE[sid])
+                row['rate'] = RARER_SINCE_BASELINE[sid]
             digest = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
             self.assertEqual(digest, expected, sid)
         for bait in ('worm', 'liver', 'shad', 'minnow', 'craw'):
@@ -106,7 +120,12 @@ class SpeciesDataChecks(unittest.TestCase):
         for lake, fields in _canonical_rows():
             sid, tier = fields[0], fields[3]
             fish = SPECIES_BY_ID[sid]
-            self.assertEqual((fish.rate, fish.trophy), (tiers[tier]['rate'], tiers[tier]['trophy']))
+            # Each fish has its own rarity now, within its tier's range; trophies keep the default.
+            low, high = TIER_RATE_RANGES[tier]
+            self.assertTrue(low <= fish.rate <= high, (sid, tier, fish.rate))
+            self.assertLessEqual(low, tiers[tier]['rate'])
+            self.assertLessEqual(tiers[tier]['rate'], high)
+            self.assertEqual(fish.trophy, tiers[tier]['trophy'])
             expected = ({'aurora': 1.25} if lake == 'nebula' else {'fog': 1.4}
                         if sid in ('mistfin_dace', 'fog_mudminnow') else {'clear': 1.4}
                         if sid == 'glasswing_trout' else {})

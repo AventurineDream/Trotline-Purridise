@@ -371,13 +371,29 @@ class ContentV2Checks(unittest.TestCase):
         # Catch creation now consumes one shiny roll from the saved RNG.
         # Pin that sequence, including the flag, rather than the pre-shiny one.
         self.assertEqual(outcomes, [
-            ("bluegill", "0x1.9a1521e7aa5aap-3", "0x1.8c00000000000p+8",
-             "open", "worm", "0x1.9333333333333p+3", "briar", False),
-            ("carp", "0x1.3c26136d49b5ap+1", "0x1.8b00000000000p+9",
-             "open", "worm", "0x1.32aaaaaaaaaabp+4", "briar", False),
+            ("redear", "0x1.7697c29b50140p+0", "0x1.b000000000000p+4",
+             "open", "worm", "0x1.9cccccccccccdp+2", "briar", False),
+            ("blue_sucker", "0x1.c6121ef5e6a68p+2", "0x1.1400000000000p+6",
+             "open", "worm", "0x1.c99999999999ap+2", "briar", False),
+            ("redear", "0x1.dd9e102ac73fcp-3", "0x1.2200000000000p+7",
+             "open", "worm", "0x1.0d55555555555p+3", "briar", False),
+            ("channel", "0x1.e1af13dfdc5ccp+3", "0x1.7500000000000p+8",
+             "open", "worm", "0x1.86eeeeeeeeeefp+3", "briar", False),
+            ("carp", "0x1.e476afc00a76cp+2", "0x1.c800000000000p+8",
+             "open", "worm", "0x1.b333333333333p+3", "briar", False),
+            ("bluegill", "0x1.9a1521e7aa5aap-3", "0x1.0580000000000p+9",
+             "open", "worm", "0x1.d6eeeeeeeeeefp+3", "briar", False),
+            ("bullhead", "0x1.7b9a725808ca2p+0", "0x1.2b00000000000p+9",
+             "open", "worm", "0x1.feeeeeeeeeeefp+3", "briar", False),
+            ("carp", "0x1.e4e40a8d279d6p+3", "0x1.4180000000000p+9",
+             "open", "worm", "0x1.0b77777777777p+4", "briar", False),
+            ("channel", "0x1.1122a029f2330p+3", "0x1.b200000000000p+9",
+             "open", "worm", "0x1.4777777777777p+4", "briar", False),
+            ("buffalo", "0x1.c58fb35c8e249p+2", "0x1.cd80000000000p+9",
+             "open", "worm", "0x1.5622222222222p+4", "briar", False),
         ])
         self.assertEqual((state.game_minutes, state.hooked_total, state.rng.s),
-                         (1000.0, 2, 9380871146142679977))
+                         (1000.0, 10, 18352829749772742881))
 
 
 if __name__ == "__main__":

@@ -532,6 +532,7 @@
       },
       "placeholder": false,
       "unlock_chapter": 0,
+      "fish_price_scale": 1.4,
       "travel_caption": "The boat rides the trailer back to Briar Landing.",
       "loading_quips": [
         "Grandmother Whiskers is knitting on the porch...",
@@ -812,6 +813,7 @@
       },
       "placeholder": false,
       "unlock_chapter": 0,
+      "fish_price_scale": 0.8,
       "travel_caption": "The jon boat rides the trailer down the county road.",
       "loading_quips": [
         "Doc Barnaby is backing the trailer down...",
@@ -992,6 +994,7 @@
       },
       "placeholder": false,
       "unlock_chapter": 2,
+      "fish_price_scale": 0.48,
       "travel_caption": "Doc's trailer rattles north toward the mountains.",
       "loading_quips": [
         "Captain Huckleberry is stoking the stove...",
@@ -1339,6 +1342,7 @@
       },
       "placeholder": false,
       "unlock_chapter": 3,
+      "fish_price_scale": 0.24,
       "travel_caption": "Huckleberry knows a cat with a truck.",
       "loading_quips": [
         "Sora is sweeping cinders off the rim dock...",
@@ -1709,6 +1713,7 @@
       },
       "placeholder": false,
       "unlock_chapter": 4,
+      "fish_price_scale": 0.28,
       "travel_caption": "The reflection deepens, and the boat tips gently into starlight.",
       "loading_quips": [
         "Professor Astra-9 is calibrating the stars...",

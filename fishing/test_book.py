@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from .book import (BOOK_SPECIES_IDS, LEGENDARY_IDS, LEGENDARY_STORIES,
+from .book import (BOOK_SPECIES_IDS, BOOK_STAGE_TOAST, LEGENDARY_IDS, LEGENDARY_STORIES,
                    SPECIES_RUMORS, LegendaryStory, Rumor, all_species_verified,
                    book_stage, claim_stage_up, legendary_page, promote_title,
                    record_legendary, record_observation, refresh_collection_title,
@@ -17,7 +17,7 @@ from .book import (BOOK_SPECIES_IDS, LEGENDARY_IDS, LEGENDARY_STORIES,
 from .content import (BOOK_CONTENT_PATH, ContentError, load_book_content,
                       validate_book_content)
 from .data import SPECIES_BY_ID
-from .sim import Catch, State
+from .sim import Catch, Hook, SetLine, State
 from .world import World
 
 
@@ -97,6 +97,33 @@ class BookChecks(unittest.TestCase):
         self.assertTrue(species_page(saved_book, "bluegill", 5)["tracker_unlocked"])
         self.assertFalse(species_page(saved_book, "bluegill", 9)["mastered"])
         self.assertTrue(species_page(saved_book, "bluegill", 10)["mastered"])
+
+    def test_a_bites_new_stage_rides_on_its_notice_as_one_toast(self):
+        state = State.new(self.world, seed=29)
+        state.hooked_total = 1
+        state.anchored, state.time_scale = True, 3
+        x, z = self.world.anchors["briar:landing"].position
+        state.lines = [SetLine("std", "worm", x - 20, z, x + 20, z, self.world.zone_at(x, z),
+                               [Hook(True) for _ in range(12)])]
+        shown = []
+        original = state.toast
+        state.toast = lambda text, seconds=4.8: (shown.append(str(text)), original(text, seconds))
+        for _ in range(4000):
+            state.advance(1.0, frozen=False)
+            if state.hooked_total > 1:
+                break
+        self.assertGreater(state.hooked_total, 1)
+        events = state.take_book_events()
+        self.assertTrue(events)
+        bites = [text for text in shown if "took the" in text]
+        self.assertEqual(len(bites), 1, shown)
+        self.assertTrue(bites[0].endswith(" " + BOOK_STAGE_TOAST), shown)
+        self.assertNotIn(BOOK_STAGE_TOAST, shown)  # never a second, bare prompt
+        self.assertIsNone(state._book_prompts)
+        # A stage reached away from the lines' bites still asks on its own.
+        fresh = next(sid for sid in BOOK_SPECIES_IDS if state.journal[sid].get("count", 0) == 0)
+        state._note_journal(Catch(fresh, 1.0, 1, 0, "open", "worm", 8))
+        self.assertEqual(shown[-1], BOOK_STAGE_TOAST)
 
     def test_stage_claim_is_exactly_once_even_after_save_reload(self):
         state = State.new(self.world, seed=71)

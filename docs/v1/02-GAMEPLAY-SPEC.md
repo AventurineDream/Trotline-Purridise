@@ -298,7 +298,8 @@ non-Treasured fish and says so. It never discards silently.
 | 10 | **Mastered** | Gold stamp, plus a final line from the cat who told the rumor |
 
 - Each stage-up shows a book toast at once (*"Shall we add that?"* — Bot; one
-  key to accept and view, or it auto-accepts after 3 s).
+  key to accept and view, or it auto-accepts after 3 s). When a line's bite
+  brings the stage-up, the prompt rides on that bite's notice: one toast, not two.
 - *What we heard* never changes once written. *What we found* only grows.
 - The book holds 144 species pages + 12 legendary pages + a Ripples &
   Keepsakes section + the Story pages.

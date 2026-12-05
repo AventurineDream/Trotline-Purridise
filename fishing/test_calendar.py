@@ -18,7 +18,7 @@ from .game import Session
 from .sessioninput import Keys
 from .npcs import active_npcs, schedule_key
 from .platform import Text
-from .sim import Catch, State, species_rates
+from .sim import Catch, State, raw_species_rates, species_rates
 from .ui import UI, UIState
 from .weather import lighting_at, weather_visuals, wind_at
 from .world import World
@@ -127,9 +127,17 @@ class ForecastChecks(unittest.TestCase):
             ('cedar', 5*1440+360, 'largemouth', 'open', 1)]
         for lake, minute, sid, zone, expected in rows:
             self.assertEqual(calendar.rate_multiplier(lake, minute, sid, zone), expected)
-            base = species_rates(zone, 'worm', hour_of_day(minute), 'clear', 3, lake)
-            actual = species_rates(zone, 'worm', hour_of_day(minute), 'clear', 3, lake, game_minutes=minute)
+            # The day multiplies the species' raw interest exactly; the paced bite rate
+            # (catchpace) then rises with it, or stays put when the day does nothing.
+            base = raw_species_rates(zone, 'worm', hour_of_day(minute), 'clear', 3, lake)
+            actual = raw_species_rates(zone, 'worm', hour_of_day(minute), 'clear', 3, lake, game_minutes=minute)
             self.assertAlmostEqual(actual[sid], base[sid] * expected)
+            paced = species_rates(zone, 'worm', hour_of_day(minute), 'clear', 3, lake)
+            boosted = species_rates(zone, 'worm', hour_of_day(minute), 'clear', 3, lake, game_minutes=minute)
+            if expected > 1:
+                self.assertGreater(boosted[sid], paced[sid])
+            else:  # other fish crowding in never make this one keener
+                self.assertLessEqual(boosted[sid], paced[sid] + 1e-12)
 
     def test_calendar_content_collects_bad_references_and_numbers(self):
         raw = deepcopy(CONTENT_V2_RAW)

@@ -63,7 +63,8 @@ from .calendar import weather_at
 from .lakes import LAKES, place_contains, waypoints as lake_waypoints
 from .data import weight_string
 from .narrative import NarrativeState, deployment_id
-from .book import (LEGENDARY_IDS, SHINY_VALUE_MULTIPLIER, confirm_shiny, lose_shiny,
+from .book import (BOOK_STAGE_TOAST, BOOK_TOAST_SECONDS, LEGENDARY_IDS, SHINY_VALUE_MULTIPLIER,
+                   confirm_shiny, lose_shiny,
                    promote_title,
                    record_legendary_catch, record_observation,
                    refresh_collection_title, roll_shiny, set_shiny_target,
@@ -75,6 +76,7 @@ from .savepaths import (UnsupportedSaveVersionError, V2_REWARD_KINDS,
 from . import bot
 from . import comfort
 from . import bottools
+from . import catchpace
 from . import fleet
 
 MASK = (1 << 64) - 1
@@ -172,7 +174,7 @@ class Catch:
             self.disposition = "pending"
 
     def value(self) -> float:
-        normal = fish_value(self.species, self.weight, self.quality)
+        normal = fish_value(self.species, self.weight, self.quality, self.lake_id)
         return round(normal * (SHINY_VALUE_MULTIPLIER if self.shiny else 1), 2)
 
     def to_json(self) -> dict:
@@ -257,19 +259,28 @@ class Hook:
     baited: bool
     catch: Catch | None = None
     extra_fields: dict = field(default_factory=dict, repr=False)
+    # Game hours this hook's bait has soaked untaken (catchpace's soak ramp). The bite
+    # loop grows it while the hook is baited and empty, and zeroes it otherwise.
+    soak: float = 0.0
 
     def to_json(self) -> dict:
         result = deepcopy(self.extra_fields)
         result.update({"baited": self.baited,
                        "catch": None if self.catch is None else self.catch.to_json()})
+        if self.soak > 0:
+            result["soak"] = round(self.soak, 4)
         return result
 
     @classmethod
     def from_json(cls, raw: dict) -> "Hook":
         catch = None if raw.get("catch") is None else Catch.from_json(raw["catch"])
+        soak = raw.get("soak", 0.0)
+        valid = (type(soak) in (int, float) and math.isfinite(soak) and soak > 0
+                 and bool(raw["baited"]) and catch is None)
         return cls(bool(raw["baited"]), catch,
                    {key: deepcopy(value) for key, value in raw.items()
-                    if key not in {"baited", "catch"}})
+                    if key not in {"baited", "catch", "soak"}},
+                   min(float(soak), catchpace.MAX_SOAK_H) if valid else 0.0)
 
 
 @dataclass
@@ -453,11 +464,31 @@ FIRST_BITE_BOOST = 8.0  # bite pace in a new game's prologue, until its first fi
 def species_rates(zone: str, bait: str, hour: float, weather: str, depth: float, lake_id="briar", *, game_minutes=None, tool: bottools.ToolState | None = None) -> dict[str, float]:
     """Each species' bite rate at one hook, in bites per game hour, keyed in SPECIES order.
 
-    A rate multiplies the species' base rate by its bait, zone, time-band, weather, depth,
-    lake and Bot-tool factors, in that order; given `game_minutes`, an active Lake Day's boost
-    follows (`calendar.rate_multiplier`). A species the lake does not hold has lake factor 0,
-    so its rate is 0.0 whatever the other factors, and only the lake's own species are
-    multiplied out. #140 kept the factor order, so every rate stays bit-identical.
+    The raw rates (`raw_species_rates`) say which fish is keenest; `catchpace` turns them
+    into bites. The spot (lake, zone, bait, depth) sets the average pace
+    (`catchpace.spot_pace`), and this hour's raw total against the spot's daily mean moves
+    it (`catchpace.moment`), so hour, weather, the cold layer, Lake Days and Bot tools all
+    count. Each species keeps its share of the raw total. Same arguments as `raw_species_rates`.
+    """
+    raw = raw_species_rates(zone, bait, hour, weather, depth, lake_id,
+                            game_minutes=game_minutes, tool=tool)
+    raw_total = sum(raw.values())
+    pace, mean = catchpace.spot_pace(lake_id, zone, bait, depth)
+    total = pace * catchpace.moment(raw_total, mean)
+    if total <= 0:
+        return {sid: 0.0 for sid in raw}
+    scale = total / raw_total
+    return {sid: rate * scale for sid, rate in raw.items()}
+
+
+def raw_species_rates(zone: str, bait: str, hour: float, weather: str, depth: float, lake_id="briar", *, game_minutes=None, tool: bottools.ToolState | None = None) -> dict[str, float]:
+    """Each species' raw interest in one hook, keyed in SPECIES order: relative, not paced.
+
+    A rate multiplies the species' base rate (its rarity) by its bait, zone, time-band,
+    weather, depth, lake and Bot-tool factors, in that order; given `game_minutes`, an
+    active Lake Day's boost follows (`calendar.rate_multiplier`). A species the lake does
+    not hold has lake factor 0, so its rate is 0.0 whatever the other factors, and only the
+    lake's own species are multiplied out. `species_rates` paces these into bites per hour.
 
     Pure in its arguments and the content tables. `game_minutes` reaches the rates only
     through the Lake Day row `calendar.active_lake_day` picks for it, which is why
@@ -686,6 +717,7 @@ class State:
     guardian_sighting_last_anim: float | None = field(default=None, repr=False, compare=False)
     _tired: list = field(default_factory=list)
     _records: list = field(default_factory=list)
+    _book_prompts: list | None = field(default=None, repr=False, compare=False)
     _quest_event_handler: Callable | None = field(default=None, repr=False, compare=False)
 
     @classmethod
@@ -1018,6 +1050,8 @@ class State:
         notes: dict[int, list] = {}
         self._tired = []
         self._records = []
+        # A new book stage from a bite rides on that bite's notice: one toast, not two.
+        self._book_prompts = []
         for _ in range(n):
             got, lost = self._advance_minute()
             spoiled += lost
@@ -1027,6 +1061,7 @@ class State:
                 self.splash_anim = self.anim
         self.narrative.active_play_game_minutes += max(0.0, self.game_minutes - before)
         comfort.advance_needs(self.v2, max(0.0, self.game_minutes - before) / 60)
+        prompts, self._book_prompts = self._book_prompts, None
         for line_i, items in notes.items():
             zone = self.lines[line_i].zone if line_i < len(self.lines) else "open"
             from .world import zone_label
@@ -1034,9 +1069,15 @@ class State:
             if len(items) == 1:
                 sp, weight = items[0]
                 name = SPECIES_BY_ID[sp].name.lower()
-                self.toast(f"A {name}, {weight_string(weight)}, took the {label.lower()} line.")
+                text = f"A {name}, {weight_string(weight)}, took the {label.lower()} line."
             else:
-                self.toast(f"{len(items)} fish took the {label.lower()} line.")
+                text = f"{len(items)} fish took the {label.lower()} line."
+            asked = [sp for sp, _weight in items if sp in prompts]
+            for sp in asked:
+                prompts.remove(sp)
+            self.toast(f"{text} {BOOK_STAGE_TOAST}" if asked else text)
+        if prompts:  # a stage reached off the lines' bites: its own prompt, as ever
+            self.toast(BOOK_STAGE_TOAST, BOOK_TOAST_SECONDS)
         if len(self._tired) == 1:
             self.toast(self._tired[0])
         elif self._tired:
@@ -1170,6 +1211,7 @@ class State:
                         self._tired.append(f"A {name} on the {place.lower()} line is getting tired.")
                     continue
                 if not hook.baited:
+                    hook.soak = 0.0
                     continue
                 x, z = line.point_at(i)
                 zone, depth = self._ground(world, x, z, memo)
@@ -1181,8 +1223,11 @@ class State:
                     continue
                 if nudge:
                     total *= FIRST_BITE_BOOST
-                if not self.rng.chance(1.0 - math.exp(-total * hours)):
+                soak = hook.soak
+                hook.soak = soak + hours
+                if not self.rng.chance(catchpace.bite_chance(total, soak, hours)):
                     continue
+                hook.soak = 0.0
                 if rates is None:  # a remembered total; the bite needs the species
                     rates, _total = self._hook_rates(zone, bait, hour, weather, depth, bot_tool, None)
                 sp = self.rng.pick(rates)
@@ -1272,7 +1317,10 @@ class State:
         for event in stage_up_events(self.v2, catch.species,
                                      previous_count, rec["count"]):
             self.book_events.append(event)
-            self.toast(event["toast"], event["toast_seconds"])
+            if self._book_prompts is not None:
+                self._book_prompts.append(catch.species)
+            else:
+                self.toast(event["toast"], event["toast_seconds"])
             self.emit_quest_event({"type": "book.stage_up", "species_id": catch.species,
                                    "stage": event["stage"], "game_minute": self.game_minutes})
         refresh_collection_title(self.v2.setdefault("book", {}), self.journal)
@@ -2074,6 +2122,7 @@ class State:
         for hook in line.hooks:
             if hook.catch is None and not hook.baited:
                 hook.baited = True
+                hook.soak = 0.0
                 hook.extra_fields.pop(comfort.FREE_BAIT, None)  # paid for now
         self.toast(f"Rebaited {need} hook{'s' if need != 1 else ''} with their section baits.")
         return None
