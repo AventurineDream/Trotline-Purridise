@@ -50,7 +50,7 @@ ROOT_SEAT_ALONG = 0.35
 # looks up. A waving cat is already mid-gesture.
 POSES = ("sit_fish", "nap_curl", "wave", "craft", "helm")
 GESTURES = {"sit_fish": "wave", "craft": "wave", "helm": "helm_wave", "tiller": "tiller_wave",
-            "nap_curl": "nap_rouse", "wave": None}
+            "row": "row_wave", "paddle": "paddle_wave", "nap_curl": "nap_rouse", "wave": None}
 LYING = ("nap_curl", "nap_rouse")
 STANDING = ("helm", "helm_wave", "tiller", "tiller_wave")
 PATTERNS = ("solid", "tabby", "mackerel", "calico", "tortoiseshell", "tuxedo", "point", "spotted", "bicolor")
@@ -192,6 +192,28 @@ POSE_JOINTS = {
                          elbow_r=(-0.16, 0.645, 0.05), wrist_r=(-0.15, 0.765, 0.08),
                          tail=((0.0, 0.31, -0.10), (0.02, 0.30, -0.22), (0.06, 0.42, -0.28), (0.04, 0.55, -0.22)),
                          prop=((0.0, 0.50, 0.24), (0.0, 0.3, 0.95))),
+    # The Skipper at the oars (helm.Station "row"): sitting up on a thwart, facing the bow, a paw on
+    # each oar handle. The handles cross the paws (helm.oar_grip), so the oars meet the mitts.
+    "row": _pose(head=((0.0, 0.47, 0.035), 0.06, 0.0),
+                 elbow_l=(0.15, 0.29, 0.09), wrist_l=(0.13, 0.30, 0.19),
+                 elbow_r=(-0.15, 0.29, 0.09), wrist_r=(-0.13, 0.30, 0.19),
+                 prop=((0.0, 0.30, 0.21), (0.0, 0.0, 1.0))),
+    "row_wave": _pose(head=((0.0, 0.475, 0.03), -0.05, 0.0),
+                      elbow_l=(0.15, 0.29, 0.09), wrist_l=(0.13, 0.30, 0.19),
+                      elbow_r=(-0.16, 0.40, 0.05), wrist_r=(-0.15, 0.52, 0.08),
+                      tail=((0.0, 0.06, -0.10), (0.06, 0.04, -0.26), (0.22, 0.10, -0.16), (0.18, 0.16, 0.02)),
+                      prop=((0.0, 0.24, 0.20), (0.0, 0.0, 1.0))),
+    # The Skipper with a paddle (helm.Station "paddle"): sitting, the port paw high on the grip and
+    # the starboard paw low on the shaft, which runs down past the gunwale to starboard (helm.paddle_line).
+    "paddle": _pose(head=((0.0, 0.47, 0.035), 0.08, 0.10),
+                    elbow_l=(0.18, 0.28, 0.07), wrist_l=(0.19, 0.22, 0.15),
+                    elbow_r=(-0.07, 0.38, 0.12), wrist_r=(0.0, 0.44, 0.185),
+                    prop=((0.08, 0.32, 0.17), (0.0, 0.0, 1.0))),
+    "paddle_wave": _pose(head=((0.0, 0.475, 0.03), -0.05, 0.0),
+                         elbow_l=(0.18, 0.28, 0.07), wrist_l=(0.19, 0.22, 0.15),
+                         elbow_r=(-0.16, 0.40, 0.05), wrist_r=(-0.15, 0.52, 0.08),
+                         tail=((0.0, 0.06, -0.10), (0.06, 0.04, -0.26), (0.22, 0.10, -0.16), (0.18, 0.16, 0.02)),
+                         prop=((0.14, 0.34, 0.18), (0.0, 0.0, 1.0))),
     # A napper roused: still curled, the head lifted off the paws, eyes half open.
     "nap_rouse": _pose(torso=((0.0, 0.11, -0.02), 1.42), head=((0.0, 0.20, 0.17), -0.10, 0.10),
                        hip=(0.07, 0.07, -0.14), knee=(0.10, 0.05, -0.02), ankle=(0.08, 0.03, 0.06),

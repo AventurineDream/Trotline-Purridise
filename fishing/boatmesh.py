@@ -1,11 +1,14 @@
 """Small, detailed first-person daysailer and pontoon meshes, and the jon's outboard and tiller."""
 
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 
+from . import helm
 from .data import paint_rgb
+from .outboard import (_OUTBOARD_PARTS, JON_MOUNT, OUTBOARD_PIVOT, OUTBOARD_YAW, Mount,  # noqa: F401
+                       outboard_box, outboard_parts, outboard_reach)
 from .world import Face
 from .weather import wind_at
 
@@ -19,33 +22,13 @@ def glow_hull(state, faces):
     return [face if face.emissive is not None else replace(face, emissive=HULL_GLOW) for face in faces]
 
 
-# The jon's tiller outboard, eye frame, metres. The clamp bracket straddles the transom
-# plane at HULL_STERN (-0.80); the steering axis sits 4 cm astern of it. The cowl rides
-# above the rail; the propeller is submerged below the 1.22 m eye-height waterline and the
-# skeg stays inside the jon's 0.47 m draft, so it never reaches below what navigation allows.
-OUTBOARD_PIVOT = (0.0, -0.84)  # (x, z) of the clamp's steering axis
-OUTBOARD_YAW = 0.45  # radians of motor yaw at full steer
 _PROP = (-1.45, -0.34, 0.11)  # hub y, hub local z, blade radius
 _STEEL = np.array((0.55, 0.58, 0.60), np.float32)  # the outboard's clamp, hub and the tiller's knuckle
-# (name, local centre, half size, paint): local -z is astern of the pivot. Stacked parts sink
-# into the part above rather than meeting face to face, so no two skins share a plane.
-_OUTBOARD_PARTS = (
-    ("clamp", (0.0, -0.433, 0.02), (0.10, 0.03, 0.05), "steel"),  # 2-3 mm clear of rail and cowl
-    ("cowl", (0.0, -0.24, -0.24), (0.17, 0.16, 0.22), "cowl"),
-    ("pan", (0.0, -0.44, -0.225), (0.15, 0.05, 0.19), "leg"),
-    ("midsection", (0.0, -0.905, -0.12), (0.055, 0.435, 0.08), "leg"),
-    ("plate", (0.0, -1.35, -0.16), (0.13, 0.012, 0.15), "leg"),
-    ("gearcase", (0.0, -1.45, -0.16), (0.05, 0.07, 0.16), "leg"),
-    ("skeg", (0.0, -1.59, -0.20), (0.012, 0.09, 0.08), "leg"),
-    ("hub", (0.0, -1.45, -0.34), (0.035, 0.035, 0.03), "steel"),
-)
-
-
-def _outboard_frame(steer):
-    """`place(lx, y, lz)` and `turn(nx, ny, nz)` for the outboard yawed by `steer` about its clamp."""
-    yaw = float(steer) * OUTBOARD_YAW
+def _outboard_frame(steer, pivot_z=OUTBOARD_PIVOT[1], yaw_limit=OUTBOARD_YAW):
+    """`place(lx, y, lz)` and `turn(nx, ny, nz)` for a part yawed by `steer` about the axis at `pivot_z`."""
+    yaw = float(steer) * yaw_limit
     c, s = math.cos(yaw), math.sin(yaw)
-    px, pz = OUTBOARD_PIVOT
+    px, pz = OUTBOARD_PIVOT[0], pivot_z
 
     def place(lx, y, lz):
         # Rotating by +yaw carries an aft (-z) point toward +x.
@@ -57,8 +40,8 @@ def _outboard_frame(steer):
     return place, turn, (c, s)
 
 
-def outboard_faces(steer, cowl_rgb):
-    """The jon's outboard as camera-space faces, yawed about its clamp by `steer`.
+def outboard_faces(steer, cowl_rgb, mount: Mount = JON_MOUNT):
+    """An outboard as camera-space faces, yawed about its clamp by `steer` (the jon's by default).
 
     The GL path tags these like the rest of the boat's hardware, so close up they share
     the hull's sheet-seam detail; at this size that reads as metalwork and is accepted.
@@ -67,12 +50,13 @@ def outboard_faces(steer, cowl_rgb):
         steer: The boat's steer, -1..1. Positive turns to starboard, so the lower unit's
             aft end swings to starboard (+x), as a real tiller motor does.
         cowl_rgb: The `motor` paint, 0-1 RGB, for the cowl.
+        mount: Where it hangs (`Mount`); the jon's transom by default.
 
     Returns:
         A list of `Face`s: clamp bracket, cowl and pan, midsection, cavitation plate,
         gearcase, skeg and a three-blade propeller. Each box has outward normals.
     """
-    place, turn, _cs = _outboard_frame(steer)
+    place, turn, _cs = _outboard_frame(steer, mount.pivot_z)
     paints = {"cowl": np.asarray(cowl_rgb, np.float32),
               "leg": np.array([0.20, 0.21, 0.22], np.float32),
               "steel": _STEEL}
@@ -82,7 +66,7 @@ def outboard_faces(steer, cowl_rgb):
         faces.append(Face(np.array([place(*p) for p in points], np.float32),
                           np.array(turn(*normal), np.float32), np.asarray(colour, np.float32), "cam"))
 
-    for _name, (x, y, z), (a, b, d), paint in _OUTBOARD_PARTS:
+    for _name, (x, y, z), (a, b, d), paint in outboard_parts(mount):
         colour = paints[paint]
         quad([(x-a,y+b,z-d),(x+a,y+b,z-d),(x+a,y+b,z+d),(x-a,y+b,z+d)], (0,1,0), colour)
         quad([(x-a,y-b,z+d),(x+a,y-b,z+d),(x+a,y-b,z-d),(x-a,y-b,z-d)], (0,-1,0), colour * 0.7)
@@ -93,6 +77,8 @@ def outboard_faces(steer, cowl_rgb):
     # Three blades round the hub. Each blade is two one-sided quads, the forward one 4 mm
     # ahead so the GL pass, which draws both, never depth-fights them.
     hub_y, hub_z, radius = _PROP
+    if mount != JON_MOUNT:
+        hub_y, hub_z, radius = mount.water_y - 0.23, -0.34 * mount.scale, 0.11 * mount.scale
     for k in range(3):
         angle = k * math.tau / 3 + 0.3
         tip_x, tip_y = math.cos(angle) * radius, hub_y + math.sin(angle) * radius
@@ -104,7 +90,7 @@ def outboard_faces(steer, cowl_rgb):
     return faces
 
 
-def outboard_boxes(steer):
+def outboard_boxes(steer, mount: Mount = JON_MOUNT):
     """Boat-space occluder boxes for the outboard's cowl and midsection at `steer`.
 
     Uses the same yaw as `outboard_faces`. Each box is the axis-aligned bound of the
@@ -113,13 +99,26 @@ def outboard_boxes(steer):
     Returns:
         [(centre, half size)] as float32 (3,) arrays, eye frame, metres.
     """
-    place, _turn, (c, s) = _outboard_frame(steer)
+    place, _turn, (c, s) = _outboard_frame(steer, mount.pivot_z)
     boxes = []
-    for name, centre, (a, b, d), _paint in _OUTBOARD_PARTS:
+    for name, centre, (a, b, d), _paint in outboard_parts(mount):
         if name in ("cowl", "midsection"):
             half = (abs(a * c) + abs(d * s), b, abs(a * s) + abs(d * c))
             boxes.append((np.asarray(place(*centre), np.float32), np.asarray(half, np.float32)))
     return boxes
+
+
+def outboard_mount(model) -> Mount | None:
+    """The boat's outboard mount (`Mount`), or None for a boat without one: the jon's, the pontoon's
+    bracket, or a generated boat's (boatfamilies.outboard_mount)."""
+    if model.id == "jon":
+        return JON_MOUNT
+    if model.id == "pontoon":
+        return PONTOON_MOUNT
+    if model.handcrafted:
+        return None
+    from .boatfamilies import outboard_mount as family_mount
+    return family_mount(model)
 
 
 # The jon's tiller (issue #192): an arm from the outboard's swivel, a universal-joint knuckle
@@ -148,27 +147,56 @@ _ROD = np.array((0.16, 0.17, 0.18), np.float32)
 _GRIP = np.array((0.05, 0.05, 0.06), np.float32)
 
 
-def tiller_joints(steer):
+@dataclass(frozen=True)
+class TillerRig:
+    """A tiller the standing Skipper steers by (the jon's is JON_TILLER), eye frame metres.
+
+    The arm hangs from a swivel on the steering axis at `pivot_z` (an outboard's clamp or a
+    rudder's stock) and yaws with it; a knuckle at its tip carries a straight extension, which
+    keeps its heading, to the grip the paw holds.
+    """
+
+    pivot_z: float
+    swivel_y: float
+    arm_root_z: float
+    arm_length: float
+    extension: tuple
+    yaw: float = OUTBOARD_YAW
+
+
+JON_TILLER = TillerRig(OUTBOARD_PIVOT[1], TILLER_SWIVEL_Y, TILLER_ARM_ROOT_Z, TILLER_ARM_LENGTH, TILLER_EXTENSION)
+# The daysailer's rudder stock hangs 3 cm astern of its transom; its wooden tiller runs forward over the
+# cockpit to an extension whose grip sits where the planted Skipper's paw closes (skipperview.station).
+SAIL_RUDDER_Z = -1.06
+SAIL_TILLER = TillerRig(SAIL_RUDDER_Z, -0.42, 0.0, 0.18, (0.46, 0.06, 1.755))
+# The rowboat's Skipper sits on the stool at the oars; the pontoon's stands at the wheel (helm.Station).
+ROWBOAT_STATION = helm.Station("row", 0.0, -0.20, 0.74)
+PONTOON_STATION = helm.Station("helm", 0.22, -0.92, 0.67)
+PONTOON_MOUNT = Mount(-1.24, -0.95, -1.65, 1.1)  # on a bracket at the deck's aft edge
+
+
+def tiller_joints(steer, rig: TillerRig = JON_TILLER):
     """The tiller's joints in the eye frame at `steer`.
 
     Args:
         steer: The boat's steer, -1..1, as for `outboard_faces`.
+        rig: The boat's tiller; the jon's by default.
 
     Returns:
         (swivel, knuckle, grip) as float32 (3,) arrays, metres. The swivel is the joint on the
-        outboard's steering axis (the arm's root sits 3 cm astern of it, inside the cowl; see
+        steering axis (the jon's arm root sits 3 cm astern of it, inside the cowl; see
         `tiller_parts`), the knuckle is the arm's tip, and the grip is the far end of the
         extension, which the Skipper's paw holds.
     """
-    place, _turn, _cs = _outboard_frame(steer)
-    swivel = np.asarray(place(0.0, TILLER_SWIVEL_Y, 0.0), np.float32)
-    knuckle = np.asarray(place(0.0, TILLER_SWIVEL_Y, TILLER_ARM_LENGTH), np.float32)
-    return swivel, knuckle, knuckle + np.asarray(TILLER_EXTENSION, np.float32)
+    place, _turn, _cs = _outboard_frame(steer, rig.pivot_z, rig.yaw)
+    swivel = np.asarray(place(0.0, rig.swivel_y, 0.0), np.float32)
+    knuckle = np.asarray(place(0.0, rig.swivel_y, rig.arm_length), np.float32)
+    return swivel, knuckle, knuckle + np.asarray(rig.extension, np.float32)
 
 
-def tiller_grip(steer):
+def tiller_grip(steer, rig: TillerRig = JON_TILLER):
     """The grip the Skipper's paw holds at `steer`, eye frame metres: the extension's far end."""
-    return tiller_joints(steer)[2]
+    return tiller_joints(steer, rig)[2]
 
 
 def _quad(faces, points, normal, colour):
@@ -196,15 +224,16 @@ def _bar(faces, a, b, half, colour, caps=False):
         _quad(faces, [b + p for p in ring[::-1]], axis, colour)
 
 
-def tiller_parts(steer, cowl_rgb):
-    """The jon's tiller as camera-space faces at `steer`, grouped by part.
+def tiller_parts(steer, cowl_rgb, rig: TillerRig = JON_TILLER):
+    """A tiller as camera-space faces at `steer`, grouped by part (the jon's by default).
 
     Both renderers take their tiller from `tiller_faces`, which reads this, so software and GL
     draw the same arm, as they do the outboard.
 
     Args:
         steer: The boat's steer, -1..1, as for `outboard_faces`.
-        cowl_rgb: The `motor` paint, 0-1 RGB; the arm wears it.
+        cowl_rgb: The arm's colour: the jon's wears its `motor` paint, a rudder's its wood.
+        rig: The boat's tiller; the jon's by default.
 
     Returns:
         A dict of face lists. "arm" runs from its root inside the cowl to the knuckle, in the motor paint.
@@ -212,9 +241,9 @@ def tiller_parts(steer, cowl_rgb):
         sleeve; it has no end caps, its ends sitting inside the knuckle cube and under the sleeve's cap.
         "grip" is that black sleeve, from the sleeve to the grip the Skipper's paw holds.
     """
-    place, _turn, _cs = _outboard_frame(steer)
-    root = np.asarray(place(0.0, TILLER_SWIVEL_Y, TILLER_ARM_ROOT_Z), np.float32)
-    _, knuckle, grip = tiller_joints(steer)
+    place, _turn, _cs = _outboard_frame(steer, rig.pivot_z, rig.yaw)
+    root = np.asarray(place(0.0, rig.swivel_y, rig.arm_root_z), np.float32)
+    _, knuckle, grip = tiller_joints(steer, rig)
     axis = (grip - knuckle) / np.linalg.norm(grip - knuckle)
     sleeve = grip - axis * TILLER_GRIP_LENGTH
     arm, joint, rod, grip_faces = [], [], [], []
@@ -226,15 +255,17 @@ def tiller_parts(steer, cowl_rgb):
     return {"arm": arm, "knuckle": joint, "rod": rod, "grip": grip_faces}
 
 
-def tiller_faces(steer, cowl_rgb):
-    """Every face of the jon's tiller at `steer`, for `SoftwareRenderer._boat_faces`.
+def tiller_faces(steer, cowl_rgb, rig: TillerRig = JON_TILLER):
+    """Every face of a tiller at `steer` (the jon's by default), for `SoftwareRenderer._boat_faces`.
 
     See `tiller_parts` for the arguments and the parts.
     """
-    return [face for part in tiller_parts(steer, cowl_rgb).values() for face in part]
+    return [face for part in tiller_parts(steer, cowl_rgb, rig).values() for face in part]
 
 
-def boat_faces(state):
+def boat_faces(state, figure=False):
+    """The player's boat in the eye frame: the rowboat, daysailer and pontoon here, generated boats from
+    boatfamilies. `figure` is True when the Skipper's figure is aboard (a view off the eye)."""
     faces = []
     hull = np.asarray(paint_rgb("hull",state.look_paint["hull"]),np.float32)
     if state.look_paint["hull"]=="aluminum":
@@ -281,7 +312,7 @@ def boat_faces(state):
     model = state.boat
     if not model.handcrafted:
         from .boatfamilies import family_faces
-        return family_faces(state)
+        return family_faces(state, figure)
     if state.boat_id=="rowboat":
         beam,bow,stern = model.half_beam,model.bow,model.stern
         # Blue molded shell, cream liner, shallow floor and a blunt transom.
@@ -309,6 +340,17 @@ def boat_faces(state):
                      0.012,dark_blue,6)
         quad([(-0.29,-1.53,-1.24),(0.29,-1.53,-1.24),
               (0.31,-1.53,0.80),(-0.31,-1.53,0.80)],shell,(0,-1,0))
+        # The transom closes the stern: moulded outside, cream inside, the gunwale carried across.
+        tz,tw = stations[0]
+        low = max(0.12,tw*0.66)
+        quad([(-tw,-0.44,tz),(tw,-0.44,tz),(low,-1.53,tz),(-low,-1.53,tz)],shell*0.9,(0,0,-1))
+        quad([(-tw*0.62,-0.48,tz+0.02),(tw*0.62,-0.48,tz+0.02),(0.40,-0.88,tz+0.02),(-0.40,-0.88,tz+0.02)],
+             cream,(0,0.3,1))
+        quad([(-tw,-0.44,tz),(tw,-0.44,tz),(tw*0.62,-0.48,tz+0.02),(-tw*0.62,-0.48,tz+0.02)],cream,(0,1,0))
+        tube((-tw,-0.405,tz),(tw,-0.405,tz),0.035,shell,8)
+        for side in (-1,1):
+            # The bottom's sides meet the flat bottom and close the run aft.
+            quad([(side*low,-1.53,tz),(side*0.29,-1.53,-1.24),(side*0.31,-1.53,0.80)],shell*0.8,(0,-1,0))
         # Cream floor and molded footwells.
         quad([(-0.40,-0.88,-1.12),(0.40,-0.88,-1.12),
               (0.44,-0.88,0.87),(-0.44,-0.88,0.87)],cream,(0,1,0))
@@ -329,6 +371,29 @@ def boat_faces(state):
         for side in (-1,1):
             tube((side*0.55,-0.29,0.96),(side*0.66,-0.29,0.96),0.045,metal,8)
             tube((side*0.59,-0.26,0.96),(side*0.59,-0.39,0.96),0.025,metal,8)
+            shipped = state.rowboat_trolling_motor and side > 0
+            if figure and not shipped:
+                # The seated Skipper's paw holds the handle; the loom runs through the lock to the water.
+                handle = helm.oar_grip(ROWBOAT_STATION, side)
+                lock = np.array((side*0.59,-0.31,0.96),np.float32)
+                axis = (lock-handle)/np.linalg.norm(lock-handle)
+                tip = lock+axis*min(1.6,(float(lock[1])+model.eye_height+0.02)/max(-float(axis[1]),0.2))
+                tube(handle-axis*0.05,handle+axis*0.07,0.019,teak*0.7,8)
+                tube(handle+axis*0.07,tip-axis*0.42,0.024,teak,8)
+                across = np.cross(axis,(0.0,1.0,0.0))
+                across /= np.linalg.norm(across)
+                up = np.cross(across,axis)
+                root = tip-axis*0.42
+                blade = [root+up*0.03,tip+up*0.075,tip-up*0.075,root-up*0.03]
+                quad(blade,(0.62,0.43,0.25),across)
+                quad(blade[::-1],(0.56,0.39,0.22),-across)
+                continue
+            if figure:
+                # Shipped along the gunwale while the paw is on the motor's tiller.
+                tube((side*0.50,-0.30,0.30),(side*0.66,-0.31,2.0),0.026,teak,8)
+                quad([(side*0.61,-0.27,1.55),(side*0.66,-0.27,1.55),(side*0.68,-0.29,2.05),(side*0.63,-0.29,2.05)],
+                     (0.62,0.43,0.25),(0,1,0))
+                continue
             tube((side*0.59,-0.33,0.96),(side*1.42,-0.46,0.74),0.026,teak,8)
             blade_x = side*1.42
             quad([(blade_x-0.11,-0.38,0.60),(blade_x+0.11,-0.38,0.60),
@@ -343,9 +408,15 @@ def boat_faces(state):
             tube((0,-1.45,stern-0.16),(-0.11,-1.49,stern-0.16),0.018,metal,8)
             tube((0,-1.45,stern-0.16),(0.11,-1.49,stern-0.16),0.018,metal,8)
             tube((0.12,-0.60,stern-0.08),(0.43,-0.50,stern+0.12),0.018,electric,8)
-            # A short tiller grip sits within reach from the center stool.
-            tube((0.50,-0.31,0.43),(0.50,-0.27,0.88),0.018,electric,8)
-            box((0.50,-0.24,0.89),(0.09,0.06,0.16),electric)
+            if figure:
+                # The extension handle runs up to the seated Skipper's starboard paw.
+                paw = helm.oar_grip(ROWBOAT_STATION, 1)
+                tube((0.43,-0.50,stern+0.12),paw+np.array((0.0,0.0,0.04),np.float32),0.018,electric,8)
+                box(tuple(paw),(0.05,0.05,0.12),electric)
+            else:
+                # A short tiller grip sits within reach from the center stool.
+                tube((0.50,-0.31,0.43),(0.50,-0.27,0.88),0.018,electric,8)
+                box((0.50,-0.24,0.89),(0.09,0.06,0.16),electric)
             box((0.04,-0.57,stern-0.11),(0.045,0.045,0.045),(0.21,0.72,0.58))
     elif state.boat_id=="sail":
         beam,bow,stern = model.half_beam,model.bow,model.stern
@@ -357,7 +428,17 @@ def boat_faces(state):
             quad([(x,-1.00,z),(x,-0.48,z),(xx,-0.48,zz),(xx,-1.00,zz)],hull*0.86,tuple(-n for n in normal))
             tube((x,-0.43,z),(xx,-0.43,zz),0.025,metal)
         quad([(-0.76,-0.48,1.12),(0.76,-0.48,1.12),(0,-0.48,bow)],hull,(0,1,0))
-        box((0,-0.75,1.0),(1.47,0.12,0.30),teak)
+        # The transom closes the stern: outside to the bottom, a liner face inside, and the rail across;
+        # the bottom is a fan under the whole rim.
+        quad([(-beam,-1.76,stern),(beam,-1.76,stern),(beam,-0.48,stern),(-beam,-0.48,stern)],hull*0.92,(0,0,-1))
+        quad([(-beam,-1.00,stern+0.01),(-beam,-0.48,stern+0.01),(beam,-0.48,stern+0.01),(beam,-1.00,stern+0.01)],
+             hull*0.86,(0,0,1))
+        tube((-beam,-0.43,stern),(beam,-0.43,stern),0.025,metal)
+        middle = (0,-1.76,(stern+bow)*0.5)
+        for (x,z),(xx,zz) in zip(rim+rim[:1],rim[1:]+rim[:1]):
+            if (x,z)!=(xx,zz):
+                quad([middle,(xx,-1.76,zz),(x,-1.76,z)],hull*0.7,(0,-1,0))
+        box((0,-0.75,1.15),(1.47,0.12,0.26),teak)
         for side in (-1,1):
             box((side*0.68,-0.73,0.22),(0.20,0.13,1.40),teak)
         box((0,-0.84,0.58),(0.15,0.30,0.86),hull)
@@ -391,8 +472,21 @@ def boat_faces(state):
         else:
             tube(tack,clew,0.068,cloth,10)
         box((-0.38,-0.76,0.46),(0.36,0.38,0.43),(0.73,0.77,0.74))
-        box((0.43,-0.71,0.66),(0.28,0.25,0.20),motor)
-        tube((0.12,-0.55,0.14),(0.12+state.steer*0.14,-0.54,0.68),0.022,teak)
+        box((-0.42,-0.875,0.86),(0.28,0.25,0.20),motor)
+        # A transom-hung rudder: stock and pintles astern, the blade yawing with steer below the water,
+        # and the tiller over the cockpit to its extension's grip at the standing Skipper's paw.
+        rz = SAIL_RUDDER_Z
+        tube((0,-0.40,rz),(0,-1.55,rz),0.02,metal,6)
+        for y in (-0.60,-1.20):
+            box((0,y,rz+0.02),(0.06,0.03,0.06),metal)
+        yaw = state.steer*OUTBOARD_YAW
+        aft = np.array((math.sin(yaw),0.0,-math.cos(yaw)),np.float32)
+        side_n = np.array((math.cos(yaw),0.0,math.sin(yaw)),np.float32)
+        root = np.array((0.0,0.0,rz),np.float32)
+        blade = [root+(0,-1.20,0),root+aft*0.30+(0,-1.20,0),root+aft*0.34+(0,-1.94,0),root+(0,-2.0,0)]
+        quad(blade,teak,side_n)
+        quad(blade[::-1],teak*0.9,-side_n)
+        faces.extend(tiller_faces(state.steer,teak,SAIL_TILLER))
     else:
         beam,bow,stern = model.half_beam,model.bow,model.stern
         box((0,-1.01,(bow+stern)*0.5),(beam*2,0.18,model.length),deck)
@@ -426,14 +520,19 @@ def boat_faces(state):
         for x in (0.08,0.28):
             box((x,-0.24,0.976),(0.10,0.10,0.012),(0.08,0.14,0.17))
             tube((x,-0.245,0.965),(x+.02,-0.22,0.965),0.005,(0.84,0.76,0.46),4)
-        centre = (0.22,-0.40,0.91)
+        # The wheel sits where the standing Skipper's paws hold it (helm.wheel), tilted to its shaft.
+        hub,axis,radius = helm.wheel(PONTOON_STATION)
+        u = np.cross(axis,(0.0,1.0,0.0))
+        u /= np.linalg.norm(u)
+        v = np.cross(u,axis)
         for i in range(24):
             a,b = i*math.tau/24,(i+1)*math.tau/24
-            tube((centre[0]+math.cos(a)*.13,centre[1]+math.sin(a)*.13,centre[2]),
-                 (centre[0]+math.cos(b)*.13,centre[1]+math.sin(b)*.13,centre[2]),.012,(0.13,0.16,0.16),4)
+            tube(hub+(u*math.cos(a)+v*math.sin(a))*radius,hub+(u*math.cos(b)+v*math.sin(b))*radius,
+                 .011,(0.13,0.16,0.16),4)
         for angle in (0,math.tau/3,2*math.tau/3):
             angle += state.steer*0.7
-            tube(centre,(centre[0]+math.cos(angle)*.12,centre[1]+math.sin(angle)*.12,centre[2]),.007,metal,4)
+            tube(hub,hub+(u*math.cos(angle)+v*math.sin(angle))*radius,.006,metal,4)
+        tube(hub-axis*0.02,(0.22,-0.32,1.02),.014,metal,6)
         box((-0.65,-0.62,0.86),(0.46,0.55,0.70),(0.75,0.79,0.74))
         # Navy bimini canopy and stainless uprights frame the upper view.
         for x in (-1.0,1.0):
@@ -442,7 +541,9 @@ def boat_faces(state):
         box((0,1.18,0.35),(2.18,0.065,2.36),blue)
         for z in (-0.82,0.35,1.53):
             tube((-1.06,1.15,z),(1.06,1.15,z),0.023,metal)
-        box((0,-1.07,stern-.10),(0.48,0.60,0.32),motor)
+        # A transom bracket across the tubes and the outboard on it, yawed with steer like the jon's.
+        box((0,-0.99,stern-0.02),(0.70,0.10,0.10),metal)
+        faces.extend(outboard_faces(state.steer,motor,PONTOON_MOUNT))
     if state.light:
         y = -0.36 if state.boat_id=="sail" else -0.16
         box((0,y,model.bow-.15),(0.17,0.13,0.16),(0.16,0.19,0.19))

@@ -62,7 +62,7 @@ def _hide_boat(renderer):
     if hasattr(renderer, 'scene_fb'):
         renderer._boat_vertices = lambda state, cam: np.zeros((3, 10), np.float32)
     else:
-        renderer._boat_faces = lambda state: []
+        renderer._boat_faces = lambda state, figure=False: []
     bot.faces = lambda state: []
 
     def restore():

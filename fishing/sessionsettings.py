@@ -123,6 +123,7 @@ class SettingsMixin:
             settings["reduced_motion"] = not bool(settings.get("reduced_motion", False))
         elif row == 4:
             settings["third_person"] = not bool(settings.get("third_person", False))
+            self._recentre_look()
         elif row == 5:
             speeds = ("normal", "quick", "instant")
             current = settings.get("haul_speed", "normal")

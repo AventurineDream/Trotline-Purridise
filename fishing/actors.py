@@ -148,7 +148,7 @@ def place(npc, world, roster) -> Actor:
     yaw = _seed(anchor.id) * math.tau
     model = BOATS[row["boat"]]
     faces = npc_faces(row["boat"], anchor.x, anchor.z, yaw, row.get("boat_paint"))
-    sx, sy, sz = seat(model)
+    sx, sy, sz = seat(model, (row.get("appearance") or {}).get("pose", "sit_fish"))
     c, s = math.cos(yaw), math.sin(yaw)
     x = anchor.x + c * sx + s * sz
     z = anchor.z - s * sx + c * sz
@@ -278,7 +278,7 @@ def pose_state(actor: Actor, player_x: float | None, player_z: float | None, ani
     breath, rise = catmotion.breath(t, seed, pose)
     sway, phase, curl = catmotion.tail(t, seed, pose)
     roll, pitch = catmotion.weight(t, seed, pose)
-    if gesture_pose in ("wave", "helm_wave", "tiller_wave"):
+    if gesture_pose in ("wave", "helm_wave", "tiller_wave", "row_wave", "paddle_wave"):
         waving = blend
     elif pose == "wave":
         waving = max(catmotion.wave_bursts(t, seed), near)

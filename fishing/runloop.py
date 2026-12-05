@@ -539,18 +539,23 @@ def _sync_pointer(platform, session: Session) -> None:
     Play hides the pointer (mouse look turns the view with it) and keeps it inside the window,
     so a sweep cannot carry it onto another display. Menus, the chart and the pause screen show
     it and leave it free. Whale return shows it too, but it stays in play, so it stays confined.
-    Losing focus releases the grab, since `session.focused` is false then.
+    Losing focus releases the grab, since `session.focused` is false then. Play without whale
+    return also switches to relative motion, so a sweep never stops at the window edge.
 
     Args:
-        platform: The Platform (or a stand-in with the same two setters).
+        platform: The Platform (or a stand-in with the same three setters).
         session: The Session whose mode, whale return and focus decide both states.
 
     Side effects:
-        Calls the platform's cursor and grab setters; each is a no-op when unchanged.
+        Calls the platform's cursor, grab and relative-motion setters; each is a no-op when
+        unchanged.
     """
     playing = session.ui.mode == "play"
     platform.set_pointer_visible(not playing or session.ui.whale_return)
     platform.set_pointer_grab(playing and session.focused)
+    # Relative motion lets a sweep carry on past the window edge (a full third-person orbit).
+    # Whale return keeps the ordinary pointer, as its skip button is clicked.
+    platform.set_pointer_relative(playing and session.focused and not session.ui.whale_return)
 
 
 def _camera(renderer: Renderer, session: Session):
@@ -562,8 +567,10 @@ def _camera(renderer: Renderer, session: Session):
         cam = staging.staged_camera(renderer, state, clock, reduced=reduced)
         if cam.boat is not None:  # a story view owns the camera (V1-35): mouse look waits for it
             return cam
-        turn_yaw, turn_pitch = mouselook.clamp(session.look_yaw, session.look_pitch, state.look)
-        if settings.get("third_person") is not True:
+        orbit = settings.get("third_person") is True
+        turn_yaw, turn_pitch = mouselook.clamp(session.look_yaw, session.look_pitch, state.look,
+                                               orbit=orbit)
+        if not orbit:
             return cam.turned(turn_yaw, turn_pitch) if turn_yaw or turn_pitch else cam
         yaw = state.yaw + turn_yaw
         pitch = -math.atan2(THIRD_PERSON_ELEVATION, THIRD_PERSON_DISTANCE) + state.look + turn_pitch
