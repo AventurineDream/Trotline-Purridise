@@ -115,6 +115,29 @@ def chart_order(lake_id):
     return (*sorted(residents), *sorted(TRAVELER_MOORINGS))
 
 
+# Quest places on the chart: gold to call, a muted sage once done (the shape changes too).
+QUEST_GOLD = (255, 205, 96)
+QUEST_DONE = (150, 170, 150)
+
+
+def uncharted_zones(state, lake_id, content) -> frozenset:
+    """Zones a quest reward puts on this lake's chart that the Skipper hasn't charted yet.
+
+    A quest reward "chart:<zone>" (the Reed Passage, Pip & Pebble's map) adds that zone on the
+    giving quest's lake; until it is in the save's unlocks the chart leaves the zone off.
+    """
+    unlocks = state.v2.get("unlocks") if isinstance(getattr(state, "v2", None), dict) else None
+    unlocks = unlocks if isinstance(unlocks, list) else []
+    hidden = set()
+    for quest in content.quests.values():
+        reward = quest.get("reward") if isinstance(quest.get("reward"), dict) else {}
+        for unlock in reward.get("unlocks", ()):
+            if (isinstance(unlock, str) and unlock.startswith("chart:")
+                    and quest.get("lake_id") == lake_id and unlock not in unlocks):
+                hidden.add(unlock.split(":", 1)[1])
+    return frozenset(hidden)
+
+
 def resident_pin_colors(lake_id, present_ids):
     """Map each cat in `present_ids` to its chart pin colour on `lake_id`.
 
@@ -403,6 +426,10 @@ def _v2_journal_details(state, content, quest_id: str) -> dict:
     if progress.status == "active":
         step, _data = current_step(quest, progress)
         text = f"Step {progress.progress.get('step', 0) + 1} of {len(steps)}." if len(steps) > 1 else "Under way."
+        from .questmarks import place_progress
+        places = place_progress(quest, progress)
+        if places:
+            text += f" {places}."
         if step is not None and step["type"] == "talk_to":
             needed = step["npc_id"]
     elif progress.status == "ready":
@@ -476,6 +503,11 @@ def _active_hud_quest(state, content):
         objective = quest.get("objective")
         if progress.status == "active" and "kind" in quest:
             summary = details["objective"].removeprefix("Story — ")
+            from .questmarks import place_progress
+            places = place_progress(quest, progress)
+            if places:
+                # The count first: the objective's own words are in the journal and on the chart.
+                summary = f"{places} · {summary}"
         elif (progress.status == "active" and isinstance(objective, dict)
               and objective.get("type") == "line_scout"):
             if summary == "No qualifying line set yet.":
@@ -2009,6 +2041,7 @@ class UI:
                         self._dot(chart_px, bu, bv, 3, GOLD)
             self._plot_invitation(chart_px, state, 0, 0, mw, mh)
             self._plot_trinidad_cove(chart_px, 0, 0, mw, mh)
+            self._plot_quest_marks(chart_px, self._quest_marks(state), 0, 0, mw, mh)
             self._plot_npcs(chart_px, state, 0, 0, mw, mh)
             self._plot_boat(chart_px, state, 0, 0, mw, mh, radius=3)
             self._plot_bot(chart_px, state, 0, 0, mw, mh)
@@ -2125,11 +2158,14 @@ class UI:
         sonar_cells = sonar.overlay(state, self.world)
         self._plot_sonar(frame, sonar_cells, x, y, mw, mh)
         marker_size = max(8, min(12, h // 60))
-        places = self._plot_habitats(frame, x, y, mw, mh, marker_size)
+        places = self._plot_habitats(frame, x, y, mw, mh, marker_size,
+                                     hidden=uncharted_zones(state, self.world.id, self.narrative_content))
         badge_radius = max(14, marker_size + 6) // 2
         protected_markers = [
             (px, py, badge_radius) for _number, _name, px, py in places
         ]
+        quest_marks = self._quest_marks(state)
+        protected_markers += self._plot_quest_marks(frame, quest_marks, x, y, mw, mh, large=True)
         if self.world.id == "cedar":
             anchor = self.world.anchors.get("cedar:trinidad_cove")
             if anchor is not None:
@@ -2153,14 +2189,14 @@ class UI:
         self._pointer_button(frame, ui, close_hint,
                              (x + mw - close_w, top - 2, close_w, self.cell(size)[1] + 6))
         self._map_key(frame, state, key_x, y, key_w, key_h, places, residents,
-                      bool(sonar_cells))
+                      bool(sonar_cells), quest_rows=self._quest_rows(state, quest_marks))
         action_w = (mw - (columns - 1) * 8) // columns
         for index, (label, action) in enumerate(actions):
             bx = x + index % columns * (action_w + 8)
             by = y + mh + 12 + index // columns * (button_h + 6)
             self._pointer_button(frame, ui, label, (bx, by, action_w, button_h), action)
 
-    def legend_items(self, state, sonar_bands=False) -> list[tuple[str, str]]:
+    def legend_items(self, state, sonar_bands=False, quest=False) -> list[tuple[str, str]]:
         """(marker kind, words) for the chart key. Every kind differs in shape, not only
         colour, so the key reads with any colour vision (V1-43)."""
         from .botidentity import name as bot_name
@@ -2169,9 +2205,12 @@ class UI:
                  ("boat", "you")]
         if sonar_bands:
             items.append(("sonar", "sonar depth"))
+        if quest:
+            items.append(("quest", "quest place"))
         return items
 
-    def _map_key(self, frame, state, x, y, width, height, places, residents, sonar_visible):
+    def _map_key(self, frame, state, x, y, width, height, places, residents, sonar_visible,
+                 quest_rows=()):
         """Explain the chart's numbered places, resident pins and marker shapes in a side panel.
 
         `places` holds (number, name, ...) tuples from `_plot_habitats`; `residents` holds
@@ -2188,11 +2227,26 @@ class UI:
         cursor = y + 8
         self._text(frame, "CHART KEY", left, cursor, title_size, GOLD, False, "sans")
         cursor += self.cell(title_size)[1] + 3
-        legend = self.legend_items(state, sonar_visible)
+        legend = self.legend_items(state, sonar_visible, quest=bool(quest_rows))
         available_rows = max(0, (y + height - 8 - cursor) // row_h)
-        fixed_rows = 1 + len(places) + 1 + len(legend)
+        fixed_rows = 1 + len(places) + 1 + len(legend) + (1 + len(quest_rows) if quest_rows else 0)
         show_residents = bool(residents) and fixed_rows + 1 + len(residents) <= available_rows
         marker_size = max(8, min(10, size))
+        if quest_rows:
+            # The quest's own places come first: they are where the Skipper is headed.
+            self._text(frame, "QUEST", left, cursor, size, GOLD, False, "sans")
+            cursor += row_h
+            for label, done in quest_rows:
+                if done is None:
+                    self._text(frame, self._trim(label, size, text_w + 22, "sans"),
+                               left, cursor, size, INK, False, "sans")
+                else:
+                    self._shape(frame, "diamond ring" if done else "diamond", left + 7,
+                                cursor + row_h // 2, 4, QUEST_DONE if done else QUEST_GOLD)
+                    words = label + ("  done" if done else "")
+                    self._text(frame, self._trim(words, size, text_w, "sans"),
+                               left + 22, cursor, size, DIM if done else INK, False, "sans")
+                cursor += row_h
         self._text(frame, "PLACES", left, cursor, size, GOLD, False, "sans")
         cursor += row_h
         for number, name, *_ in places:
@@ -2261,15 +2315,17 @@ class UI:
         radius = max(11, min(16, mw // 40)) if mw >= 400 else 8
         self._draw_tip_halo(frame, x + u, y + v, radius)
         return (x + u, y + v, radius)
-    def _plot_habitats(self, frame, x, y, mw, mh, marker_size=None):
+    def _plot_habitats(self, frame, x, y, mw, mh, marker_size=None, hidden=frozenset()):
         """Badge every habitat with its number; the names live in the chart key.
 
-        `marker_size` is the badge text size in pixels (defaults from frame height).
+        `marker_size` is the badge text size in pixels (defaults from frame height). Zones in
+        `hidden` are not on the chart yet (uncharted_zones): the Reed Passage until it is found.
         Returns (number, name, badge x, badge y) per habitat, in zone order.
         """
         chains = {}
         for zone, cx, cz, _radius in self.world.zones:
-            chains.setdefault(zone, []).append((cx, cz))
+            if zone not in hidden:
+                chains.setdefault(zone, []).append((cx, cz))
         marker_size = max(8, min(12, frame.shape[0] // 60)) if marker_size is None else marker_size
         places = []
         for number, (zone, points) in enumerate(chains.items(), 1):
@@ -2278,6 +2334,60 @@ class UI:
             self._draw_map_badge(frame, x + u, y + v, number, marker_size)
             places.append((number, self.world.zone_name(zone), x + u, y + v))
         return places
+
+    def _quest_marks(self, state) -> list:
+        """This frame's quest marks for the lake on screen (questmarks.marks)."""
+        from .questmarks import marks
+        return marks(state, self.world, self.narrative_content)
+
+    def _plot_quest_marks(self, frame, quest_marks, x, y, mw, mh, large=False) -> list:
+        """Ring each quest place to scale and pin it with a gold diamond; done places are hollow.
+
+        Ordered runs carry their number beside the pin. Returns the (x, y, radius) frame
+        pixels each pin covers, for the resident pins to step around.
+        """
+        # Pixels per metre, from the chart's own mapping (zoomed or whole-lake alike).
+        scale = abs(self._chart_pixel(1000.0, 0.0, mw, mh)[0] - self._chart_pixel(0.0, 0.0, mw, mh)[0]) / 1000.0
+        size = 5 if large else 3
+        covered = []
+        number_size = max(8, min(12, frame.shape[0] // 60))
+        for mark in sorted(quest_marks, key=lambda m: (not m.done, m.next)):
+            u, v = self._chart_pixel(mark.x, mark.z, mw, mh)
+            px, py = x + u, y + v
+            ring = mark.radius * scale
+            colour = QUEST_DONE if mark.done else QUEST_GOLD
+            if ring >= size + 2:
+                self._ring(frame, px, py, ring, colour)
+            self._shape(frame, "diamond ring" if mark.done else "diamond", px, py,
+                        size if mark.next or mark.done else size - 1, colour)
+            if mark.order and large:
+                self._text(frame, str(mark.order), px + size + 3, py - size - 4, number_size,
+                           colour, False, "sans")
+            covered.append((px, py, size + 2))
+        return covered
+
+    def _ring(self, frame, cx, cy, radius, rgb):
+        """A dotted circle of `radius` pixels: a quest place's edge, light enough to read through."""
+        h, w = frame.shape[:2]
+        count = max(12, int(radius * 1.6))
+        angles = np.arange(count) * (2 * np.pi / count)
+        xs = np.rint(cx + np.cos(angles) * radius).astype(np.intp)
+        ys = np.rint(cy + np.sin(angles) * radius).astype(np.intp)
+        keep = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
+        frame[ys[keep], xs[keep]] = np.array(rgb, np.uint8)
+
+    def _quest_rows(self, state, quest_marks) -> list:
+        """(label, done) rows for the chart key: the tracked quest's places, else the first quest's."""
+        from .questmarks import tracked_quest_id
+        if not quest_marks:
+            return []
+        tracked = tracked_quest_id(state, self.narrative_content)
+        quest_id = tracked if any(m.quest_id == tracked for m in quest_marks) else quest_marks[0].quest_id
+        rows = [(f"{m.order}. {m.label}" if m.order else m.label, m.done)
+                for m in quest_marks if m.quest_id == quest_id]
+        title = next(m.title for m in quest_marks if m.quest_id == quest_id)
+        others = len({m.quest_id for m in quest_marks}) - 1
+        return [(title + (f"  (+{others} more)" if others > 0 else ""), None)] + rows
 
     def _plot_trinidad_cove(self, frame, x, y, mw, mh):
         if self.world.id != "cedar":
@@ -2397,6 +2507,8 @@ class UI:
         elif kind == "tip":
             # Hollow, so the numbered place badge under a tip stays readable.
             self._draw_tip_halo(frame, x, y, 6 if legend else 11)
+        elif kind == "quest":
+            self._shape(frame, "diamond", x, y, 5 if legend else 4, QUEST_GOLD)
         elif kind == "boat":
             self._dot(frame, x - 2, y, 3, (236, 224, 180))
             self._dot(frame, x + 5, y, 1, (232, 196, 110))

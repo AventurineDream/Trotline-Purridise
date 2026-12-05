@@ -39,6 +39,7 @@ from .actors import MAX_ACTORS
 from .data import paint_rgb
 from .forest import TREE_KINDS, index_draw, pick_tree, tree, tree_hd
 from .nebula import nebula_props
+from .questprops import reed_passage_props
 from .particlefx import LEAF_KINDS
 from .shoreline import _clear_route
 from .sprites import LAKE_TINT, Painter, bake, sprite_hd
@@ -85,8 +86,21 @@ def _world(lake: str) -> World:
 
 
 def _count(world: World, kinds) -> int:
-    """How many placed props have a kind in `kinds`."""
-    return sum(1 for p in world.props if p.kind in kinds)
+    """How many placed props have a kind in `kinds`, leaving out the Reed Passage's bed.
+
+    The bed (questprops) is a quest set piece, not the shoreline scatter the density band
+    governs: Briar's reed zone is filled with reeds so Pip & Pebble's openings are real.
+    """
+    bed = Counter((p.kind, p.x, p.z) for p in reed_passage_props(world, Prop))
+    count = 0
+    for p in world.props:
+        if p.kind not in kinds:
+            continue
+        if bed[(p.kind, p.x, p.z)]:
+            bed[(p.kind, p.x, p.z)] -= 1
+            continue
+        count += 1
+    return count
 
 
 def _mix(world: World, kinds) -> Counter:

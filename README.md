@@ -18,8 +18,8 @@ and spruce, and Glacial Peak Outpost. Crater now has a steep caldera, obsidian
 cinder isle, thermal springs and a clear-night sky mirror. Nebula now has its own
 generated lagoon: stardust dunes, lily drifts, reed and current lanes, and aurora
 nights. All 144 standard fish are now authored
-and catchable: 36 each on Briar and Cedar, and 34 on each new water. Briar's chart now includes the
-Reed Passage. [Lake framework](docs/issue-51/README.md) · [Fish data and captures](docs/issue-52/README.md) · [Flathead captures and load evidence](docs/issue-53/README.md) · [Crater captures and budgets](docs/issue-54/README.md).
+and catchable: 36 each on Briar and Cedar, and 34 on each new water. Briar's chart adds the
+Reed Passage once Pip & Pebble's scouting finds it. [Lake framework](docs/issue-51/README.md) · [Fish data and captures](docs/issue-52/README.md) · [Flathead captures and load evidence](docs/issue-53/README.md) · [Crater captures and budgets](docs/issue-54/README.md).
 
 | | |
 | --- | --- |
@@ -56,7 +56,7 @@ Settings → Keyboard controls. The **First hour** page is the place to start.
 
 ### The five waters
 
-- **Little Briar**: where you start. Reeds, flats and the landing, and the Reed Passage on the chart.
+- **Little Briar**: where you start. Reeds, flats and the landing. Pip & Pebble's Reed Passage is a real reed bed, with three openings, each marked by a pennant stake.
 - **Cedar Creek Lake**: a reservoir with a branching shore. Open from the start.
 - **Flathead Alpine Lake**: opens after chapter 2. Snow mist, and a cold layer you can scan for.
 - **Crater Caldera**: opens after chapter 3. A steep caldera, warm springs and fog.
@@ -132,6 +132,19 @@ A moving boat leaves a wake, and fish rise on the open water. When a hook takes 
 
 The full chart uses numbered habitat icons and a side key. Residents, your boat,
 Bot's weather tip, and line states use keyed symbols instead of names over the water.
+
+**Quest places.** Every place an active quest sends you is on the chart and the corner
+chart: a gold diamond with its area ringed to scale, listed under QUEST in the key.
+Places already done turn into hollow grey diamonds, and ordered runs carry their
+number. A ready quest points you back to its giver. The places are also on the
+water: Pip & Pebble's pennant stakes in the reed openings, Cedar's red-and-white
+practice buoys, the yellow drift buoys and the blue jug they lead to, the lamp
+buoys around the Marked Pool, and Crater's orange survey spar and green cove buoys.
+When a quest asks Bot to scout, **B** sends him to the nearest pending place in his
+reach ("Bot shoves off toward …"). The journal and the HUD quest line count your
+progress, for example "1 of 3 scouted" or "Next: Practice buoy 3 (3 of 4)". A quest
+reward that charts a zone (Pip & Pebble's map charts the reeds) adds it to the chart
+when you earn it.
 
 Weather blends over an hour on the lake, including changes at midnight. Cloud
 cover, rain, mist, water chop, and lighting fade together; the sun and moon
