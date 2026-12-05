@@ -104,6 +104,11 @@ New mornings use `slots/<name>/save.json`, with a display name in `"slot_name"`
 and a separate `backup/` folder per slot; the original main save stays selectable.
 With `--save PATH`, named slots live in `PATH.parent/slots/`.
 
+The main save is the one the game opens when it starts. To change it, select a save
+in **Saves** and press **Make main**: that save (with its backups) moves into the
+main save's place, and the old main save becomes a named save under the name it showed.
+Nothing is lost, and the save you are playing keeps autosaving to wherever it moved.
+
 ## The current build
 
 Everything below describes what is playable on `main` today. The game was

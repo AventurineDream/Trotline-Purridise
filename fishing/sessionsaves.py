@@ -140,6 +140,15 @@ class SavesMixin:
                 else:
                     ui.slot_name_buf = slot.name
                     ui.slot_renaming = ui.slot_name_fresh = True
+            elif action == "Make main":
+                if self.dev:
+                    ui.note = "Devmode does not change the main save."
+                elif slot.is_default:
+                    ui.note = f"{slot.name} is already the main save."
+                elif not slot.path.is_file():
+                    ui.note = "That save is no longer there."
+                else:
+                    self._make_main(slot)
             elif action == "Delete":
                 if self.dev:
                     ui.note = "Devmode does not delete saves."
@@ -182,6 +191,35 @@ class SavesMixin:
         self._open_saves()
         ui.slot_i = min(index, len(ui.slots) - 1)
         ui.note = f"Deleted {slot.name}."
+
+    def _make_main(self, slot: saveslots.Slot):
+        """Swap slot into the main save's place; the old main save becomes a named save.
+
+        Continue on the title screen and the next launch open the main save. The save in
+        play follows its file wherever it moved, so autosave keeps writing to it.
+        """
+        ui = self.ui
+        try:
+            swapped = saveslots.promote_slot(self.default_save_path, slot.slug,
+                                             legacy_path=self.legacy_path)
+        except (OSError, ValueError) as error:
+            ui.note = f"That save could not be made the main save: {error}"
+            return
+        if swapped is None:
+            ui.note = "That save is no longer there."
+            return
+        main, old_main = swapped
+        # A just-deleted active save (has_save False) keeps its stale path: the save guard
+        # already stops it writing anywhere until a save is loaded or a morning starts.
+        if self.save_path == slot.path:
+            self.save_path = main
+        elif old_main is not None and self.save_path == self.default_save_path:
+            self.save_path = old_main
+            # The demoted file now carries its shown name; autosave must not drop it.
+            saveslots.stamp_slot_name(self.state, saveslots.slot_display_name(old_main))
+        self._open_saves()
+        ui.slot_i = 0
+        ui.note = f"{slot.name} is now the main save."
 
     def _finish_slot_rename(self):
         """Commit the browser's draft and keep the active path and metadata in sync."""

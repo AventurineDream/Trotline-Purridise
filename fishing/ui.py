@@ -872,7 +872,7 @@ def pause_options(state) -> list[str]:
 
 # The save browser's action row in keyboard and pointer order (#205: Delete sits
 # between New save and Back).
-SLOT_ACTIONS = ("Continue", "Rename", "New save", "Delete", "Back")
+SLOT_ACTIONS = ("Continue", "Rename", "New save", "Delete", "Make main", "Back")
 
 
 def title_options(has_save: bool) -> list[str]:
