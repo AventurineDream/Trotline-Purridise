@@ -18,6 +18,7 @@ from .bundle import bundled_library
 from .gamepad import default_key_bindings, normalize_key_bindings
 from .comfort import DEFAULT_NEEDS, normalize_needs
 from .mouselook import LEVELS as MOUSE_LOOK_LEVELS
+from .units import UNITS
 
 
 SAVE_FILENAME = "save.json"
@@ -297,6 +298,8 @@ def default_v2(state=None) -> dict:
             "hide_hints": False,
             "auto_anchor": False,
             "mouse_look": "normal",
+            "units": "imperial",
+            "objective_marker": True,
             "key_bindings": default_key_bindings(),
         },
         # Quest claims remain in narrative_v1.reward_claims, the existing
@@ -367,9 +370,12 @@ def _valid_leaf(value, default, path: str) -> bool:
         return value in ("normal", "quick", "instant")
     if path == "v2.settings.mouse_look":
         return value in MOUSE_LOOK_LEVELS
+    if path == "v2.settings.units":
+        return value in UNITS
     if path in ("v2.settings.dyslexia_font", "v2.settings.reduced_motion",
                 "v2.settings.captions", "v2.settings.collar_visible",
                 "v2.settings.third_person", "v2.settings.hide_hints",
+                "v2.settings.objective_marker",
                 "v2.profile.collar.visible"):
         return type(value) is bool
     if path.startswith("v2.settings.volumes."):

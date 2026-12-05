@@ -407,6 +407,8 @@ class SettingsPresentationChecks(unittest.TestCase):
             ("Auto anchor", "Off"),
             ("Mouse look", "Quick"),
             ("Dev mode", "Off"),
+            ("Units", "Feet"),
+            ("Objective marker", "On"),
             ("Keyboard controls", "Open  >"),
         ])
 

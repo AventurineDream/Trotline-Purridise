@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from . import comfort, mouselook
+from . import comfort, mouselook, units
 from .gamepad import (ACTION_ALIASES, ACTION_SYMBOLS, KEY_NAMES, default_key_bindings,
                       set_key_binding)
 from .ui import SETTINGS_KEYBOARD_CONTROLS_ROW, SETTINGS_ROW_COUNT, pause_options
@@ -159,6 +159,10 @@ class SettingsMixin:
             settings["mouse_look"] = mouselook.cycle(mouselook.level(settings), step)
         elif row == 14:
             self._toggle_dev_mode()
+        elif row == 15:
+            settings["units"] = units.cycle(units.units(settings), direction)
+        elif row == 16:
+            settings["objective_marker"] = settings.get("objective_marker") is False
         self.save()
 
     def _toggle_dev_mode(self) -> None:

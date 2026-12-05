@@ -146,6 +146,14 @@ progress, for example "1 of 3 scouted" or "Next: Practice buoy 3 (3 of 4)". A qu
 reward that charts a zone (Pip & Pebble's map charts the reeds) adds it to the chart
 when you earn it.
 
+**Objective marker.** On the water, a gold diamond hovers over each place the HUD's
+quest wants next (up to the nearest three), with the distance beneath it. A place
+off screen or behind you is pinned to the left or right edge with an arrow: turn that
+way. Inside a place the distance reads "here". When a quest is ready, the marker moves
+to whoever takes the turn-in. Settings → **Units** switches distances, the HUD's speed
+and depth, Bot's depth reports and the book between feet and metres; Settings →
+**Objective marker** turns the marker off.
+
 Weather blends over an hour on the lake, including changes at midnight. Cloud
 cover, rain, mist, water chop, and lighting fade together; the sun and moon
 follow continuous orbits across midnight and fade at the horizon. The sky uses

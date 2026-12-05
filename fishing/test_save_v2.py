@@ -184,6 +184,8 @@ class SaveV2Checks(unittest.TestCase):
             "hide_hints": False,
             "auto_anchor": False,
             "mouse_look": "normal",
+            "units": "imperial",
+            "objective_marker": True,
             "key_bindings": default_key_bindings(),
         })
         self.assertEqual(defaults["reward_claims"], {

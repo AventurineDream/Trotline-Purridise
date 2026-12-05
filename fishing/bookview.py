@@ -10,6 +10,7 @@ from .book import (BOOK_SPECIES_IDS, LEGENDARY_IDS, SPECIES_RUMORS,
 from .data import BAIT_BY_ID, LAKES, SPECIES_BY_ID, weight_string
 from .imageops import resize_rgb
 from .narrative import QUEST_IDS, RIPPLE_BY_QUEST
+from .units import depth, depth_range, state_units
 
 BOOK_TABS = ("Fishypedia", "Book", "Ripples & Keepsakes", "Story", "Watch", "Week")
 BOOK_TITLES = {"fishypedia": "Fishypedia", "book_of_five_waters": "The Book of Five Waters",
@@ -505,7 +506,7 @@ class BookView:
             details.append("Best bait: " + BAIT_BY_ID[page["best_bait"]].name)
         sp = SPECIES_BY_ID.get(sid)
         if page["tracker_unlocked"] and sp:
-            details.append(f"Verified · {sp.depth[0]*3.28084:.0f}–{sp.depth[1]*3.28084:.0f} ft · {sp.pref_time}")
+            details.append(f"Verified · {depth_range(sp.depth[0], sp.depth[1], state_units(self.state))} · {sp.pref_time}")
         found = page["found"]
         # Old saves may have only journal conditions until their first new catch.
         if not found and rec.get("count"):
@@ -519,7 +520,7 @@ class BookView:
                 lake = LAKES.get(row["lake_id"], {}).get("name", row["lake_id"].title())
                 note = lake + " · " + note
             if "depth_m" in row:
-                note += f" · {row['depth_m']*3.28084:.0f} ft"
+                note += " · " + depth(row["depth_m"], state_units(self.state))
             if "weight" in row:
                 note += f" · {weight_string(row['weight'])}"
             notes.append(note)
