@@ -834,9 +834,12 @@ class State:
         anchor: an engine that is off or dry moves nothing.
         """
         lever = self.throttle_setting
-        if not self.boat.fuelled or abs(lever) <= 0.01:
+        if not self.boat.fuelled:
             return lever
-        if not self.engine_on or self.fuel <= 0.0:
+        # The lever's dead band is no thrust: a nudge that leaves it under 1%
+        # (the first frame of a held key at 60 FPS) must not creep a hull whose
+        # engine is off or dry, nor a running one for free.
+        if not self.engine_on or self.fuel <= 0.0 or abs(lever) <= 0.01:
             return 0.0
         burn = self.boat.fuel_burn*(1+self.motor*0.75 if self.boat.power=="tiller" else 1.0)
         burn *= comfort.fuel_factor(self)
@@ -1354,6 +1357,10 @@ class State:
                         self.toast("Tank empty. Refuel at the landing; R calls the tow boat.")
                     if abs(engine) > 0.01:
                         movement_propulsion = "motor"
+            elif self.boat.fuelled:
+                # The same dead band underway: a lever left under 1% on a dry
+                # tank (or easing down) is no thrust and burns nothing.
+                engine = 0.0
             factor = comfort.speed_factor(self.v2)
             target_speed = engine*self.max_speed()+self.sail_drive()*factor
             target_speed = min(target_speed,max(self.max_speed(),self.boat.sail_speed*factor))

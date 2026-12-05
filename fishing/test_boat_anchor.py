@@ -208,6 +208,55 @@ class EngineOffAnchorTests(unittest.TestCase):
         self.assertGreater(state.speed, 0.0)
         self.assertNotEqual(start, end)
 
+    # At 60 FPS the first frame of a held key leaves the lever under the 1%
+    # dead band (THROTTLE_RATE / 60 ~ 0.008); that nudge must move nothing.
+    def _nudged(self, state: State, world: World, frames: int = 240):
+        start = (state.x, state.z)
+        state.drive(1 / 60, 1.0, 0.0, world)
+        self.assertLessEqual(abs(state.throttle_setting), 0.01)
+        for _ in range(frames):
+            state.drive(1 / 60, 0.0, 0.0, world)
+        return start, (state.x, state.z)
+
+    def test_a_dead_band_nudge_does_not_drag_an_engine_off_anchor(self):
+        world = World("briar")
+        state = _state()
+        state.toggle_engine()
+        state.set_anchored(True)
+        start = (state.x, state.z)
+        for _ in range(240):
+            state.drive(1 / 60, 1.0, 0.0, world)
+            self.assertEqual(state.speed, 0.0)
+        self.assertEqual(start, (state.x, state.z))
+
+    def test_a_dead_band_nudge_does_not_drag_a_dry_anchor(self):
+        world = World("briar")
+        state = _state()
+        state.fuel = 0.0
+        state.set_anchored(True)
+        start = (state.x, state.z)
+        for _ in range(240):
+            state.drive(1 / 60, 1.0, 0.0, world)
+            self.assertEqual(state.speed, 0.0)
+        self.assertEqual(start, (state.x, state.z))
+
+    def test_a_dead_band_lever_on_a_dry_tank_does_not_creep(self):
+        world = World("briar")
+        state = _state()
+        state.fuel = 0.0
+        start, end = self._nudged(state, world)
+        self.assertEqual(state.speed, 0.0)
+        self.assertEqual(start, end)
+
+    def test_a_dead_band_lever_on_a_running_engine_is_no_thrust(self):
+        world = World("briar")
+        state = _state()
+        before = state.fuel
+        start, end = self._nudged(state, world)
+        self.assertEqual(start, end)
+        self.assertEqual(state.speed, 0.0)
+        self.assertLessEqual(state.fuel, before)
+
 
 if __name__ == "__main__":
     unittest.main()
