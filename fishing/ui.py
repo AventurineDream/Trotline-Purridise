@@ -3159,7 +3159,7 @@ class UI:
                 self._text(frame, row.right, x + pw - m - rw, ry, body, color, shadow=False)
             ui.pointer.add((x + 8, ry - 1, pw - 16, ch + 1), "activate", "check_i", i)
         foot = ui.note or self._controls(
-            ui, "W/S choose  Enter toggles  Resolve applies  Esc back",
+            ui, "W/S choose  Enter toggles  Tab resolve  Shift rebait  Q pull  Esc back",
             "D-pad choose  A toggles / applies  B back",
         )
         foot_y = y + ph - self.cell(small)[1] - 12
@@ -3701,7 +3701,7 @@ _HELP = (
         "The landing and water around it are a no-line zone.",
         "",
         "Anchor and let time run. Come back and check.",
-        "Take fish into the livewell, rebait, or pull the line.",
+        "Checking a line: Tab resolves, Shift rebaits, Q pulls.",
         "A fish left on the hook gets away after 13 hours.",
         "Run a line over and you may knock one off.",
         "",
@@ -3962,6 +3962,8 @@ _HELP = (
 )
 
 _GAMEPAD_HELP_CONTROLS = {
+    "Checking a line: Tab resolves, Shift rebaits, Q pulls.":
+        "Checking a line: pick Resolve, Rebait or Pull, then A.",
     "W/S row, or run the motor when one is installed":
         "Left stick / LT / RT row or run the motor",
     "V starts or stops the engine on fuel boats":
