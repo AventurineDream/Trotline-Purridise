@@ -572,6 +572,8 @@ class DevModeTests(unittest.TestCase):
         session.ui.settings_i = 13
         session.tick(Keys(pressed={"down"}, held={"down"}), 0.0)
         self.assertEqual(session.ui.settings_i, 14)
+        for _ in range(SETTINGS_KEYBOARD_CONTROLS_ROW - 15):  # Units, Objective marker
+            session.tick(Keys(pressed={"down"}, held={"down"}), 0.0)
         session.tick(Keys(pressed={"down"}, held={"down"}), 0.0)
         self.assertEqual(session.ui.settings_i, SETTINGS_KEYBOARD_CONTROLS_ROW)
 

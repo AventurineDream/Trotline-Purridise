@@ -19,7 +19,7 @@ from .data import BOT_SHELLS
 from .botmesh import WOOL as _COLLAR_WOOL
 from . import botidentity, catmotion
 from .botmesh import Idle, PITCH_LIMIT, YAW_LIMIT
-from . import botmesh
+from . import botmesh, units
 
 _PHASES = ("home", "go", "out", "back")
 # Feet position in the level boat frame: starboard, up, forward of the eye.
@@ -543,7 +543,7 @@ def _report(state, world) -> str:
         return "Bot: The landing. Too close to set a line."
     depth = float(world.depth(x, z))
     if state.finder:
-        where = f"{depth * 3.28084:.0f} ft"
+        where = units.depth(depth, units.state_units(state))
     elif depth < 2.2:
         where = "skinny water"
     elif depth > 8.0:

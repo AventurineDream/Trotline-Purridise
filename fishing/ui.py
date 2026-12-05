@@ -59,6 +59,7 @@ from .lakes import LAKES, LAKE_ZONE_NAMES, travel_lock_reason
 from .data import weight_string
 from .weather import wind_at
 from . import comfort, detail, fieldguide, mouselook, pointer, skipperlook
+from .units import depth as depth_text, label as units_label, state_units, units as units_of
 
 INK = (238, 233, 216)
 DIM = (169, 183, 175)
@@ -183,7 +184,7 @@ SHOP_TABS = ("Sell", "Bait", "Gear", "Paint", "Boats", "Lakes", "Kitchen", "Bot"
 _TABS = SHOP_TABS
 TEXT_SIZE_SCALES = (0.9, 1.0, 1.15)
 MODES = comfort.MODES
-SETTINGS_ROW_COUNT = 16
+SETTINGS_ROW_COUNT = 18
 SETTINGS_KEYBOARD_CONTROLS_ROW = SETTINGS_ROW_COUNT - 1
 VOLUME_NAMES = ("master", "music", "ambience", "sfx")
 VOLUME_LABELS = {
@@ -731,7 +732,7 @@ def shop_rows(state, tab: int) -> list[Row]:
         if state.finder:
             rows.append(Row("Depth finder", "aboard", "Feet of water, on the dash.", False, "finder"))
         else:
-            rows.append(Row("Depth finder", dollars(FINDER_PRICE), "Shows depth in feet.", True, "finder"))
+            rows.append(Row("Depth finder", dollars(FINDER_PRICE), "Shows the depth under the boat.", True, "finder"))
         if state.light:
             rows.append(Row("Bow spotlight", "aboard", "Throws a cone ahead after dark.", False, "light"))
         else:
@@ -997,6 +998,10 @@ class UI:
                 self._drowsy_edges(frame)
             # Only in play is the control-hint bar the bottom-most thing on screen;
             # the map and dialogue panels cover it, so captions stay at the edge there.
+            if not ui.stage_fx:
+                # Over the lake, under the HUD: the tracked quest's next places (06 objective marker).
+                from .objectivemarker import draw as draw_objectives
+                draw_objectives(self, frame, state, self.world, self.narrative_content, camera)
             self._caption_floor = self._hud(frame, state, ui)
             if ui.stage_fx and "sketch" in ui.stage_fx:
                 # A "Draw it" scene read early: the drawing finishes while the staging plays out.
@@ -1776,10 +1781,13 @@ class UI:
         self._text(frame,"ON THE WATER",rx+16,m+int(11*unit),small,GOLD,False,"sans")
         self._text(frame,zone,rx+16,m+int(31*unit),size+4,INK,False,"serif")
         bearing = ("N","NE","E","SE","S","SW","W","NW")[int((state.yaw%(2*np.pi))/(np.pi/4)+0.5)%8]
-        move = "ANCHORED" if state.anchored else f"{abs(state.speed)*2.23694:.1f} MPH"
+        choice = state_units(state)
+        speed = (f"{abs(state.speed)*3.6:.1f} KM/H" if choice == "metric"
+                 else f"{abs(state.speed)*2.23694:.1f} MPH")
+        move = "ANCHORED" if state.anchored else speed
         navigation = f"{bearing}  /  {move}"
         if state.finder:
-            navigation += f"  /  {float(self.world.depth(state.x,state.z))*3.28084:.0f} FT"
+            navigation += "  /  " + depth_text(float(self.world.depth(state.x,state.z)), choice, upper=True)
         self._text(frame,navigation,rx+16,m+int(71*unit),small,DIM,False,"sans")
         self._text(frame,weather_text,rx+16,m+int(91*unit),small,DIM,False,"sans")
         lever = state.throttle_setting
@@ -3327,6 +3335,8 @@ class UI:
             ("Auto anchor", "On" if settings.get("auto_anchor") else "Off"),
             ("Mouse look", mouselook.label(mouselook.level(settings))),
             ("Dev mode", "On (saves paused)" if dev_enabled else "Off"),
+            ("Units", units_label(units_of(settings))),
+            ("Objective marker", "Off" if settings.get("objective_marker") is False else "On"),
             ("Keyboard controls", "Open  >"),
         ])
         return rows
@@ -3923,6 +3933,7 @@ _HELP = (
         "Captions: every chime, Bot sound and horn gets one.",
         "Volumes: master, music, ambience and effects.",
         "Collar visibility hides the collar. Story still counts.",
+        "Units: feet or metres. Objective marker: on or off.",
         "Keyboard controls: Enter rebinds. Backspace or Esc",
         "cancels. Keys in use swap with the one you replace.",
         "Reset keyboard controls brings back the defaults.",
