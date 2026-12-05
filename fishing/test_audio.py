@@ -157,6 +157,18 @@ class Sounds(unittest.TestCase):
             self.assertIs(soundscape.tone(kind), samples)
             self.assertFalse(samples.flags.writeable)
 
+    def test_every_cue_has_faded_out_by_its_last_sample(self):
+        """No cue ends on a cut: its last 5 ms are under 5% of its peak, in both ears (a
+        panned voice's delayed ear once ran past the envelope and clicked)."""
+        from . import cuesynth
+        rate = 22050
+        for kind in cuesynth.CUE_PEAK_DB:
+            for variant in range(cuesynth.CUE_VARIANTS.get(kind, 1)):
+                dry = np.atleast_2d(np.asarray(cuesynth.cue_dry(kind, rate, variant).dry, float))
+                peak = float(np.abs(dry).max())
+                tail = float(np.abs(dry[:, -int(0.005 * rate):]).max())
+                self.assertLess(tail, 0.05 * peak, f"{kind}:{variant}")
+
 
 class Ambience(unittest.TestCase):
     def test_each_lake_calls_with_its_own_voice(self):

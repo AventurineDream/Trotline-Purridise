@@ -669,7 +669,7 @@ def handbell(rate: int, rng, f: float, seconds: float = 2.0) -> np.ndarray:
 
 def _lake_day(rate, rng, variant):
     """A Lake Day: a handbell swung three times down at the landing."""
-    n = _n(2.6, rate)
+    n = _n(2.7, rate)  # the third swing rings 1.8 s from 0.84 s
     out = np.zeros(n)
     for i, start in enumerate((0.0, 0.42, 0.84)):
         _at(out, rate, start, handbell(rate, rng, 1318.5, 1.8), (1.0, 0.85, 0.95)[i])
@@ -700,6 +700,9 @@ def _legendary(rate, rng, variant):
     n = _n(seconds, rate)
     t = _t(n, rate)
     opening = 350.0 + 2600.0 * np.clip(t / 1.8, 0, 1) ** 1.5
+    # Each voice takes the envelope before it is panned, so the delayed ear's tail past n
+    # is already faded (an envelope laid on afterwards left it at full scale: a click).
+    env = np.sin(np.pi * np.minimum(1.0, t / seconds)) ** 1.4
     out = np.zeros((2, n + 64))
     for i, f in enumerate((130.81, 196.0, 329.63, 523.25)):
         for j, cents in enumerate((-6.0, 5.0)):
@@ -711,9 +714,7 @@ def _legendary(rate, rng, variant):
                 if fk > 0.45 * rate:
                     break
                 voice += np.sin(k * phase) / k / np.sqrt(1.0 + (fk / opening) ** 4)
-            _at(out, rate, 0.0, pan(voice, rate, (-0.5, 0.5)[j] * (0.4 + 0.2 * i)), 0.6 / (1 + 0.3 * i))
-    env = np.sin(np.pi * np.minimum(1.0, t / seconds)) ** 1.4
-    out[:, :n] *= env
+            _at(out, rate, 0.0, pan(voice * env, rate, (-0.5, 0.5)[j] * (0.4 + 0.2 * i)), 0.6 / (1 + 0.3 * i))
     out[:, :n] += 0.35 * np.sin(TAU * 65.41 * t) * env
     for f, start in ((1046.5, 1.05), (1568.0, 1.2)):
         _at(out, rate, start, pan(glass(rate, rng, f, 1.6), rate, 0.3 if f > 1200 else -0.3), 0.22)
