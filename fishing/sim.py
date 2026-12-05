@@ -826,6 +826,27 @@ class State:
         return None
 
 
+    def _anchored_pull(self, dt: float) -> float:
+        """The lever share that can drag an anchored hull this tick.
+
+        Oars and paddles always pull. A fuelled engine pulls only while it is
+        running and has fuel, and it burns that fuel as it strains against the
+        anchor: an engine that is off or dry moves nothing.
+        """
+        lever = self.throttle_setting
+        if not self.boat.fuelled or abs(lever) <= 0.01:
+            return lever
+        if not self.engine_on or self.fuel <= 0.0:
+            return 0.0
+        burn = self.boat.fuel_burn*(1+self.motor*0.75 if self.boat.power=="tiller" else 1.0)
+        burn *= comfort.fuel_factor(self)
+        needed = burn*(0.12+0.88*abs(lever)**1.7)*dt/60.0
+        available = min(self.fuel, needed)
+        self.fuel -= available
+        if self.fuel == 0:
+            self.toast("Tank empty. Refuel at the landing; R calls the tow boat.")
+        return lever*available/max(needed, 1e-12)
+
     def sail_drive(self):
         if not self.sail_raised or self.anchored:
             return 0.0
@@ -1285,13 +1306,17 @@ class State:
         if self.boat.fuelled and not self.engine_on:
             self.throttle = 0.0
         self.steer += (steer_in - self.steer) * min(1.0, dt * 6.0)
+        straining = False  # an engine dragging the anchor already burned fuel this tick
         if self.anchored:
             # Issue #226: the anchor drags. Only a throttle held this tick sets a
             # slow creep; released or idle, speed bleeds to a stop, so an anchored
             # hull neither sails on the wind nor stops dead the instant it drops.
+            # An engine that is off or dry cannot drag the anchor either: with
+            # the motor off the hull does not move, anchored or not.
             pulling = not idle and abs(throttle_in) > 0.01
-            drag_target = (self.throttle_setting*ANCHOR_DRAG_FRACTION*self.max_speed()
-                           if pulling else 0.0)
+            lever = self._anchored_pull(dt) if pulling else 0.0
+            drag_target = lever*ANCHOR_DRAG_FRACTION*self.max_speed()
+            straining = self.boat.fuelled and abs(lever) > 0.01
             self.speed += (drag_target - self.speed) * min(1.0, dt * ANCHOR_DRAG_RATE)
             if drag_target == 0.0 and abs(self.speed) < 0.01:
                 self.speed = 0.0
@@ -1340,7 +1365,7 @@ class State:
         # deterministic share of the full-throttle rate. Docked hulls don't
         # idle-burn (the shop is not an engine room).
         if (self.boat.fuelled and self.engine_on and abs(self.throttle) <= 0.01
-                and self.slip_status(world) != "docked"):
+                and not straining and self.slip_status(world) != "docked"):
             needed = (self.boat.fuel_burn * IDLE_FUEL_FRACTION
                       * comfort.fuel_factor(self) * dt / 60.0)
             available = min(self.fuel, needed)

@@ -141,5 +141,73 @@ class ManualAnchorTests(unittest.TestCase):
         self.assertTrue(merged["settings"]["auto_anchor"])
 
 
+class EngineOffAnchorTests(unittest.TestCase):
+    """With the engine off or the tank dry, the hull does not move, anchored or not."""
+
+    def _held(self, state: State, world: World, seconds: float = 6.0):
+        start = (state.x, state.z)
+        _drive(state, world, seconds, throttle=1.0)
+        return start, (state.x, state.z)
+
+    def test_engine_off_anchored_boat_cannot_creep(self):
+        world = World("briar")
+        state = _state()
+        state.toggle_engine()
+        self.assertFalse(state.engine_on)
+        state.set_anchored(True)
+        start, end = self._held(state, world)
+        self.assertEqual(state.speed, 0.0)
+        self.assertEqual(start, end)
+
+    def test_engine_off_free_boat_cannot_move(self):
+        world = World("briar")
+        state = _state()
+        state.toggle_engine()
+        start, end = self._held(state, world)
+        self.assertEqual(state.speed, 0.0)
+        self.assertEqual(start, end)
+
+    def test_dry_tank_cannot_drag_the_anchor(self):
+        world = World("briar")
+        state = _state()
+        state.fuel = 0.0
+        state.set_anchored(True)
+        start, end = self._held(state, world)
+        self.assertEqual(state.speed, 0.0)
+        self.assertEqual(start, end)
+
+    def test_dragging_the_anchor_burns_fuel(self):
+        world = World("briar")
+        state = _state()
+        state.set_anchored(True)
+        before = state.fuel
+        self._held(state, world)
+        self.assertLess(state.fuel, before)
+        self.assertGreater(state.speed, 0.0)
+
+    def test_engine_off_still_lets_oars_drag_the_anchor(self):
+        world = World("briar")
+        state = _state()
+        state.owned_boats.append("rowboat")
+        state.boat_id = "rowboat"
+        self.assertFalse(state.boat.fuelled)
+        state.set_anchored(True)
+        start, end = self._held(state, world)
+        self.assertGreater(state.speed, 0.0)
+        self.assertNotEqual(start, end)
+
+    def test_engine_restart_drags_again(self):
+        world = World("briar")
+        state = _state()
+        state.toggle_engine()
+        state.set_anchored(True)
+        self._held(state, world, 2.0)
+        state.toggle_engine()
+        self.assertTrue(state.engine_on)
+        start, end = self._held(state, world)
+        self.assertGreater(state.speed, 0.0)
+        self.assertNotEqual(start, end)
+
+
 if __name__ == "__main__":
     unittest.main()
