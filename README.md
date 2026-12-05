@@ -185,6 +185,15 @@ That makes a `.venv` if you don't have one, installs the dependencies, and start
 
 To set up a fresh clone and check it first, run `sh scripts/setup.sh` (on Windows, `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`). For an offline package that runs without Python, see the [release checklist](docs/RELEASE-CHECKLIST.md): `python3 scripts/build_package.py` builds it.
 
+The app icon is the cat-in-a-rowboat tile in `art/icons/`, drawn as square JPEGs
+(`trotline-purridise-beta.jpg` is the one in use; `trotline-purridise.jpg`, without
+the "beta" label, is kept for later). `python3 scripts/build_icons.py` cuts them out
+of their backdrop and writes the window icon (`fishing/assets/icon/app-icon.png`, set
+at startup on every platform) and the Windows and macOS executable icons
+(`art/icons/app/`, used by the package build). To switch icons, run
+`python3 scripts/build_icons.py trotline-purridise` and commit the results. That
+script needs Pillow; the game does not.
+
 **Python versions.** Running from source needs Python 3.10 or newer. CI (`validation.yml`) and the release packages use Python 3.12, and that is the version whose green run gates a merge. Use 3.12 to match CI exactly. The local gate also passes on 3.14 (`uv venv .venv --python 3.14`). Lint with `ruff check .`; the rules are in `ruff.toml`.
 
 ```sh
