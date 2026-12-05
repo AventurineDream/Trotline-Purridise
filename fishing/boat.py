@@ -9,6 +9,7 @@ import numpy as np
 
 from .data import BOAT_DATA, WELLS
 from .outboard import footprint_box
+from .rewards import REWARD_BOATS
 
 # Paddled, rowed and starlight boats carry no fuel (03 §6 "Power").
 UNFUELLED_POWER = frozenset({"paddle", "oars", "starlight"})
@@ -76,6 +77,11 @@ class BoatModel:
     def handcrafted(self) -> bool:
         """The four original boats keep their hand-built meshes; the rest are generated."""
         return self.id in HANDCRAFTED_BOATS
+
+    @property
+    def reward(self) -> bool:
+        """A beta reward boat (`rewards.REWARD_BOATS`): never sold, granted by a redeemed code."""
+        return self.id in REWARD_BOATS
 
     @property
     def fuelled(self) -> bool:

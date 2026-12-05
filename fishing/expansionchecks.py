@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .boat import BOATS, BATTERY_CHARGE_KWH, FUEL_PRICE, ROWBOAT_BATTERY_KWH, sailing_speed
+from .fleet import shop_boats
 from .data import BAITS, SPECIES, SPECIES_BY_ID, WELLS, ZONE_ORDER
 from .game import Session
 from .sessioninput import Keys
@@ -169,7 +170,7 @@ def expansion_checks(briar,software=False):
             raise AssertionError("Cedar save did not reload on the correct lake")
         if session.change_lake("briar") is not None:
             raise AssertionError("return travel failed")
-        if [r.kind for r in shop_rows(state,4)]!=["fuel"]+["boat"]*len(BOATS)+["trolling_motor"]:
+        if [r.kind for r in shop_rows(state,4)]!=["fuel"]+["boat"]*len(shop_boats(state))+["trolling_motor"]:
             raise AssertionError("Boats tab does not surface fuel before the boat list")
 
     # Motor use costs fuel; sailing under the same simulated clock does not.

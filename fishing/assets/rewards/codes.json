@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "_comment": "Salted SHA-256 digests of beta reward codes (fishing/rewards.py). Add codes with scripts/make_reward_codes.py; never remove a digest that may be out with a tester.",
+  "salt": "412bae319102292fe986d04cc4a978c7",
+  "codes": {}
+}

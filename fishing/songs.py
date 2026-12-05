@@ -1,4 +1,5 @@
-"""Lake songs (issue #168): 27 procedural pieces, five or six for each lake, composed in NumPy.
+"""Lake songs (issue #168): 27 procedural pieces, five or six for each lake, composed in NumPy,
+and four bonus pieces that join every lake's rotation once a beta reward code unlocks them.
 
 How it fits: `music.Layer` plays each lake's pieces in a seeded rotation on the music bus.
 `audiosynth.build_bed` sends `song:<id>` keys here, so the bed store renders each piece in a
@@ -12,7 +13,7 @@ Constraints:
 - A piece is `bars` bars of `meter` beats at `bpm`, then a TAIL_SECONDS fade. Its length is
   known before it is rendered; every piece lasts 60-150 s (the tests check it).
 - Each piece has its own key, tempo, meter, form and motifs. Its lake supplies the timbres
-  (`FAMILIES`). Every attack is at least `audiosynth.MIN_ATTACK`, and high partials stay soft.
+  (`FAMILIES`); a bonus piece names its own family (`Song.sound`). Every attack is at least `audiosynth.MIN_ATTACK`, and high partials stay soft.
 - Form: A and B sections of eight bars (two four-bar phrases each), then a four-bar coda. A
   letter's repeats alternate: its second occurrence is turned upside down and its third is
   upright again. Strong beats land on chord tones, and each phrase cadences on the tonic.
@@ -117,7 +118,13 @@ FAMILIES = {
     "flathead": Family("flute", "horn", "warm", 2.6, -12.0),
     "crater": Family("marimba", "marimba", "deep", 2.0, -13.0),
     "nebula": Family("glass", "pluck", "shimmer", 3.2, -10.0),
+    # The bonus pieces' own rooms (rewards "beta_songs"): each sounds unlike any one lake.
+    "ducky": Family("marimba", "pluck", "warm", 1.9, -13.0),
+    "tide": Family("flute", "horn", "shimmer", 2.8, -11.0),
+    "lantern": Family("wood", "pluck", "warm", 2.1, -12.0),
+    "sunset": Family("glass", "wood", "warm", 2.5, -11.0),
 }
+BONUS_LAKE = "bonus"  # the `lake` of the bonus pieces: no real lake's playlist holds them
 
 
 @dataclass(frozen=True)
@@ -135,6 +142,7 @@ class Song:
         form: Section letters, each `SECTION_BARS` long; A uses the first progression, B the second.
         progressions: Two tuples of four chord roots (scale steps), one per section letter.
         register: Melody centre in scale steps above the tonic; the melody stays within four.
+        sound: Key of `FAMILIES` for a piece whose timbres are not its lake's ("" for the lake's).
     """
 
     id: str
@@ -147,6 +155,17 @@ class Song:
     form: str
     progressions: tuple[tuple[int, ...], tuple[int, ...]]
     register: int
+    sound: str = ""
+
+    @property
+    def family(self) -> Family:
+        """The piece's timbres and room: its own `sound`, else its lake's."""
+        return FAMILIES[self.sound or self.lake]
+
+    @property
+    def bonus(self) -> bool:
+        """Whether this is a bonus piece, heard only once the beta songs are unlocked."""
+        return self.lake == BONUS_LAKE
 
     @property
     def seed(self) -> int:
@@ -202,21 +221,31 @@ _ROWS = (
     ("nebula", "Still Water Glass", 62, "lydian", 66, 4, "ABAB", (0, 4, 1, 0), (0, 1, 5, 4), 3),
     ("nebula", "Lagoon Moon", 57, "lydian", 66, 3, "ABAB", (0, 2, 5, 4), (0, 1, 5, 4), 2),
 )
+# The four bonus pieces (rewards "beta_songs"), a thank-you to the beta's testers. Same columns,
+# then the family whose timbres each one uses. They play on every lake once unlocked.
+_BONUS_ROWS = (
+    (BONUS_LAKE, "Golden Ducky Bob", 65, "ionian", 100, 4, "ABAB", (0, 4, 5, 3), (5, 3, 0, 4), 3, "ducky"),
+    (BONUS_LAKE, "Thank-You Tide", 62, "lydian", 68, 3, "AABA", (0, 1, 5, 4), (0, 4, 1, 0), 3, "tide"),
+    (BONUS_LAKE, "Lantern Bug Hunt", 57, "dorian", 86, 4, "ABAB", (0, 3, 0, 6), (0, 6, 3, 4), 2, "lantern"),
+    (BONUS_LAKE, "Testers' Sunset Waltz", 60, "mixolydian", 78, 3, "AABA", (0, 6, 3, 0), (0, 3, 4, 0), 3, "sunset"),
+)
 
 
 def _catalogue() -> tuple[Song, ...]:
-    """Number each lake's rows in order: briar-1 .. briar-6, cedar-1 .. and so on."""
+    """Number each lake's rows in order: briar-1 .. briar-6, cedar-1 .. and so on; the bonus
+    pieces follow as bonus-1 .. bonus-4."""
     count: dict[str, int] = {}
     out = []
-    for lake, title, tonic, mode, bpm, meter, form, prog_a, prog_b, register in _ROWS:
+    for lake, title, tonic, mode, bpm, meter, form, prog_a, prog_b, register, *sound in _ROWS + _BONUS_ROWS:
         count[lake] = count.get(lake, 0) + 1
         out.append(Song(f"{lake}-{count[lake]}", lake, title, tonic, mode, float(bpm), meter,
-                        form, (prog_a, prog_b), register))
+                        form, (prog_a, prog_b), register, *sound))
     return tuple(out)
 
 
 CATALOGUE = _catalogue()
 BY_ID = {song.id: song for song in CATALOGUE}
+BONUS = tuple(song for song in CATALOGUE if song.bonus)
 
 
 def get(song_id: str) -> Song:
@@ -228,9 +257,11 @@ def get(song_id: str) -> Song:
     return BY_ID[song_id]
 
 
-def playlist(lake: str) -> tuple[Song, ...]:
-    """The lake's pieces in catalogue order (the rotation shuffles them)."""
-    return tuple(song for song in CATALOGUE if song.lake == lake)
+def playlist(lake: str, bonus: bool = False) -> tuple[Song, ...]:
+    """The lake's pieces in catalogue order (the rotation shuffles them), and the `BONUS`
+    pieces after them when `bonus` is set (the beta songs reward is unlocked)."""
+    own = tuple(song for song in CATALOGUE if song.lake == lake)
+    return own + BONUS if bonus and lake != BONUS_LAKE else own
 
 
 def key(song: Song) -> str:
@@ -420,7 +451,7 @@ def _synthesize(song: Song, rate: int, sink: Callable[[int, np.ndarray], None],
     """
     spb = 60.0 / song.bpm
     n = int(round(song.seconds * rate))
-    family = FAMILIES[song.lake]
+    family = song.family
     timbres = {"melody": TIMBRES[family.melody], "bass": TIMBRES[family.bass],
                "pad": TIMBRES[family.pad]}
     ir = synth.reverb_ir(rate, family.reverb_s, f"song:{song.id}")

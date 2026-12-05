@@ -314,8 +314,9 @@ class PointerMixin:
         elif mode == "settings":
             if ui.capturing_key:
                 ui.capturing_key = False
-            elif ui.settings_page == "keys":
+            elif ui.settings_page in ("keys", "rewards"):
                 ui.settings_page = "main"
+                ui.reward_note = ""
             else:
                 ui.mode = "pause"
         elif mode == "dialogue":

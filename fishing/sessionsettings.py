@@ -12,7 +12,7 @@ import math
 from . import comfort, mouselook, units
 from .gamepad import (ACTION_ALIASES, ACTION_SYMBOLS, KEY_NAMES, default_key_bindings,
                       set_key_binding)
-from .ui import SETTINGS_KEYBOARD_CONTROLS_ROW, SETTINGS_ROW_COUNT, pause_options
+from .ui import SETTINGS_KEYBOARD_CONTROLS_ROW, SETTINGS_REWARDS_ROW, SETTINGS_ROW_COUNT, pause_options
 
 
 class SettingsMixin:
@@ -85,6 +85,9 @@ class SettingsMixin:
         if self.ui.settings_page == "keys":
             self._keybindings_keys(keys, dt)
             return
+        if self.ui.settings_page == "rewards":
+            self._rewards_keys(keys, dt)
+            return
         if "esc" in keys.pressed:
             self.ui.mode = "pause"
             return
@@ -103,6 +106,8 @@ class SettingsMixin:
                 self.ui.settings_page = "keys"
                 self.ui.key_binding_i = 0
                 self.ui.capturing_key = False
+            elif rows == SETTINGS_REWARDS_ROW:
+                self._open_rewards()
             else:
                 self._adjust_setting(rows, 1)
 

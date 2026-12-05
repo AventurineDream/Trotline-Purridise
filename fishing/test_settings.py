@@ -409,6 +409,7 @@ class SettingsPresentationChecks(unittest.TestCase):
             ("Dev mode", "Off"),
             ("Units", "Feet"),
             ("Objective marker", "On"),
+            ("Beta rewards", "Redeem a code  >"),
             ("Keyboard controls", "Open  >"),
         ])
 

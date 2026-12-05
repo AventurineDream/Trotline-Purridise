@@ -647,6 +647,33 @@
       "sold_at": [
         "nebula"
       ]
+    },
+    {
+      "id": "golden_ducky",
+      "name": "Golden Rubber Ducky Jet-ski",
+      "bow": 2.15,
+      "stern": -1.05,
+      "half_beam": 0.58,
+      "draft": 0.26,
+      "eye_height": 1.68,
+      "price": 0,
+      "lines": 3,
+      "tank": 18,
+      "fuel_burn": 3.2,
+      "speed_factor": 1.0,
+      "turn_factor": 1.3,
+      "acceleration": 1.9,
+      "well_bonus": -10.0,
+      "sail_speed": 0.0,
+      "traits": [
+        "shallow",
+        "glow"
+      ],
+      "tier": 5,
+      "family": "runabout",
+      "power": "inboard",
+      "blurb": "A beta tester's thank-you: a golden rubber ducky you ride standing. The quickest hull on the lakes, a jet drive that skims the shallows, and a glow after dark. Three lines, a small well.",
+      "top_speed": 11.0
     }
   ]
 }

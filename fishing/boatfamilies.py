@@ -1,10 +1,11 @@
-"""Parametric meshes for the twenty generated boats (06 §6.4), whole from every side.
+"""Parametric meshes for the twenty-one generated boats (06 §6.4), whole from every side.
 
 The four original boats keep their hand-built meshes in `boatmesh.py`. Every
 other boat is built here from its footprint (bow, stern, beam, draft and eye
 height in `boats.json`) plus its family: sheer, bow and transom widths, bottom
 shape, deck height and accessories. Variants inside a family differ in size,
-trim and fittings.
+trim and fittings. The beta reward Golden Rubber Ducky Jet-ski is a runabout-family hull
+dressed as a rubber duck, ridden standing at handlebars (`_golden_ducky`).
 
 The meshes are seen from the helm and from the chase camera, so every hull is
 closed: transoms and bow plates run down to the bottom and the keel, the stem
@@ -80,7 +81,15 @@ SPECS = {
     "steam_barge": HullSpec(0.62, 0.10, 0.62, 0.90, 0.85, 0.40, (0.30, 0.20, 0.44), (0.40, 0.30, 0.54), (0.34, 0.28, 0.42), (0.86, 0.72, 0.38)),
     "nebula_cruiser": HullSpec(0.58, 0.18, 0.0, 0.70, 0.30, 0.22, (0.30, 0.62, 0.70), (0.30, 0.34, 0.46), (0.24, 0.26, 0.36), (0.72, 0.84, 0.92)),
     "celestial_flagship": HullSpec(0.80, 0.24, 0.30, 0.90, 0.60, 0.42, (0.36, 0.26, 0.56), (0.42, 0.36, 0.60), (0.32, 0.30, 0.46), (0.90, 0.80, 0.50)),
+    "golden_ducky": HullSpec(0.40, 0.12, 0.10, 0.80, 0.35, 0.30, (0.98, 0.76, 0.14), (0.99, 0.86, 0.40), (0.20, 0.20, 0.22),
+                             (0.98, 0.80, 0.30)),
 }
+# The Golden Rubber Ducky's head: centre height above the deck, centre z, and radii (x, y, z), metres.
+DUCK_HEAD = (0.50, 0.95, (0.23, 0.24, 0.26))
+BEAK = (0.98, 0.52, 0.10)
+# How far actors.pose_state turns the helm arms about the hub at full steer, radians: the
+# jet-ski's handlebars turn with them, so the paws stay on the grips.
+HANDLEBAR_TURN = 0.55
 
 
 class _Mesh:
@@ -172,6 +181,25 @@ class _Mesh:
                for i in range(segments)]
         for i in range(0, segments, 2):
             self.face([c, pts[i], pts[(i + 1) % segments], pts[(i + 2) % segments]], color, normal, emissive)
+
+    def ball(self, centre, radii, color, rings=5, segments=8, emissive=None):
+        """A closed ellipsoid of quads, with triangles at the poles, every face turned outward."""
+        if self.lean:
+            rings, segments = min(rings, 4), min(segments, 6)
+        centre = np.asarray(centre, np.float32)
+        rx, ry, rz = radii
+
+        def point(i, j):
+            lat = -math.pi / 2 + math.pi * i / rings
+            lon = math.tau * j / segments
+            return centre + np.array((rx * math.cos(lat) * math.cos(lon), ry * math.sin(lat),
+                                      rz * math.cos(lat) * math.sin(lon)), np.float32)
+
+        for i in range(rings):
+            for j in range(segments):
+                a, b, c, d = point(i, j), point(i, j + 1), point(i + 1, j + 1), point(i + 1, j)
+                points = [a, c, d] if i == 0 else [a, b, c] if i == rings - 1 else [a, b, c, d]
+                self.face(points, color, np.mean(points, axis=0) - centre, emissive)
 
     def extend(self, faces):
         self.faces.extend(faces)
@@ -1010,6 +1038,7 @@ _STATIONS = {
     "steam_barge": ("helm", 0.32, 0.05),
     "nebula_cruiser": ("helm", 0.0, 0.0),
     "celestial_flagship": ("helm", 0.0, 0.0),
+    "golden_ducky": ("helm", 0.0, 0.0),
 }
 TILLER_FACE_IN = -0.2
 FOOT_LIFT = 0.02  # standing feet rest just above the deck  # the planted tiller figures face forward and a little inward, like the jon's
@@ -1266,6 +1295,8 @@ def _runabout(m, hull, state, c):
         _bow_light(m, hull, state, model.bow - 0.45)
         if "trophy_rail" in model.traits:
             _trophy_rail(m, hull, state)
+    elif model.id == "golden_ducky":
+        _golden_ducky(m, hull, st, state, c)
     elif model.id == "fiberglass_cruiser":
         _shell(m, hull, c, boot=(0.20, 0.34, 0.52))
         _cabin(m, hull, 1.15, model.bow - 0.7, c.hull, (0.86, 0.86, 0.82), 0.62, 0.80, door=False)
@@ -1294,6 +1325,93 @@ def _runabout(m, hull, state, c):
         m.box((0, hull.deck_y() + 1.66, -0.2), (0.62, 0.20, 0.06), (0.96, 0.82, 0.22))
         m.box((0, hull.deck_y() + 1.66, -0.2), (0.50, 0.12, 0.065), (0.20, 0.20, 0.22))
     _lamp(m, hull, state)
+
+
+def _handlebars(m, st, state, colour, grip=(0.12, 0.11, 0.10)):
+    """Jet-ski handlebars at the helm paws: a curved grip round each paw on the wheel's circle,
+    and a bar from each grip to the hub, turned with the arms (HANDLEBAR_TURN) by the steer.
+
+    Returns:
+        The hub and the unit axis toward the bow, like `_wheel`.
+    """
+    hub, axis, radius = helm.wheel(st)
+    # u, v and the axis are right-handed (v = axis x u), so a turn by +angle in (u, v) is the
+    # rig's own right-handed turn of the arms about the axis.
+    u = np.cross(axis, (0.0, 1.0, 0.0))
+    u = u / np.linalg.norm(u)
+    v = np.cross(axis, u)
+    turn = HANDLEBAR_TURN * min(max(float(state.steer), -1.0), 1.0)
+    for paw in helm.paws(st):
+        offset = paw - hub
+        angle = math.atan2(float(offset @ v), float(offset @ u)) + turn
+        arc = [hub + (u * math.cos(angle + k * 0.12) + v * math.sin(angle + k * 0.12)) * radius
+               for k in range(-4, 5)]
+        for a, b in zip(arc, arc[1:]):
+            m.tube(a, b, 0.016, grip, 4)
+        m.tube(hub, arc[4], 0.011, colour, 4)
+    m.tube(hub - axis * 0.02, hub + axis * 0.05, 0.022, colour, 6)
+    return hub, axis
+
+
+def _ellipsoid_point(centre, radii, direction):
+    """Where `direction` from `centre` meets the ellipsoid's surface, and the surface's unit normal there."""
+    d = np.asarray(direction, np.float32)
+    r = np.asarray(radii, np.float32)
+    p = d / float(np.sqrt(np.sum((d / r) ** 2)))
+    n = p / (r * r)
+    return np.asarray(centre, np.float32) + p, n / np.linalg.norm(n)
+
+
+def _golden_ducky(m, hull, st, state, c):
+    """The Golden Rubber Ducky Jet-ski: a V-hull jet-ski dressed as a rubber duck, ridden standing.
+
+    The hull is the duck's body; its head and beak rise from the foredeck ahead of the
+    handlebars, wings lie along the gunwales and a tail turns up at the stern. Every gold part
+    follows the hull paint. No outboard: a jet nozzle sits low on the transom.
+    """
+    model = hull.model
+    deck = hull.deck_y()
+    _shell(m, hull, c, boot=(0.96, 0.50, 0.10))
+    gold, light = c.hull, np.asarray(c.inner, np.float32)
+    beak = np.asarray(BEAK, np.float32)
+    # The rider's grip mat runs the deck from the tail to the steering pod.
+    _floorboards(m, hull, c.deck, 0.10, 0.48, count=2)
+    # Steering pod and column up to the handlebars.
+    hub, axis = _handlebars(m, st, state, DARK)
+    base = np.array((0.0, deck + 0.12, float(hub[2]) + 0.30), np.float32)
+    m.tube(hub + axis * 0.02, base, 0.03, DARK, 6)
+    m.ball(base, (0.17, 0.12, 0.18), light)
+    # The duck: a neck rising from the foredeck, the head, a two-part beak and two eyes.
+    lift, head_z, radii = DUCK_HEAD
+    m.ball((0.0, deck + 0.20, head_z - 0.07), (0.26, 0.24, 0.34), gold, 6, 10)
+    head = np.array((0.0, deck + lift, head_z), np.float32)
+    m.ball(head, radii, gold, 6, 10)
+    m.ball(head + np.array((0.0, -0.03, radii[2] * 0.85), np.float32), (0.15, 0.055, 0.14), beak)
+    m.ball(head + np.array((0.0, -0.085, radii[2] * 0.75), np.float32), (0.12, 0.035, 0.11), beak * 0.86)
+    for side in (-1, 1):
+        point, normal = _ellipsoid_point(head, radii, (side * 0.75, 0.35, 0.55))
+        across = np.cross(normal, (0.0, 1.0, 0.0))
+        across = across / np.linalg.norm(across)
+        up = np.cross(across, normal)
+        m.disc(point + normal * 0.004, across, up, 0.060, (0.97, 0.96, 0.92), normal)
+        m.disc(point + normal * 0.008 + up * 0.008, across, up, 0.034, (0.06, 0.06, 0.07), normal)
+        m.disc(point + normal * 0.011 + up * 0.020 + across * 0.010, across, up, 0.011, (1.0, 1.0, 1.0), normal, 6)
+    # Wings along the gunwales and an upturned tail.
+    w, g = hull.at(-0.05)
+    for side in (-1, 1):
+        m.ball((side * (w - 0.02), g + 0.03, -0.05), (0.06, 0.09, 0.40), gold * 0.94)
+    tail = np.array((0.0, deck + 0.16, model.stern + 0.20), np.float32)
+    m.ball(tail, (0.22, 0.10, 0.20), gold)
+    # The tail's point: a four-sided spike leaning up and aft from the rump.
+    tip = np.array((0.0, deck + 0.46, model.stern - 0.04), np.float32)
+    corners = [tail + np.array(offset, np.float32) for offset in
+               ((-0.12, 0.04, -0.06), (0.12, 0.04, -0.06), (0.10, 0.06, 0.10), (-0.10, 0.06, 0.10))]
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        m.face([a, b, tip], gold * 1.04, (a + b) * 0.5 + tip - 2 * tail)
+    # The jet nozzle, low on the transom, and a cleat at the bow for the line.
+    m.tube((0.0, hull.water + 0.06, model.stern + 0.02), (0.0, hull.water + 0.04, model.stern - 0.12), 0.06, STEEL, 8)
+    m.disc((0.0, hull.water + 0.04, model.stern - 0.121), (1, 0, 0), (0, 1, 0), 0.045, DARK, (0, 0, -1))
+    _cleat(m, 0.0, hull.gunwale(1.0) + 0.016, model.bow - 0.25)
 
 
 def _sail_trawler(m, hull, state, c):
@@ -1511,6 +1629,11 @@ def perch(model) -> tuple[float, float, float]:
     if model.id in ("mahogany_runabout", "small_sloop"):
         w, g = hull.at(z)
         return 0.0, g + 0.04, z
+    if model.id == "golden_ducky":
+        # On the foredeck just ahead of the duck's beak.
+        z = model.bow - 0.58
+        _w, g = hull.at(z)
+        return 0.0, g + 0.02, z
     _w, g = hull.at(z)
     return 0.0, max(hull.deck_y(), g - 0.12) + 0.02, z
 
@@ -1531,6 +1654,8 @@ def _rest_spot(model, hull, st):
         return 0.0, floor + 0.36, model.stern + 0.6
     if boat_id == "lake_taxi":
         return 0.0, floor + 0.36, -1.0
+    if boat_id == "golden_ducky":
+        return 0.0, floor + 0.02, -0.55  # astride the deck, clear of the tail
     if boat_id == "small_sloop":
         z = (model.stern + 0.35 + 0.55) * 0.5
         return -(hull.inner_x(z, floor + 0.34) - 0.13), floor + 0.34, z

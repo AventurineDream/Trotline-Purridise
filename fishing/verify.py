@@ -347,7 +347,7 @@ def _memory_report(renderer, world, state, text, mesh_bytes, audio_bytes) -> dic
     # Fish: cached card and thumbnail pixels, plus the haul meshes built for the card pass
     # (the largest measured mesh times the number cached, an upper-side estimate).
     fish = card_cache_bytes() + mesh_bytes
-    # Boats: one boat's face arrays, largest over all 24 boats, for the player and 14 NPC boats.
+    # Boats: one boat's face arrays, largest over all 25 boats, for the player and 14 NPC boats.
     current = state.boat_id
     per_boat = 0
     try:
@@ -419,8 +419,9 @@ def coverage_checks(*, software=False) -> dict:
     from .catmesh import cat_mesh
     from .legendshots import _draw as draw_scene, _panel as scene_panel, _staged
     from .platform import Text
-    if len(BOATS) != 24:
-        raise AssertionError(f"expected 24 boats, found {len(BOATS)}")
+    sold = sum(1 for model in BOATS.values() if not model.reward)
+    if sold != 24 or len(BOATS) != 25:
+        raise AssertionError(f"expected 24 boats for sale and the reward jet-ski, found {sold} of {len(BOATS)}")
     text = Text()
     counts = {"lakes": 0, "fish_cards": 0, "cat_models": 0, "shop_tabs": 0,
               "help_pages": 0, "book_tabs": 0, "weather_states": 0, "legendary_scenes": 0}
@@ -645,7 +646,7 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                 state.x,state.z,state.yaw = spot[1],spot[2],locations[(i//60)%len(locations)][2]
             else:
                 state.x,state.z,state.yaw = locations[(i//60)%len(locations)]
-            # Each lake block gives every boat its own slice, so all 24 boats visit all five lakes.
+            # Each lake block gives every boat its own slice, so all 25 boats visit all five lakes.
             slot = i % block
             state.boat_id = boat_order[slot * len(boat_order) // block]
             # Exercise oars, powered travel and the depleted-battery fallback.

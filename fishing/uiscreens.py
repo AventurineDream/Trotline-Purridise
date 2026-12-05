@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import comfort, skipperlook
+from . import comfort, rewards, skipperlook
 from .data import BAIT_RECIPES, DISHES, PANTRY
 from .sim import Catch, Hook, SetLine, State
 from .saveslots import Slot
@@ -200,6 +200,13 @@ def screens(ui, world, dyslexia_font, text_size=LARGEST_TEXT):
     add("keyboard controls scrolled", base, UIState(
         mode="settings", settings_page="keys", key_binding_i=29))
     add("keyboard capture", base, UIState(mode="settings", settings_page="keys", capturing_key=True))
+    # Beta rewards: an empty code with nothing unlocked, and a refused code beside a Champion's rewards.
+    add("beta rewards", base, UIState(mode="settings", settings_page="rewards",
+                                      reward_rows=rewards.status_rows(frozenset())))
+    add("beta rewards redeemed", base, UIState(
+        mode="settings", settings_page="rewards", reward_code="A02P7VTTW0TBZX2",
+        reward_note="That code has a typo. Check it against your email and try again.",
+        reward_rows=rewards.status_rows(frozenset(rewards.TIERS[3].rewards))))
     # The Skipper creator: from the pause menu, a look with most rows in use; typing its name; and
     # the same creator as a new morning's (Done there starts the game).
     add("your skipper", base, UIState(mode="skipper", skipper_origin="pause", skipper_look=skipper_look(),
