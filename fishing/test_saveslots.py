@@ -345,6 +345,17 @@ class SlotSessionChecks(_SlotSessionFixture, unittest.TestCase):
         self.assertEqual(self.session.default_save_path, self.default)
         self.assertEqual(self.session.slots_dir, self.default.parent / "slots")
 
+    def test_loading_a_save_or_a_new_game_starts_the_view_behind_the_bow(self):
+        """A third-person orbit left in one game does not carry into another (PR #248)."""
+        slot = self.seed_slot("Orbit", 222)
+        look = skipperlook.normalize({"skipper": {"name": "Orbit", "created": True}})
+        for start in (lambda: self.session._load_slot(slot),
+                      lambda: self.session._start_new_game("cozy", look)):
+            self.session.state.v2["settings"]["third_person"] = True
+            self.session.look_yaw, self.session.look_pitch = 2.6, -0.3
+            start()
+            self.assertEqual((self.session.look_yaw, self.session.look_pitch), (0.0, 0.0))
+
     def test_invalid_new_skipper_name_uses_the_creator_fallback(self):
         """Direct new-game callers receive the same safe name as the creator."""
         look = skipperlook.normalize({})
