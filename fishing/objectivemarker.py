@@ -80,9 +80,9 @@ def screen_place(camera, x, y, z, width, height):
         dx, dy = sx - width * 0.5, sy - height * 0.5
     else:
         # Behind: the sideways sense still holds (behind-right is "turn right"), and it
-        # sinks to the bottom edge, the way back.
-        dx = cx / max(1e-6, camera.tanx) * width
-        dy = (abs(cz) + 1.0) * height
+        # sinks to the bottom edge, the way back. Both in half-frame (NDC) units.
+        dx = cx / max(1e-6, camera.tanx)
+        dy = (abs(cz) + 1.0) / max(1e-6, camera.tany)
     n = math.hypot(dx, dy) or 1.0
     return None, None, False, (dx / n, dy / n)
 
