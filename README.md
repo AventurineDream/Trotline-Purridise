@@ -24,6 +24,7 @@ Reed Passage once Pip & Pebble's scouting finds it. [Lake framework](docs/issue-
 | | |
 | --- | --- |
 | **Repository** | [`AventurineDream/Trotline-Purridise`](https://github.com/AventurineDream/Trotline-Purridise) |
+| **Official wiki** | [`wiki/`](wiki/README.md): [Getting started](wiki/guides/getting-started.md) · [Five waters](wiki/lakes/README.md) · [Pescapedia (144 fish)](wiki/fish/README.md) · [Shiny dex](wiki/fish/shinies.md) · [Legendaries (12)](wiki/legendaries/README.md) · [Quests & story (111)](wiki/quests/README.md) · [Cats (52)](wiki/characters/README.md) · [Boats & gear](wiki/equipment/boats-and-gear.md) · [Baits & kitchen](wiki/equipment/baits-and-kitchen.md) |
 | **Design packet** (source of truth) | [`docs/v1/`](docs/v1/): [Final review](docs/v1/00-FINAL-REVIEW.md) · [Canon](docs/v1/01-CANON.md) · [Gameplay spec](docs/v1/02-GAMEPLAY-SPEC.md) · [Content tables](docs/v1/03-CONTENT-TABLES.md) · [Characters](docs/v1/04-CHARACTERS.md) · [Script](docs/v1/05-SCRIPT.md) · [Implementation guide](docs/v1/06-IMPLEMENTATION-GUIDE.md) · [Tickets](docs/v1/07-TICKETS.md) |
 | **Implemented baseline** | V3 narrative layer: [`docs/narrative/`](docs/narrative/) (12 quests, Ripples, Whiskered Guardian) |
 | **Review policy** | [`docs/PR-REVIEW-POLICY.md`](docs/PR-REVIEW-POLICY.md) |
