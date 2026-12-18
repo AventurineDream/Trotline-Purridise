@@ -37,7 +37,9 @@ task done for that cat completes. Their Keepsake is handed over in a one-bubble
 a cat's last task already ends with them giving something, that line is the
 befriend and there is no separate node. This covers every side-quest giver (their
 quest's done line) and a few main-quest gifts: Maeve's whistle, Belle's charm, Eli's
-feather, Ashby's mug, Ember's binoculars, Comet's ribbon and Lyra's string. The ten V3 cats keep Ripples 01–10 on their V3 quests.
+feather, Ashby's mug, Ember's binoculars, Comet's ribbon and Lyra's string. Quest order
+makes sure such a gift line is always the cat's last favor: its quest requires the cat's
+other quests (Aven's call, D13). The ten V3 cats keep Ripples 01–10 on their V3 quests.
 
 **0.5 Node kinds.** The 05 §0 rule-5 set is `greeting`, `offer`, `accept`, `decline`,
 `progress`, `ready`, `ready_wait`, `done` (completion) and `return`. Greetings are

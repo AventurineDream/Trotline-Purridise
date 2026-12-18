@@ -79,6 +79,9 @@ each one word for word in `tools/src/`, rebuild, and note it in the PR.
 - 38 side quests with 62 tasks: 12 V3 quests unchanged, 11 legend hunts, and 15
   neighbor and traveller quests.
 - 19 old quests are retired (D6, `A-QUEST-MAP.md` §7).
+- Nine quests are gated so that every Keepsake gift line is the cat's last favor (D13).
+  That moves Biscuit's *Taste Test* after the ending, and puts Captain Maeve's V3 quest
+  *The Channel Run* in front of her arc.
 
 **Canon (approved).** The seven new facts in README "Canon additions" go into the canon
 docs in the content PR (§10, PR 5). No other new characters, lakes or fish. Cats with
@@ -151,6 +154,9 @@ mechanic, and each of those tasks must complete in the playthrough test (§8).
   case that line is the befriend.
 - The ten V3 cats keep Ripples 01–10 on their V3 quests. Pounce's friend letter goes
   out at Friend.
+- A gift line is the befriend only because quest order makes it the cat's last favor
+  (D13). Don't add runtime logic that moves a Keepsake to another node. If check 5
+  (M4) fails, the content is wrong.
 - **Acceptance:**
   - A task's reward is claimed exactly once, through the existing ledgers, even across
     save and reload.
@@ -173,7 +179,9 @@ mechanic, and each of those tasks must complete in the playthrough test (§8).
     report.
 
 **M4. Validator and string export.** Needs M1–M3.
-- Add the four no-soft-lock checks in `B-MECHANICS.md` §4.
+- Add the five checks in `B-MECHANICS.md` §4: four no-soft-lock checks, and the fifth,
+  that every Keepsake gift line is the cat's last favor by quest order (D13). Port the
+  plan's version of check 5 from `tools/questmap.py` (`early_gifts`).
 - Add the script rules for new and revised strings:
   - ≤140 characters per bubble and ≤3 bubbles per node;
   - only the six placeholders, and never one at the start of a sentence;
@@ -444,7 +452,7 @@ them.
 **Proof that every quest can be finished, with no soft-locks (PR 5, kept as tests
 after):**
 1. **Static.** The quest graph is reachable from a new game. Every main quest is on the
-   story path, there are no cycles, and validator checks 1–4 pass for all 177 tasks.
+   story path, there are no cycles, and validator checks 1–5 pass for all 177 tasks.
 2. **Playthrough.** A headless test plays a new game to the ending through real events.
    It completes all 65 quests and every task in Appendix A, with the slowest boat and
    Assist off, for three seeds. It asserts:

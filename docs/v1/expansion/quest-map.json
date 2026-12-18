@@ -429,7 +429,7 @@
      ]
     }
    ],
-   "requires": "mq_cedar_1",
+   "requires": "mq_cedar_1 and q08_channel_run",
    "reward": "cash",
    "unlocks": "",
    "legacy": [],
@@ -1769,7 +1769,7 @@
      ]
     }
    ],
-   "requires": "mq_briar_4",
+   "requires": "mq_briar_4 and q05_moonlight_trotlines",
    "reward": "cash · ks_master_cinder (Moon lantern)",
    "unlocks": "",
    "legacy": [],
@@ -1811,7 +1811,7 @@
      "legacy": []
     }
    ],
-   "requires": "chapter 1",
+   "requires": "chapter 1 and q06_unrepeatable_sunrise",
    "reward": "cash · ks_willow (Misty watercolor)",
    "unlocks": "",
    "legacy": [],
@@ -1845,12 +1845,12 @@
      "legacy": []
     }
    ],
-   "requires": "",
+   "requires": "mq_cedar_4",
    "reward": "cash · ks_senora_luz (Lamp glass)",
    "unlocks": "",
    "legacy": [],
    "turn_in": "senora_luz",
-   "note": "day-one legendary; no quest gate",
+   "note": "the legendary itself can be met from day one; the quest opens after Luz's arc (D13)",
    "cash": 70
   },
   {
@@ -1913,7 +1913,7 @@
      "legacy": []
     }
    ],
-   "requires": "any 8 of ripple_01..10 (existing)",
+   "requires": "any 8 of ripple_01..10 (existing), mq_cedar_3 and q10_ballad_lonely_star",
    "reward": "cash · ks_quill (Ballad sheet)",
    "unlocks": "",
    "legacy": [],
@@ -2091,7 +2091,7 @@
      ]
     }
    ],
-   "requires": "mq_crater_4 (Mist's poem)",
+   "requires": "mq_crater_2 and mq_crater_4 (Mist's poem)",
    "reward": "cash · ks_nyx (Bathhouse token)",
    "unlocks": "",
    "legacy": [],
@@ -2171,12 +2171,12 @@
      ]
     }
    ],
-   "requires": "",
+   "requires": "mq_homecoming",
    "reward": "cash · ks_biscuit (Bread-loaf buoy)",
    "unlocks": "",
    "legacy": [],
    "turn_in": "biscuit",
-   "note": "",
+   "note": "after the ending (D13)",
    "cash": 50
   },
   {
@@ -2299,7 +2299,7 @@
      "legacy": []
     }
    ],
-   "requires": "mq_cedar_1",
+   "requires": "mq_cedar_1 and q12_first_voyage",
    "reward": "cash · ks_patch (Lucky spoon)",
    "unlocks": "",
    "legacy": [],
@@ -2481,7 +2481,7 @@
      ]
     }
    ],
-   "requires": "mq_nebula_3",
+   "requires": "mq_nebula_3 and sq_pounce",
    "reward": "cash · ks_andi (Frog drawing)",
    "unlocks": "",
    "legacy": [],

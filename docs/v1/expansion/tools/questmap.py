@@ -4,7 +4,7 @@ Emits docs/v1/expansion/quest-map.json and A-QUEST-MAP.md.
 Each task: obj (journal string), mech (objective + mechanic id), kind (primary type),
 mods (modifiers), npc (whose favour it is), legacy (absorbed legacy quest ids).
 """
-import json, collections, pathlib, sys
+import json, collections, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent      # docs/v1/expansion/tools
 OUT = HERE.parent                                   # docs/v1/expansion
@@ -105,7 +105,7 @@ Q("mq_cedar_2", "main", "cedar", "captain_maeve", "Slow Turns", [
     T("Take the buoy to Sparky at Creek channels for a new shackle.", "B2 deliver → sparky (returns mended_buoy)", "BUILD", npc="sparky"),
     T("Set the mended buoy back on its mark in Clear Creek coves.", "B4 place (waypoint cedar:practice_buoy_4)", "BUILD", npc="captain_maeve"),
     T("Follow Kit on her ranger loop: flats, coves and landing.", "C2 follow (path cedar:kit_loop)", "FOLLOW", npc="kit", legacy=["wc_kit_a"]),
-], requires="mq_cedar_1", reward="cash"),
+], requires="mq_cedar_1 and q08_channel_run", reward="cash"),
 Q("mq_cedar_3", "main", "cedar", "belle_pecan", "Under the Pecans", [
     T("Catch a fish in Flooded shoreline in the afternoon shade (13:00–17:00).", "a catch_species (any, zone cedar:cypress, window)", "CATCH-C", npc="belle_pecan", legacy=["wc_belle_pecan_a"]),
     T("Keep it in the livewell and show it to Dr. Alder in Southern basin.", "B1 show_fish → dr_alder", "DELIVER", npc="dr_alder"),
@@ -265,16 +265,16 @@ Q("sq_old_lantern", "legend", "briar", "master_cinder", "Old Lantern", [
     T("Ask Grandmother Whiskers about the gold fish under the landing.", "a talk_to grandmother_whiskers (task reward: recipe lantern_liver)", "TALK", npc="grandmother_whiskers"),
     T("Cook Lantern Liver (chicken liver + dough balls + Briar herbs).", "B8 cook_bait lantern_liver", "COOK"),
     T("Record Old Lantern: 20:00–24:00, a line 50–150 m from the slip, Lantern Liver, Spotlight owned.", "a catch_species old_lantern", "CATCH-S", "N", npc="master_cinder", legacy=["wc_master_cinder_b"]),
-], requires="mq_briar_4", reward="cash · ks_master_cinder (Moon lantern)"),
+], requires="mq_briar_4 and q05_moonlight_trotlines", reward="cash · ks_master_cinder (Moon lantern)"),
 Q("sq_lily_queen", "legend", "briar", "willow", "The Lily Queen", [
     T("Wait with Willow in Lily cove for 30 game minutes while it's misty.", "a wait_weather (mist, zone briar:lilies, 30) (task reward: recipe queens_breakfast)", "OBSERVE", "W", npc="willow", legacy=["wc_willow_b"]),
     T("Cook Queen's Breakfast (live minnows + crawfish + Briar herbs).", "B8 cook_bait queens_breakfast", "COOK"),
     T("Record the Lily Queen: Lily cove or Reed Passage, 05:00–08:00, mist or drizzle, Queen's Breakfast.", "a catch_species lily_queen", "CATCH-S", "DW", npc="willow"),
-], requires="chapter 1", reward="cash · ks_willow (Misty watercolor)"),
+], requires="chapter 1 and q06_unrepeatable_sunrise", reward="cash · ks_willow (Misty watercolor)"),
 Q("sq_spillway_monster", "legend", "cedar", "senora_luz", "Lullaby", [
     T("Record the Spillway Monster: heavy line, cut shad, the Marked Pool, 20:00–04:00.", "a catch_species spillway_monster", "CATCH-S", "N", npc="senora_luz", legacy=["wc_senora_luz_b"]),
     T("Stay anchored by the Marked Pool for 10 game minutes while Señora Luz sings.", "B5 observe (area cedar:marked_pool, windows)", "OBSERVE", "N", npc="senora_luz"),
-], reward="cash · ks_senora_luz (Lamp glass)", note="day-one legendary; no quest gate"),
+], requires="mq_cedar_4", reward="cash · ks_senora_luz (Lamp glass)", note="the legendary itself can be met from day one; the quest opens after Luz's arc (D13)"),
 Q("sq_leviathan", "legend", "cedar", "hank_mudpaw", "Believe Me", [
     T("Cook Pecan-Smoked Shad (cut shad + chicken liver + pecan smoke chips).", "B8 cook_bait pecan_smoked_shad", "COOK"),
     T("Record the Channel Leviathan: Creek channels, 22:00–02:00, within 6 game hours after rain, Pecan-Smoked Shad.", "a catch_species channel_leviathan", "CATCH-S", "NW", npc="hank_mudpaw", legacy=["wc_hank_mudpaw_b"]),
@@ -282,7 +282,7 @@ Q("sq_leviathan", "legend", "cedar", "hank_mudpaw", "Believe Me", [
 Q("sq_guardian", "legend", "cedar", "quill", "The Last Verse", [
     T("Witness the Whiskered Guardian in Southern basin at dusk (18:00–20:00).", "a catch_species whiskered_guardian (witnessed)", "OBSERVE", "D", npc="quill", legacy=["wc_quill_b"]),
     T("Sketch the Guardian's whiskers on the water for Quill.", "C1 sketch (whiskered_guardian; prompt inside the witness scene)", "SKETCH", "D", npc="quill"),
-], requires="any 8 of ripple_01..10 (existing)", reward="cash · ks_quill (Ballad sheet)"),
+], requires="any 8 of ripple_01..10 (existing), mq_cedar_3 and q10_ballad_lonely_star", reward="cash · ks_quill (Ballad sheet)"),
 Q("sq_glacial_phantom", "legend", "flathead", "freya", "One Picture", [
     T("At dawn (05:00–09:00), find the cold band in Snowmelt inlet with the Thermocline Scanner.", "a tool_use thermo_scanner + B5 windows", "TOOL", "DB", npc="freya"),
     T("Cook Phantom Roe (trout roe + live minnows + huckleberries).", "B8 cook_bait phantom_roe", "COOK"),
@@ -303,7 +303,7 @@ Q("sq_obsidian_gar", "legend", "crater", "ignis", "Black Glass", [
 Q("sq_fire_lizard", "legend", "crater", "nyx", "The Old Bather", [
     T("Cook Ember Grub Dumplings (ember grubs + dough balls + mineral salt).", "B8 cook_bait ember_dumpling", "COOK"),
     T("Record the Caldera Fire-Lizard: Thermal springs, 00:00–04:00, fog, Ember Grub Dumpling.", "a catch_species caldera_fire_lizard", "CATCH-S", "NW", npc="nyx", legacy=["wc_nyx_b"]),
-], requires="mq_crater_4 (Mist's poem)", reward="cash · ks_nyx (Bathhouse token)"),
+], requires="mq_crater_2 and mq_crater_4 (Mist's poem)", reward="cash · ks_nyx (Bathhouse token)"),
 Q("sq_nebula_weaver", "legend", "nebula", "nebula_paws", "The Dance", [
     T("Hold a line steady in Astral current with the Zero-G Winch.", "a tool_use zero_g_winch", "TOOL", "B", npc="orion_cat", legacy=["wc_orion_cat_b"]),
     T("Cook Moon-Milk Stardust (star-dust + trout roe + moon-milk).", "B8 cook_bait moonmilk_stardust", "COOK"),
@@ -313,7 +313,7 @@ Q("sq_nebula_weaver", "legend", "nebula", "nebula_paws", "The Dance", [
 Q("sq_biscuit", "side", "briar", "biscuit", "Taste Test", [
     T("Catch any fish on Biscuit's dough balls (a dozen are provided).", "a catch_species (any, bait dough) · on_accept dough ×12", "CATCH-C", npc="biscuit", legacy=["wc_biscuit_a"]),
     T("Bring a cooked dish to the Sunday cookout at Briar Landing (17:00–20:00).", "a attend_event cookout + B13 bring dish", "EVENT", npc="biscuit", legacy=["wc_biscuit_b"]),
-], reward="cash · ks_biscuit (Bread-loaf buoy)"),
+], requires="mq_homecoming", reward="cash · ks_biscuit (Bread-loaf buoy)", note="after the ending (D13)"),
 Q("sq_marigold", "side", "briar", "marigold", "Rainy-Day Ears", [
     T("Stay anchored anywhere on Little Briar 30 game minutes while it rains, so Marigold can shelter.", "a wait_weather (drizzle, lake briar, 30)", "OBSERVE", "W", npc="marigold", legacy=["wc_marigold_b"]),
     T("Fetch a dry towel from Grandmother Whiskers for Marigold.", "B2 fetch (talk_to grandmother_whiskers grants towel)", "DELIVER", npc="marigold"),
@@ -328,7 +328,7 @@ Q("sq_kit", "side", "cedar", "kit", "Badge Day", [
 Q("sq_patch", "side", "cedar", "patch", "Treasure Tour", [
     T("Solve Patch's 3 treasure riddles around Cedar Creek.", "C3 riddle spots (3 hidden waypoints)", "PUZZLE", npc="patch", legacy=["wc_patch_b"]),
     T("Help Bot fish the treasure up from the last riddle spot.", "B3 retrieve (waypoint cedar:patch_treasure)", "RETRIEVE", npc="patch"),
-], requires="mq_cedar_1", reward="cash · ks_patch (Lucky spoon)"),
+], requires="mq_cedar_1 and q12_first_voyage", reward="cash · ks_patch (Lucky spoon)"),
 Q("sq_mitzi", "side", "flathead", "mitzi", "Two Lakes, One Layer", [
     T("Use the Thermocline Scanner on Crater Caldera.", "a tool_use thermo_scanner (lake crater)", "TOOL", "BX", npc="mitzi", legacy=["wc_mitzi_b"]),
     T("Ask Sora whether the caldera's cold layer moves too.", "a talk_to sora", "TALK", "X", npc="mitzi"),
@@ -349,7 +349,7 @@ Q("sq_fumi", "side", "crater", "fumi", "Your Lantern", [
 ], requires="mq_crater_2", reward="cash · ks_fumi (Paper lantern)"),
 Q("sq_andi", "side", "nebula", "andi", "Tell Me About Frogs", [
     T("Record the frogs singing on Little Briar.", "C1 sketch (sound frog, lake briar)", "SKETCH", "X", npc="andi", legacy=["wc_andi_a"]),
-], requires="mq_nebula_3", reward="cash · ks_andi (Frog drawing)"),
+], requires="mq_nebula_3 and sq_pounce", reward="cash · ks_andi (Frog drawing)"),
 Q("sq_twinkle", "side", "nebula", "twinkle", "The Edge-Sitter", [
     T("After dark, catch an event-horizon goby in Void well on star-dust.", "a catch_species event_horizon_goby (bait stardust)", "CATCH-S", "N", npc="twinkle", legacy=["wc_twinkle_b"]),
     T("Let it go again at the edge of Void well.", "B1 release_fish (zone nebula:deep)", "RELEASE", "N", npc="twinkle"),
@@ -500,7 +500,8 @@ def render():
       "            → mq_crater_1 → {crater_2..4} ─all 3→ mq_crater_5 (ch. 4)\n"
       "            → mq_nebula_1 → {nebula_2..4} ─all 3→ mq_nebula_5 (ch. 5) → mq_homecoming\n```\n")
     w(f"Story path: **all {n_main} main quests, {sum(mt)} tasks** (prologue, then per lake: arrival, three arcs "
-      f"and the note, then the homecoming). README D1 has the length estimate.\n")
+      f"and the note, then the homecoming), plus Captain Maeve's V3 quest *The Channel Run*, which her arc "
+      f"now needs first (D13). README D1 has the length estimate.\n")
 
     w("## 2. Main quests\n")
     lake_names = {"briar": "Little Briar", "cedar": "Cedar Creek", "flathead": "Flathead Alpine",
@@ -604,7 +605,9 @@ def render():
       "exactly as today, so the Whiskered Guardian gate (8 of 10) is unchanged. 44 Ripples and 44 Keepsakes, "
       "as now. The Keepsake is handed over in a one-bubble `<cat>.befriend` line on the first hail after the "
       "cat's last task; where that task already ends with the cat giving something (every side quest's done "
-      "line, and a few main-quest gifts), that line is the befriend. Each befriend line is marked in C1–C5.\n")
+      "line, and a few main-quest gifts), that line is the befriend. Quest order makes sure such a line is always "
+      "the cat's last favor: its quest requires the cat's other quests (Aven's call, D13), and `questmap.py` "
+      "checks it. Each befriend line is marked in C1–C5.\n")
     w("| Lake | Cat | Tasks for this cat | Ripple at | Keepsake at |\n| --- | --- | --- | --- | --- |")
     missing = []
     for lake, cat, favs in ledger():
@@ -632,6 +635,54 @@ def render():
       f"retired · {sum(1 for r in rows if r[1]=='kept')} kept.\n")
     return "\n".join(L), unm, missing
 
+# Keepsake gift lines inside a quest (not a separate befriend node): cat -> (quest, task).
+# Side quests give theirs in the done line, read from the reward's ks_<cat>.
+MAIN_GIFTS = {"captain_maeve": ("mq_cedar_2", 5), "belle_pecan": ("mq_cedar_3", 5),
+              "elk_ears_eli": ("mq_flathead_4", 4), "ashby": ("mq_crater_2", 2),
+              "ember": ("mq_crater_4", 4), "comet": ("mq_nebula_2", 2), "lyra": ("mq_nebula_3", 5)}
+LAKE_ORDER = ["briar", "cedar", "flathead", "crater", "nebula"]
+TRAVEL_FROM = {"Cedar": "mq_briar_5", "Flathead": "mq_cedar_5", "Crater": "mq_flathead_5",
+               "Nebula": "mq_crater_5"}
+
+
+def ancestors():
+    """Every quest that must be done before each quest, from its requires text."""
+    by_id = {q["id"]: q for q in MAIN + SIDE}
+    direct = {}
+    for qid, q in by_id.items():
+        text = q["requires"] or ""
+        need = set(re.findall(r"\b((?:mq|sq)_[a-z0-9_]+|q\d\d_[a-z_]+)\b", text))
+        need |= {f"mq_{LAKE_ORDER[int(n) - 1]}_5" for n in re.findall(r"chapter (\d)", text)}
+        need |= {quest for lake, quest in TRAVEL_FROM.items() if f"{lake} travel" in text}
+        direct[qid] = {n for n in need if n in by_id}
+    memo = {}
+
+    def walk(qid):
+        if qid not in memo:
+            memo[qid] = set()
+            for parent in direct[qid]:
+                memo[qid] |= {parent} | walk(parent)
+        return memo[qid]
+    return {qid: walk(qid) for qid in by_id}
+
+
+def early_gifts():
+    """Gift lines that could play before one of the cat's other favors (Aven's call, D13)."""
+    anc = ancestors()
+    gifts = dict(MAIN_GIFTS)
+    for q in SIDE:
+        for cat in re.findall(r"ks_([a-z_]+)", q["reward"] or ""):
+            gifts[cat] = (q["id"], len(q["tasks"]))
+    favors = {cat: favs for _lake, cat, favs in ledger()}
+    bad = []
+    for cat, (quest, k) in sorted(gifts.items()):
+        for fav in favors.get(cat, []):
+            fq, fk = fav.rsplit(".t", 1)
+            if not (fq in anc[quest] or (fq == quest and int(fk) <= k)):
+                bad.append(f"{cat}: {quest}.t{k} before {fav}")
+    return gifts, bad
+
+
 def main():
     md, unmapped, missing = render()
     (OUT / "A-QUEST-MAP.md").write_text(md + "\n")
@@ -643,6 +694,10 @@ def main():
         print(lake, v)
     long = [(q["id"], i) for q in MAIN + SIDE for i, t in enumerate(q["tasks"], 1) if len(t["obj"]) > 140]
     print("obj >140:", long)
+    gifts, early = early_gifts()
+    print(f"gift lines checked: {len(gifts)}; early: {early}")
+    if unmapped or missing or long or early:
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()

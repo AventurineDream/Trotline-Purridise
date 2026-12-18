@@ -236,7 +236,12 @@ Two existing behaviors the new tasks lean on:
   `<cat>.befriend` line on the first hail after the cat's last task. Where that last
   task already ends with the cat giving something (every side quest's done line, and
   a few main-quest gifts such as Maeve's whistle or Ember's binoculars), that line is
-  the befriend and there is no extra hail.
+  the befriend and there is no extra hail. **Quest order guarantees it (Aven's call,
+  D13):** a quest with a gift line requires the cat's other quests, so the gift is
+  always the last favor. Nine quests are gated for this, and three side quests move:
+  Biscuit's *Taste Test* comes after the ending, Andi's comes after Pounce's letter,
+  and the Spillway Monster hunt after Luz's arc. Captain Maeve's arc now needs her V3
+  quest *The Channel Run* first.
 - **Tracks:** each task may carry a `reward` (same `REWARD_FIELDS`). Friendship is
   computed from a table: each task names its cat (`npc_id`). A cat is an Acquaintance
   after their first task and a Friend after all of theirs. The ten V3 cats keep Ripples
@@ -383,7 +388,8 @@ can't earn on that lake. The validator gets four checks:
 2. every `weather` named has a planner guarantee;
 3. every item a task consumes is granted earlier in the same quest, or by a shop at
    that lake or an earlier one;
-4. every pinned cat is in that lake's cast.
+4. every pinned cat is in that lake's cast;
+5. every Keepsake gift line is the cat's last favor by quest order (D13).
 
 **Saves (Aven's call, D4): saves from before the expansion don't carry over.**
 - The save version goes up. A save with an older version is not migrated. The load

@@ -79,6 +79,9 @@ each one word for word in `tools/src/`, rebuild, and note it in the PR.
 - 38 side quests with 62 tasks: 12 V3 quests unchanged, 11 legend hunts, and 15
   neighbor and traveller quests.
 - 19 old quests are retired (D6, `A-QUEST-MAP.md` §7).
+- Nine quests are gated so that every Keepsake gift line is the cat's last favor (D13).
+  That moves Biscuit's *Taste Test* after the ending, and puts Captain Maeve's V3 quest
+  *The Channel Run* in front of her arc.
 
 **Canon (approved).** The seven new facts in README "Canon additions" go into the canon
 docs in the content PR (§10, PR 5). No other new characters, lakes or fish. Cats with
@@ -151,6 +154,9 @@ mechanic, and each of those tasks must complete in the playthrough test (§8).
   case that line is the befriend.
 - The ten V3 cats keep Ripples 01–10 on their V3 quests. Pounce's friend letter goes
   out at Friend.
+- A gift line is the befriend only because quest order makes it the cat's last favor
+  (D13). Don't add runtime logic that moves a Keepsake to another node. If check 5
+  (M4) fails, the content is wrong.
 - **Acceptance:**
   - A task's reward is claimed exactly once, through the existing ledgers, even across
     save and reload.
@@ -173,7 +179,9 @@ mechanic, and each of those tasks must complete in the playthrough test (§8).
     report.
 
 **M4. Validator and string export.** Needs M1–M3.
-- Add the four no-soft-lock checks in `B-MECHANICS.md` §4.
+- Add the five checks in `B-MECHANICS.md` §4: four no-soft-lock checks, and the fifth,
+  that every Keepsake gift line is the cat's last favor by quest order (D13). Port the
+  plan's version of check 5 from `tools/questmap.py` (`early_gifts`).
 - Add the script rules for new and revised strings:
   - ≤140 characters per bubble and ≤3 bubbles per node;
   - only the six placeholders, and never one at the start of a sentence;
@@ -444,7 +452,7 @@ them.
 **Proof that every quest can be finished, with no soft-locks (PR 5, kept as tests
 after):**
 1. **Static.** The quest graph is reachable from a new game. Every main quest is on the
-   story path, there are no cycles, and validator checks 1–4 pass for all 177 tasks.
+   story path, there are no cycles, and validator checks 1–5 pass for all 177 tasks.
 2. **Playthrough.** A headless test plays a new game to the ending through real events.
    It completes all 65 quests and every task in Appendix A, with the slowest boat and
    Assist off, for three seeds. It asserts:
@@ -618,7 +626,7 @@ beyond the ones every task writes: `progress.step` and its reward claim.
   - t3 · `B2 fetch (talk_to patch grants blue_cork)` · cat `patch` · save `v2.satchel` · obj: "Ask Patch to look in his box of lost things on Clear Creek coves."
   - t4 · `a line_check (area cedar:old_jug_spot)` · obj: "Set a line where the jug used to sit and check it after 30 active minutes."
 - **`mq_cedar_2`** *Slow Turns* · cedar · giver `captain_maeve`
-  - Requires: mq_cedar_1. Reward: cash. Unlocks: nothing further.
+  - Requires: mq_cedar_1 and q08_channel_run. Reward: cash. Unlocks: nothing further.
   - t1 · `a visit_sequence + B9 max_speed (practice_buoy_1..4)` · cat `captain_maeve` · obj: "Pass Captain Maeve's 4 practice buoys in order at half throttle or slower."
   - t2 · `B3 retrieve (waypoint cedar:practice_buoy_stray)` · cat `captain_maeve` · save `v2.satchel`, `progress.data` (marks) · obj: "Help Bot unhook the practice buoy that drifted off its mark."
   - t3 · `B2 deliver → sparky (returns mended_buoy)` · cat `sparky` · save `v2.satchel` · obj: "Take the buoy to Sparky at Creek channels for a new shackle."
@@ -758,17 +766,17 @@ beyond the ones every task writes: `progress.step` and its reward claim.
 - **`q11_deep_water_drift`** *The Deep-Water Drift* · cedar · giver `dr_alder` · **V3, unchanged.** Same contract, lines, Ripple and claim ids as today. Only its place in the journal is new.
 - **`q12_first_voyage`** *The First Voyage* · cedar · giver `patch` · **V3, unchanged.** Same contract, lines, Ripple and claim ids as today. Only its place in the journal is new.
 - **`sq_old_lantern`** *Old Lantern* · briar · giver `master_cinder`
-  - Requires: mq_briar_4. Reward: cash · ks_master_cinder (Moon lantern). Unlocks: nothing further.
+  - Requires: mq_briar_4 and q05_moonlight_trotlines. Reward: cash · ks_master_cinder (Moon lantern). Unlocks: nothing further.
   - t1 · `a talk_to grandmother_whiskers (task reward: recipe lantern_liver)` · cat `grandmother_whiskers` · obj: "Ask Grandmother Whiskers about the gold fish under the landing."
   - t2 · `B8 cook_bait lantern_liver` · obj: "Cook Lantern Liver (chicken liver + dough balls + Briar herbs)."
   - t3 · `a catch_species old_lantern` · cat `master_cinder` · night · obj: "Record Old Lantern: 20:00–24:00, a line 50–150 m from the slip, Lantern Liver, Spotlight owned."
 - **`sq_lily_queen`** *The Lily Queen* · briar · giver `willow`
-  - Requires: chapter 1. Reward: cash · ks_willow (Misty watercolor). Unlocks: nothing further.
+  - Requires: chapter 1 and q06_unrepeatable_sunrise. Reward: cash · ks_willow (Misty watercolor). Unlocks: nothing further.
   - t1 · `a wait_weather (mist, zone briar:lilies, 30) (task reward: recipe queens_breakfast)` · cat `willow` · weather · obj: "Wait with Willow in Lily cove for 30 game minutes while it's misty."
   - t2 · `B8 cook_bait queens_breakfast` · obj: "Cook Queen's Breakfast (live minnows + crawfish + Briar herbs)."
   - t3 · `a catch_species lily_queen` · cat `willow` · dawn/dusk, weather · obj: "Record the Lily Queen: Lily cove or Reed Passage, 05:00–08:00, mist or drizzle, Queen's Breakfast."
 - **`sq_spillway_monster`** *Lullaby* · cedar · giver `senora_luz`
-  - Requires: nothing (offered on arrival). Reward: cash · ks_senora_luz (Lamp glass). Unlocks: nothing further.
+  - Requires: mq_cedar_4. Reward: cash · ks_senora_luz (Lamp glass). Unlocks: nothing further.
   - t1 · `a catch_species spillway_monster` · cat `senora_luz` · night · obj: "Record the Spillway Monster: heavy line, cut shad, the Marked Pool, 20:00–04:00."
   - t2 · `B5 observe (area cedar:marked_pool, windows)` · cat `senora_luz` · night · save `progress.data` (minutes) · obj: "Stay anchored by the Marked Pool for 10 game minutes while Señora Luz sings."
 - **`sq_leviathan`** *Believe Me* · cedar · giver `hank_mudpaw`
@@ -776,7 +784,7 @@ beyond the ones every task writes: `progress.step` and its reward claim.
   - t1 · `B8 cook_bait pecan_smoked_shad` · obj: "Cook Pecan-Smoked Shad (cut shad + chicken liver + pecan smoke chips)."
   - t2 · `a catch_species channel_leviathan` · cat `hank_mudpaw` · night, weather · obj: "Record the Channel Leviathan: Creek channels, 22:00–02:00, within 6 game hours after rain, Pecan-Smoked Shad."
 - **`sq_guardian`** *The Last Verse* · cedar · giver `quill`
-  - Requires: any 8 of ripple_01..10 (existing). Reward: cash · ks_quill (Ballad sheet). Unlocks: nothing further.
+  - Requires: any 8 of ripple_01..10 (existing), mq_cedar_3 and q10_ballad_lonely_star. Reward: cash · ks_quill (Ballad sheet). Unlocks: nothing further.
   - t1 · `a catch_species whiskered_guardian (witnessed)` · cat `quill` · dawn/dusk · obj: "Witness the Whiskered Guardian in Southern basin at dusk (18:00–20:00)."
   - t2 · `C1 sketch (whiskered_guardian; prompt inside the witness scene)` · cat `quill` · dawn/dusk · save `v2.sketches` · obj: "Sketch the Guardian's whiskers on the water for Quill."
 - **`sq_glacial_phantom`** *One Picture* · flathead · giver `freya`
@@ -797,7 +805,7 @@ beyond the ones every task writes: `progress.step` and its reward claim.
   - t1 · `B8 cook_bait mineral_shad` · obj: "Cook Mineral Shad (cut shad + ember grubs + mineral salt)."
   - t2 · `a catch_species obsidian_gar` · cat `ignis` · weather · obj: "Record the Obsidian Gar: Obsidian cliffs, 16:00–20:00, clear sky, Mineral Shad."
 - **`sq_fire_lizard`** *The Old Bather* · crater · giver `nyx`
-  - Requires: mq_crater_4 (Mist's poem). Reward: cash · ks_nyx (Bathhouse token). Unlocks: nothing further.
+  - Requires: mq_crater_2 and mq_crater_4 (Mist's poem). Reward: cash · ks_nyx (Bathhouse token). Unlocks: nothing further.
   - t1 · `B8 cook_bait ember_dumpling` · obj: "Cook Ember Grub Dumplings (ember grubs + dough balls + mineral salt)."
   - t2 · `a catch_species caldera_fire_lizard` · cat `nyx` · night, weather · obj: "Record the Caldera Fire-Lizard: Thermal springs, 00:00–04:00, fog, Ember Grub Dumpling."
 - **`sq_nebula_weaver`** *The Dance* · nebula · giver `nebula_paws`
@@ -806,7 +814,7 @@ beyond the ones every task writes: `progress.step` and its reward claim.
   - t2 · `B8 cook_bait moonmilk_stardust` · obj: "Cook Moon-Milk Stardust (star-dust + trout roe + moon-milk)."
   - t3 · `a catch_species nebula_weaver` · cat `nebula_paws` · night, weather, Bot ability · obj: "Record the Nebula Weaver: Astral current, 20:00–24:00, aurora, Moon-Milk Stardust, Winch on."
 - **`sq_biscuit`** *Taste Test* · briar · giver `biscuit`
-  - Requires: nothing (offered on arrival). Reward: cash · ks_biscuit (Bread-loaf buoy). Unlocks: nothing further.
+  - Requires: mq_homecoming. Reward: cash · ks_biscuit (Bread-loaf buoy). Unlocks: nothing further.
   - t1 · `a catch_species (any, bait dough) · on_accept dough ×12` · cat `biscuit` · obj: "Catch any fish on Biscuit's dough balls (a dozen are provided)."
   - t2 · `a attend_event cookout + B13 bring dish` · cat `biscuit` · obj: "Bring a cooked dish to the Sunday cookout at Briar Landing (17:00–20:00)."
 - **`sq_marigold`** *Rainy-Day Ears* · briar · giver `marigold`
@@ -821,7 +829,7 @@ beyond the ones every task writes: `progress.step` and its reward claim.
   - t1 · `a line_check (min_tier std, bait worm, zone cedar:flats, 60)` · cat `kit` · obj: "Standard or better line · nightcrawlers · Upper lake flats · 60 active minutes, then check it while Kit watches."
   - t2 · `C2 lead (path cedar:kit_home)` · cat `kit` · save `progress.data` (waypoint, not kept on reload) · obj: "Lead Kit's paddleboat back to Caney Creek landing after it tips (again)."
 - **`sq_patch`** *Treasure Tour* · cedar · giver `patch`
-  - Requires: mq_cedar_1. Reward: cash · ks_patch (Lucky spoon). Unlocks: nothing further.
+  - Requires: mq_cedar_1 and q12_first_voyage. Reward: cash · ks_patch (Lucky spoon). Unlocks: nothing further.
   - t1 · `C3 riddle spots (3 hidden waypoints)` · cat `patch` · save `v2.hints_used` · obj: "Solve Patch's 3 treasure riddles around Cedar Creek."
   - t2 · `B3 retrieve (waypoint cedar:patch_treasure)` · cat `patch` · save `v2.satchel`, `progress.data` (marks) · obj: "Help Bot fish the treasure up from the last riddle spot."
 - **`sq_mitzi`** *Two Lakes, One Layer* · flathead · giver `mitzi`
@@ -843,7 +851,7 @@ beyond the ones every task writes: `progress.step` and its reward claim.
   - t1 · `B1 show_fish (any; sets lantern colour)` · cat `fumi` · save `progress.data` (species shown) · obj: "Show Fumi your favorite fish, so she knows your color."
   - t2 · `B4 place (waypoint crater:your_lantern, windows)` · cat `fumi` · night · save `v2.placed` · obj: "After 20:00, hang your lantern in Moss gardens."
 - **`sq_andi`** *Tell Me About Frogs* · nebula · giver `andi`
-  - Requires: mq_nebula_3. Reward: cash · ks_andi (Frog drawing). Unlocks: nothing further.
+  - Requires: mq_nebula_3 and sq_pounce. Reward: cash · ks_andi (Frog drawing). Unlocks: nothing further.
   - t1 · `C1 sketch (sound frog, lake briar)` · cat `andi` · cross-lake · save `v2.sketches` · obj: "Record the frogs singing on Little Briar."
 - **`sq_twinkle`** *The Edge-Sitter* · nebula · giver `twinkle`
   - Requires: mq_nebula_4. Reward: cash · ks_twinkle (Shepherd's crook). Unlocks: nothing further.

@@ -84,7 +84,7 @@ No new characters, lakes or fish. Aven approved these new facts for the canon:
 
 | # | Question | Aven's call |
 | --- | --- | --- |
-| D1 | Story length: how many arcs open each lake's note | **All three arcs.** All 27 main quests (115 tasks) are on the story path. |
+| D1 | Story length: how many arcs open each lake's note | **All three arcs.** All 27 main quests (115 tasks) are on the story path, plus *The Channel Run* (D13). |
 | D2 | The small extensions B1–B13 | **All approved.** |
 | D3 | The new features C1–C3 (Field Sketches and Field Notes, moving neighbors, riddle spots with Bot's hint ladder) | **All approved.** |
 | D4 | Saves from before the expansion | **They don't carry over.** No migration (B §4). |
@@ -96,6 +96,7 @@ No new characters, lakes or fish. Aven approved these new facts for the canon:
 | D10 | When Keepsakes arrive (Ripple at the first task, Keepsake after the last) | Approved with B11. |
 | D11 | Crater clear-night tasks use 20:00–24:00 | No change needed (it's a truth fix). |
 | D12 | Where the localized UI inventory lives | **Still open.** The brief mentions 1,099 UI strings in 12 languages. I couldn't find them in the repo, any branch or the issues. The 79 new UI strings are ready to append to it. |
+| D13 | Keepsake gift lines that could play before a cat's last favor (found in review: nine cats) | **Gate the quest order.** Each of those quests now requires the cat's other quests (B11). Biscuit's *Taste Test* moves after the ending, Andi's after Pounce's letter, the Spillway Monster hunt after Luz's arc, and Captain Maeve's arc needs her V3 quest *The Channel Run* first. `questmap.py` checks every gift line. |
 
 **What D1 means for length.**
 - At 6–8 real minutes per task while fishing normally, 115 tasks come to roughly
