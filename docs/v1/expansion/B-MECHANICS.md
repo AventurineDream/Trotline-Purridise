@@ -178,8 +178,9 @@ Two existing behaviors the new tasks lean on:
   capped at 3 per lake per time band. Beyond the cap, a pinned cat rotates in on the next
   game day, and the journal says "out on the water tomorrow" (the existing
   `next_appearance` text).
-- **Save:** `progress.step` already exists. Adds `progress.tasks_done: [ids]`, so a
-  migrated legacy completion can tick a task that isn't the current one (see §4).
+- **Save:** `progress.step` already exists, and the tasks before it are the done ones.
+  Nothing new is stored. (Saves don't carry over, D4, so no task is ever ticked out of
+  order.)
 - **UI:** the Journal's active-quest card gains the checklist. The map shows the current
   task's mark, as now.
 

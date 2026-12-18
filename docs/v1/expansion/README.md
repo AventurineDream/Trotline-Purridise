@@ -2,8 +2,8 @@
 
 **Status: approved by Aven.** Her calls are recorded below under "Aven's decisions". They
 override the original brief wherever the two differ. Nothing in the game's code has
-changed yet. The approved expansion is the spec for Deliverable 2, the implementation
-prompt.
+changed yet. **Deliverable 2**, the implementation prompt, is
+[`E-IMPLEMENTATION-PROMPT.md`](E-IMPLEMENTATION-PROMPT.md).
 
 **Two repo edits made outside this folder:** Aven's `pro_05b` wording from her reading
 copy is now in `05-SCRIPT.md` and in `content_v2/quests.json` ("when the weeds move").
@@ -19,7 +19,8 @@ copy is now in `05-SCRIPT.md` and in `content_v2/quests.json` ("when the weeds m
 | `D-LOCALIZATION.md` | String counts, placeholder safety, the hard-to-translate list, and the audit method | Localization |
 | `dialogue-strings.tsv` | Every NEW and REVISED string and every `obj:` and UI string, with id, status, length and placeholders | The audit list |
 | `quest-map.json` | The quest map as data | Tooling |
-| `tools/` | `questmap.py` makes `A` and the JSON. `build.py` makes C1–C5 and the TSV from `tools/src/` and checks the 05 §0 rules. Edit `tools/src/`, then run both | Re-checking after edits |
+| `E-IMPLEMENTATION-PROMPT.md` | Deliverable 2: the prompt for the implementing agent. Build order, acceptance criteria per mechanic and per quest, what must not break, verification, QA cadence, process and non-goals | Handing the work on |
+| `tools/` | `questmap.py` makes `A` and the JSON. `build.py` makes C1–C5 and the TSV from `tools/src/` and checks the 05 §0 rules. `prompt.py` makes `E` from `tools/src/E-PROMPT.md` and the plan. Edit `tools/src/`, then run all three | Re-checking after edits |
 
 ## The numbers
 
@@ -102,8 +103,16 @@ No new characters, lakes or fish. Aven approved these new facts for the canon:
 - This is an untimed estimate. The playtest in Deliverable 2 measures it, and `02 §1`
   is updated to the measured figure.
 
-## Next step
+## Deliverable 2
 
-Deliverable 2: one self-contained Opus prompt with the approved mechanics in dependency
-order, acceptance criteria per mechanic and per quest, the do-not-break list,
-verification and the PR process.
+[`E-IMPLEMENTATION-PROMPT.md`](E-IMPLEMENTATION-PROMPT.md) is the prompt to hand to the
+implementing agent. It builds the expansion in five PRs, each gated on Aven's call:
+plumbing, small extensions, moving neighbors and riddles, Field Sketches, then the
+content switch-over with the playthrough proof and the 1-hour QA passes. Its appendices
+are generated from this plan: the tasks behind each mechanic, one acceptance row per
+quest, and the 19 fact lines.
+
+The agent asks Aven three things before it starts:
+- **D12:** where the UI inventory lives, and whether translation is in scope.
+- **dooracle:** how the benchmark gets run there.
+- **Base:** whether this PR is merged.
