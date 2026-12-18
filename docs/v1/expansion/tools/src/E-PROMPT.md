@@ -4,8 +4,8 @@
 the line is written to that agent. It covers what to build and in what order, what must
 not break, how to prove it works, and how to bring it to you. The appendices at the end
 are generated from the approved plan by `tools/prompt.py`, so they can't drift from it.
-Two things are still open, and the agent asks you about them first (§12): how to run
-the benchmark on dooracle, and whether PR #258 is merged.*
+One thing is still open, and the agent asks you about it first (§12): whether PR #258
+is merged. You run the dooracle benchmark yourself (§8).*
 
 ---
 
@@ -471,9 +471,10 @@ after):**
 - Bring Aven the measured figure. Don't change `02` §1 or `test_pacing.py`'s story band
   until she decides.
 
-**Performance on dooracle.**
-- Run `python -m fishing --benchmark 1200` and `python -m fishing --benchmark 1200
-  --software` on dooracle, at the base commit and at your head.
+**Performance on dooracle.** Aven runs the benchmark on dooracle herself, later. You
+don't have access to it.
+- The commands are `python -m fishing --benchmark 1200` and `python -m fishing
+  --benchmark 1200 --software`, run at the base commit and at your head.
 - Extend the benchmark scenario to cover one moving cat on its path, every placed prop
   on one lake, the sketch subject checker and an observe beat.
 - **Acceptance:**
@@ -481,9 +482,14 @@ after):**
   - peak RSS ≤ 2.6 GB and no more than 50 MB over base;
   - lake load ≤ 6 s on GPU and ≤ 15 s on software;
   - software ≥ 20 fps at 640×360 (`06` §7–8).
-- You probably can't reach dooracle. Ask Aven to run the commands and paste both JSON
-  summaries into the PR. Run them on PRs 3, 4 and 5, and on any other PR that renders or
-  allocates.
+- On PRs 3, 4 and 5, and on any other PR that renders or allocates, put a "Benchmark
+  on dooracle" section near the top of the PR body. Give the two commits (base and
+  head), the exact commands, and the budgets above, so Aven can run it when she's
+  ready.
+- Run the same commands in your own environment and paste those results as a
+  preliminary check, labeled as not dooracle.
+- Until Aven pastes her dooracle results, the performance criteria are open. Say so in
+  the PR. Don't call the performance criteria met without her numbers.
 
 ## 9. QA cadence
 
@@ -520,7 +526,7 @@ after):**
   SHA, and a green `gameplay-tests` run on that SHA. Her call doesn't skip those, and
   they don't replace her call.
 - **PR body:** the base SHA, the M steps covered with each acceptance criterion ticked,
-  every changed test with its reason, the benchmark summaries where relevant, `--shots`
+  every changed test with its reason, the dooracle benchmark section where relevant, `--shots`
   for visual work, and any open question for Aven at the top.
 - **Nothing public.** No releases, tags, packages or public links, and no posts outside
   this repo's PRs.
@@ -540,13 +546,11 @@ after):**
 - No translation into the 12 languages unless Aven asks for it (D12).
 - Nothing in §10's "Nothing public".
 
-## 12. Ask Aven first, in one message
+## 12. Ask Aven first
 
-1. **dooracle:** can you run the benchmark there, or will she? What exact commands or
-   build does she use on it?
-2. **Base:** is PR #258 merged?
+1. **Base:** is PR #258 merged?
 
-While you wait for her answers, read (§1) and plan. Don't push.
+While you wait for her answer, read (§1) and plan. Don't push.
 
 ---
 

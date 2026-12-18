@@ -113,6 +113,7 @@ content switch-over with the playthrough proof and the 1-hour QA passes. Its app
 are generated from this plan: the tasks behind each mechanic, one acceptance row per
 quest, and the 19 fact lines.
 
-The agent asks Aven two things before it starts:
-- **dooracle:** how the benchmark gets run there.
-- **Base:** whether this PR is merged.
+Before it starts, the agent asks Aven one thing: whether this PR is merged. Aven runs
+the dooracle benchmark herself, later. Each PR that renders or allocates will list the
+two commits and the exact commands for her, and its performance criteria stay open
+until she pastes her results.
