@@ -524,7 +524,24 @@ NAMED_PLACES = {
     "nebula": {"calm_reflection": "area"},
 }
 # V1-31 quests (02 §12.3). Fields are closed per type, so a misspelt condition is an error.
-QUEST_KINDS = {"host", "a", "b", "story"}
+QUEST_KINDS = {"host", "a", "b", "story", "main", "side"}
+# The expansion's multi-task quests (docs/v1/expansion B6): `tasks` in place of `objective`.
+TASK_KINDS = {"main", "side"}
+MAIN_QUEST_ID = r"mq_(?:prologue|homecoming|[a-z]+_[1-5])"
+SIDE_QUEST_ID = r"sq_[a-z0-9_]+"
+MAX_QUEST_TASKS = 6
+TASK_FIELDS = {"id", "objective", "npc_id", "journal"}
+TASK_OPTIONAL = {"reward", "lines"}
+# A task's own lines (C0 §0.5): the next step, given on hail; its done line; the next hail after.
+TASK_LINE_STAGES = ("brief", "done", "after")
+# Fact lines (05 §0 rule 4, B M3): a bubble that states a live fact names its check and exactly
+# one fallback, a true twin or `silent` or `report`. The checks are fishing/facts.py's registry.
+FACT_KEYS = frozenset({
+    "live", "line_end_near_reeds", "heron_near", "lake_day", "haul_catfish_at_most_one", "haul_no_cold",
+    "weather_fog_or_mist", "beat:heron_flight_north", "beat:crumb_drift", "beat:firefly_lane",
+    "beat:spring_steam", "beat:marker_glint", "beat:reflection_wobble",
+})
+FACT_FALLBACKS = ("silent", "report")
 # V1-34 scene ids follow the script (05 §1–3): pro_01–pro_06 (and a branch, pro_05b), the
 # chapter scenes story_c<n>_<name>, and the ending end_01–end_03.
 SCENE_ID = r"pro_\d\d[a-z]?|story_c[1-5]_[a-z]+|end_\d\d[a-z]?"
@@ -574,6 +591,8 @@ GREETING_STATES = ({"stranger", "acquaintance", "friend", "first", "day", "cooko
 UNLOCK_KINDS = {"travel", "chart", "area", "shop"}
 REWARD_FIELDS = {"cash", "ripple_id", "keepsake_id", "recipes", "dish_cards", "items", "shells", "unlocks", "tools"}
 _V2_RIPPLES = {f"ripple_{n}" for n in range(11, 45)}
+# A content_v2 file that gained a field since V1.0 carries its own schema version; the rest are 2.
+SCHEMA_VERSIONS = {"ripples.json": 3}  # 3: each Ripple names its cat (npc_id, B11)
 _QUEST_REFERENCE_FILES = {"species.json", "baits.json", "lakes.json", "pantry.json", "dishes.json", "bot.json",
                           "legendaries.json", "npcs.json", "ripples.json", "keepsakes.json"}
 _BUBBLE_CHARS = 140
@@ -678,8 +697,9 @@ class _ContentV2Validator:
             self.error(filename, "root", f"missing required field {key!r}")
         for key in sorted(raw.keys() - set(required) - set(optional)):
             self.error(filename, "root", f"unknown field {key!r}")
-        if type(raw.get("schema_version")) is not int or raw.get("schema_version") != 2:
-            self.error(filename, "schema_version", "expected 2")
+        expected = SCHEMA_VERSIONS.get(filename, 2)
+        if type(raw.get("schema_version")) is not int or raw.get("schema_version") != expected:
+            self.error(filename, "schema_version", f"expected {expected}")
         return raw
 
     def text(self, filename, where, value):
@@ -1596,13 +1616,23 @@ class _ContentV2Validator:
             allowed = [set(QUEST_IDS) | {f"wc_{cid}_a"}, {f"wc_{cid}_b"}]
         else:
             allowed = []
-        if not isinstance(quests, list) or len(quests) != len(allowed):
+        if not isinstance(quests, list):
             self.error(filename, where + ".quests", f"expected {len(allowed)} quest id(s)")
             return
-        for i, (qid, ids) in enumerate(zip(quests, allowed)):
+        # The expansion's main and side quests (B6) join a cat's chain in offering order. A cat
+        # with none keeps exactly its V3 and V1.0 slots; one with some may have retired those.
+        task_quest = lambda qid: isinstance(qid, str) and re.fullmatch(f"{MAIN_QUEST_ID}|{SIDE_QUEST_ID}", qid)
+        legacy = [(i, qid) for i, qid in enumerate(quests) if not task_quest(qid)]
+        if len(legacy) > len(allowed) or (len(legacy) < len(allowed) and len(legacy) == len(quests)):
+            self.error(filename, where + ".quests", f"expected {len(allowed)} quest id(s)")
+            return
+        for (i, qid), ids in zip(legacy, allowed):
             if not isinstance(qid, str) or qid not in ids:
                 self.error(filename, f"{where}.quests[{i}]", "expected a V3 quest id or the cat's own quest id")
-            elif qid in quest_ids:
+        for i, qid in enumerate(quests):
+            if not isinstance(qid, str):
+                continue
+            if qid in quest_ids:
                 self.error(filename, f"{where}.quests[{i}]", f"already given by {quest_ids[qid]!r}")
             else:
                 quest_ids[qid] = cid
@@ -1666,10 +1696,10 @@ class _ContentV2Validator:
         """V1-31: quests.json rows (steps, requires, rewards, lines) and each cat's greetings and letters."""
         filename = "quests.json"
         self.root(docs, filename, {"schema_version", "quests", "cats", "extends"}, {"scenes"})
-        rows = self.table(docs, filename, "quests", {"id", "kind", "giver_id", "lake_id", "title", "objective",
-                                                     "journal", "reward"},
-                          {"requires", "cross_lake", "on_accept", "lines"})
-        cats = self.table(docs, filename, "cats", {"id", "greetings"}, {"letters", "story"})
+        rows = self.table(docs, filename, "quests", {"id", "kind", "giver_id", "lake_id", "title", "reward"},
+                          {"requires", "cross_lake", "on_accept", "lines", "objective", "journal", "tasks",
+                           "turn_in_npc"})
+        cats = self.table(docs, filename, "cats", {"id", "greetings"}, {"letters", "story", "befriend"})
         extends = self.table(docs, filename, "extends", {"id", "extends", "lines"})
         raw = docs.get(filename)
         scenes = (self.table(docs, filename, "scenes", {"id", "speaker_id", "lake_id", "lines"}, {"next", "choices"})
@@ -1683,6 +1713,7 @@ class _ContentV2Validator:
             self.quest_row(filename, where, qid, row, refs, quest_ids, given)
         for cid, row, where in self.rows(filename, "cats"):
             self.quest_cat(filename, where, cid, row, refs)
+        self.ledger_owners(filename, rows, cats, refs, given)
         for qid, row, where in self.rows(filename, "extends"):
             # A recopied V3 line replaces one node's text; the quest itself never changes (06 §2).
             if not isinstance(qid, str) or qid not in QUEST_IDS or row.get("extends") != qid:
@@ -1761,7 +1792,7 @@ class _ContentV2Validator:
         ripples_file, keepsakes_file = "ripples.json", "keepsakes.json"
         self.root(docs, ripples_file, {"schema_version", "ripples"})
         self.root(docs, keepsakes_file, {"schema_version", "keepsakes"})
-        ripples = self.table(docs, ripples_file, "ripples", {"id", "text"})
+        ripples = self.table(docs, ripples_file, "ripples", {"id", "text"}, {"npc_id"})
         keepsakes = self.table(docs, keepsakes_file, "keepsakes", {"id", "name", "npc_id"})
         for rid, row, where in self.rows(ripples_file, "ripples"):
             if isinstance(rid, str) and rid not in _V2_RIPPLES:
@@ -1779,8 +1810,10 @@ class _ContentV2Validator:
     def quest_row(self, filename, where, qid, row, refs, quest_ids, given):
         kind, giver, lake = row.get("kind"), row.get("giver_id"), row.get("lake_id")
         self.text(filename, where + ".title", row.get("title"))
-        self.text(filename, where + ".journal", row.get("journal"))
         kind_ok = self.enum(filename, where + ".kind", kind, QUEST_KINDS)
+        task_kind = kind_ok and kind in TASK_KINDS
+        if not task_kind:
+            self.text(filename, where + ".journal", row.get("journal"))  # tasks carry their own (B6)
         lake_ok = self.enum(filename, where + ".lake_id", lake, refs.lakes)
         if isinstance(qid, str) and qid in QUEST_IDS:
             # V1-32 adds `extends` rows for recopied V3 lines; the V3 definitions never change.
@@ -1788,6 +1821,12 @@ class _ContentV2Validator:
         cat = refs.roster.get(giver) if isinstance(giver, str) else None
         if cat is None:
             self.error(filename, where + ".giver_id", f"unknown value/reference {giver!r}")
+        elif task_kind:
+            if lake_ok and cat.get("role") != "traveler" and cat.get("lake") != lake:
+                self.error(filename, where + ".lake_id", "a cat's quests belong to its own lake")
+            listed = cat.get("quests")
+            if not isinstance(listed, list) or qid not in listed:
+                self.error(filename, where + ".id", f"not one of {giver}'s roster quests")
         elif kind_ok and kind != "story":
             role = {"host": "host", "a": "water", "b": "water"}[kind]
             if cat.get("role") != role:
@@ -1803,12 +1842,21 @@ class _ContentV2Validator:
         if kind == "story" and isinstance(qid, str) and not re.fullmatch(r"story_c[0-5]_s[1-9]", qid):
             # Chapter 0 is the prologue (V1-34).
             self.error(filename, where + ".id", "expected story_c<chapter>_s<step>")
+        referenced = set()
+        if task_kind:
+            self.task_quest(filename, where, qid, row, kind, refs, referenced, given)
+        else:
+            for key in ("objective", "journal"):
+                if key not in row:
+                    self.error(filename, where, f"missing required field {key!r}")
+            for key in ("tasks", "turn_in_npc"):
+                if key in row:
+                    self.error(filename, where + "." + key, "only a main or side quest has tasks (B6)")
         objective = row.get("objective")
         steps = objective if isinstance(objective, list) else [objective]
         if isinstance(objective, list) and not 1 <= len(objective) <= MAX_QUEST_STEPS:
             self.error(filename, where + ".objective", f"expected 1–{MAX_QUEST_STEPS} steps")
-        referenced = set()
-        for index, step in enumerate(steps):
+        for index, step in enumerate(steps if "objective" in row else ()):
             self.quest_step(filename, where + (f".objective[{index}]" if isinstance(objective, list)
                                                else ".objective"), step, refs, referenced)
         listed = self.id_list(filename, where + ".cross_lake", row["cross_lake"], refs.lakes) \
@@ -1822,7 +1870,8 @@ class _ContentV2Validator:
                     self.error(filename, where + ".cross_lake", f"{other!r} is not another lake a step uses")
         if "requires" in row:
             self.quest_requires(filename, where + ".requires", row["requires"], refs, quest_ids - {qid})
-        self.quest_reward(filename, where + ".reward", row.get("reward"), kind if kind_ok else None, giver,
+        owner = row.get("turn_in_npc", giver) if task_kind else giver
+        self.quest_reward(filename, where + ".reward", row.get("reward"), kind if kind_ok else None, owner,
                           refs, given, qid)
         if "on_accept" in row:
             on_accept = row["on_accept"]
@@ -1832,8 +1881,84 @@ class _ContentV2Validator:
                 self.reward_items(filename, where + ".on_accept.items", on_accept["items"], refs)
         if "lines" in row:
             self.quest_lines(filename, where + ".lines", row["lines"])
-        elif kind in ("host", "a", "b"):
+        elif kind in ("host", "a", "b") or task_kind:
             self.error(filename, where, "missing required field 'lines'")
+
+    def task_quest(self, filename, where, qid, row, kind, refs, referenced, given):
+        """B6: a main or side quest's tasks, run in order, each with its cat, `obj:` line and lines."""
+        pattern = MAIN_QUEST_ID if kind == "main" else SIDE_QUEST_ID
+        if isinstance(qid, str) and not re.fullmatch(pattern, qid):
+            self.error(filename, where + ".id", "expected mq_prologue, mq_<lake>_<1-5> or mq_homecoming"
+                       if kind == "main" else "expected sq_<name>")
+        for key in ("objective", "journal"):
+            if key in row:
+                self.error(filename, where + "." + key, "a main or side quest keeps these on its tasks (B6)")
+        if "turn_in_npc" in row:
+            self.enum(filename, where + ".turn_in_npc", row["turn_in_npc"], refs.roster)
+        tasks = row.get("tasks")
+        if not isinstance(tasks, list) or not 1 <= len(tasks) <= MAX_QUEST_TASKS:
+            self.error(filename, where + ".tasks", f"expected 1–{MAX_QUEST_TASKS} tasks")
+            return
+        for index, task in enumerate(tasks):
+            task_where = f"{where}.tasks[{index}]"
+            if not isinstance(task, dict):
+                self.error(filename, task_where, "expected an object")
+                continue
+            for key in sorted(TASK_FIELDS - task.keys()):
+                self.error(filename, task_where, f"missing required field {key!r}")
+            for key in sorted(task.keys() - TASK_FIELDS - TASK_OPTIONAL):
+                self.error(filename, task_where, f"unknown field {key!r}")
+            if task.get("id") != f"{qid}.t{index + 1}":
+                self.error(filename, task_where + ".id", f"expected '{qid}.t{index + 1}'")
+            npc = task.get("npc_id")
+            if npc is not None:
+                self.enum(filename, task_where + ".npc_id", npc, refs.roster)
+            # The journal's `obj:` line for this task: one line, the only place for rules (C0 §0.6).
+            self.bubbles(filename, task_where + ".journal", task.get("journal"), most=1)
+            if isinstance(task.get("journal"), list):
+                self.error(filename, task_where + ".journal", "expected one line")
+            if "objective" in task:
+                self.quest_step(filename, task_where + ".objective", task["objective"], refs, referenced)
+            if "reward" in task:
+                speaker = npc if isinstance(npc, str) else row.get("giver_id")
+                self.quest_reward(filename, task_where + ".reward", task["reward"], "task", speaker, refs, given,
+                                  task.get("id"))
+            if "lines" in task:
+                lines = task["lines"]
+                if not isinstance(lines, dict) or not lines:
+                    self.error(filename, task_where + ".lines", "expected brief, done or after")
+                    continue
+                for stage, text in lines.items():
+                    if self.enum(filename, task_where + ".lines", stage, TASK_LINE_STAGES):
+                        self.bubbles(filename, f"{task_where}.lines.{stage}", text, facts=True)
+
+    def ledger_owners(self, filename, rows, cats, refs, given):
+        """B11: each V1.0 Ripple names its own cat, and a cat's Keepsake comes from one gift line or,
+        when the cat has favors in main or side quests and no gift, from their befriend line."""
+        owners = {}
+        for rid, row in refs.ripples.items():
+            npc = row.get("npc_id") if isinstance(row, dict) else None
+            if npc is None:
+                continue
+            cat = refs.roster.get(npc)
+            if cat is None or cat.get("role") != "water":
+                self.error("ripples.json", f"ripples({rid}).npc_id", "expected a water cat")
+            elif any(qid in QUEST_IDS for qid in cat.get("quests") or ()):
+                self.error("ripples.json", f"ripples({rid}).npc_id", f"{npc!r} keeps their V3 Ripple")
+            elif npc in owners:
+                self.error("ripples.json", f"ripples({rid}).npc_id", f"{npc!r} already has {owners[npc]!r}")
+            else:
+                owners[npc] = rid
+        favors = set()
+        for row in rows.values():
+            if isinstance(row.get("kind"), str) and row["kind"] in TASK_KINDS and isinstance(row.get("tasks"), list):
+                favors.update(task.get("npc_id") for task in row["tasks"] if isinstance(task, dict))
+        gifted = {kid[3:] for kid in given["keepsakes"] if isinstance(kid, str)}
+        for npc in sorted(npc for npc in favors if isinstance(npc, str)):
+            cat = refs.roster.get(npc)
+            if (cat is not None and cat.get("role") == "water" and f"ks_{npc}" in refs.keepsakes
+                    and npc not in gifted and "befriend" not in cats.get(npc, {})):
+                self.error(filename, f"cats({npc})", "expected a befriend line: no gift line gives their Keepsake")
 
     def quest_requires(self, filename, where, value, refs, quest_ids):
         if not isinstance(value, dict) or not value:
@@ -1845,7 +1970,13 @@ class _ContentV2Validator:
             self.number(filename, where + ".chapter_complete", value["chapter_complete"], integer=True,
                         minimum=1, maximum=5)
         if "quest" in value:
-            self.enum(filename, where + ".quest", value["quest"], quest_ids)
+            # One quest id, or a list of them, every one of which must be done (B6).
+            if isinstance(value["quest"], list):
+                if not value["quest"]:
+                    self.error(filename, where + ".quest", "expected at least one quest id")
+                self.id_list(filename, where + ".quest", value["quest"], quest_ids)
+            else:
+                self.enum(filename, where + ".quest", value["quest"], quest_ids)
         if "travel_unlocked" in value:
             self.enum(filename, where + ".travel_unlocked", value["travel_unlocked"], refs.lakes)
 
@@ -2032,6 +2163,9 @@ class _ContentV2Validator:
             return
         for key in sorted(reward.keys() - REWARD_FIELDS):
             self.error(filename, where, f"unknown reward kind {key!r}")
+        if "ripple_id" in reward and kind in (TASK_KINDS | {"task"}):
+            # A cat's Ripple comes with the first task done for them (B11).
+            self.error(filename, where + ".ripple_id", "Ripples come from the friendship ledger (B11)")
         if "cash" in reward:
             self.number(filename, where + ".cash", reward["cash"], integer=True, minimum=0, maximum=100000)
         for key, pool, allowed in (("ripple_id", "ripples", _V2_RIPPLES), ("keepsake_id", "keepsakes", None)):
@@ -2044,7 +2178,8 @@ class _ContentV2Validator:
             elif not isinstance(value, str) or not re.fullmatch(r"ks_[a-z0-9_]+", value):
                 self.error(filename, where + "." + key, "expected a ks_<cat id> keepsake id")
                 continue
-            elif kind == "b" and value != f"ks_{giver}":
+            elif kind in ({"b"} | TASK_KINDS | {"task"}) and value != f"ks_{giver}":
+                # A gift line hands over the speaker's own Keepsake (B11).
                 self.error(filename, where + "." + key, f"expected 'ks_{giver}'")
             registry = refs.ripples if pool == "ripples" else refs.keepsakes
             if value not in registry:
@@ -2089,13 +2224,19 @@ class _ContentV2Validator:
                 self.error(filename, f"{where}.{item_id}", f"unknown bait or pantry item {item_id!r}")
             self.number(filename, f"{where}.{item_id}", count, integer=True, minimum=1, maximum=99)
 
-    def bubbles(self, filename, where, value, *, limit=_BUBBLE_CHARS, most=3):
-        """Authored text: one to three bubbles of at most 140 characters, known placeholders only (05 §0)."""
+    def bubbles(self, filename, where, value, *, limit=_BUBBLE_CHARS, most=3, facts=False):
+        """Authored text: one to three bubbles of at most 140 characters, known placeholders only (05 §0).
+
+        With `facts`, a bubble may be a fact line (M3): {"fact": key, "text": ..., and exactly one of
+        "twin": ... or "fallback": "silent" | "report"}."""
         texts = value if isinstance(value, list) else [value]
         if isinstance(value, list) and not 1 <= len(value) <= most:
             self.error(filename, where, f"expected one to {most} bubbles (05 §0)")
         for i, text in enumerate(texts):
             text_where = f"{where}[{i}]" if isinstance(value, list) else where
+            if facts and isinstance(text, dict):
+                self.fact_bubble(filename, text_where, text, limit)
+                continue
             if not isinstance(text, str) or not text.strip():
                 self.error(filename, text_where, "expected non-empty text")
                 continue
@@ -2104,6 +2245,23 @@ class _ContentV2Validator:
             for name in re.findall(r"\{([^{}]*)\}", text):
                 if name not in LINE_PLACEHOLDERS:
                     self.error(filename, text_where, f"unknown placeholder {{{name}}}")
+
+    def fact_bubble(self, filename, where, bubble, limit):
+        """A fact line (05 §0 rule 4): a registered live check and exactly one fallback."""
+        for key in sorted(bubble.keys() - {"fact", "text", "twin", "fallback"}):
+            self.error(filename, where, f"unknown field {key!r}")
+        if bubble.get("fact") not in FACT_KEYS:
+            self.error(filename, where + ".fact", f"unknown fact check {bubble.get('fact')!r}")
+        fallbacks = [key for key in ("twin", "fallback") if key in bubble]
+        if len(fallbacks) != 1:
+            self.error(filename, where, "expected exactly one fallback: twin or fallback")
+        elif "fallback" in bubble and bubble["fallback"] not in FACT_FALLBACKS:
+            self.error(filename, where + ".fallback", "expected 'silent' or 'report'")
+        for key in ("text", "twin"):
+            if key == "text" or key in bubble:
+                self.bubbles(filename, f"{where}.{key}", bubble.get(key), limit=limit, most=1)
+                if isinstance(bubble.get(key), list):
+                    self.error(filename, f"{where}.{key}", "expected one bubble")
 
     def quest_lines(self, filename, where, lines):
         if not isinstance(lines, dict):
@@ -2118,7 +2276,12 @@ class _ContentV2Validator:
             if key in QUEST_CHOICE_LABELS:
                 self.bubbles(filename, f"{where}.{key}", value, limit=60, most=1)
             elif key in QUEST_LINE_STAGES:
-                self.bubbles(filename, f"{where}.{key}", value)
+                self.bubbles(filename, f"{where}.{key}", value, facts=True)
+                spoken = [b for b in (value if isinstance(value, list) else [value])
+                          if not isinstance(b, dict) or "twin" in b]
+                if not spoken:
+                    # A quest node always says something; a silent fact needs company (M3).
+                    self.error(filename, f"{where}.{key}", "expected a bubble that is always said")
 
     def quest_cat(self, filename, where, cid, row, refs):
         cat = refs.roster.get(cid) if isinstance(cid, str) else None
@@ -2148,6 +2311,12 @@ class _ContentV2Validator:
             else:
                 for i, letter in enumerate(letters):
                     self.bubbles(filename, f"{where}.letters[{i}]", letter, limit=280, most=1)
+        if "befriend" in row:
+            # The one-bubble line that hands over the Keepsake on the first hail after the cat's
+            # last favor (B11, C0 §0.4).
+            if cat.get("role") != "water":
+                self.error(filename, where + ".befriend", "only a water cat has a Keepsake")
+            self.bubbles(filename, where + ".befriend", row["befriend"], most=1)
         if "story" in row:
             # A story told one part a game day (05 §4.3); each part is a line of bubbles.
             story = row["story"]
@@ -2564,14 +2733,17 @@ GENERIC_CHOICES = {"accept_choice": "I’ll give it a try.", "decline_choice": "
 def _quest_nodes(qid: str, row: dict) -> tuple[dict, dict]:
     """The V3 nine-stage graph for one V1.0 quest, one node per bubble (05 §0)."""
     lines, giver = row["lines"], row["giver_id"]
+    # A multi-task quest may be turned in to another cat, who says its ready and done lines (B6).
+    taker = row.get("turn_in_npc", giver)
     nodes = {}
 
     def stage(name, last):
         value = lines.get(name, GENERIC_LINES.get(name))
         bubbles = value if isinstance(value, list) else [value]
         ids = [f"{qid}:dialogue:{name}"] + [f"{qid}:dialogue:{name}:{i}" for i in range(2, len(bubbles) + 1)]
+        speaker = taker if name in ("ready", "ready_wait", "done") else giver
         for i, (node_id, bubble) in enumerate(zip(ids, bubbles)):
-            node = {"id": node_id, "quest_id": qid, "speaker_id": giver, "text": bubble}
+            node = {"id": node_id, "quest_id": qid, "speaker_id": speaker, "text": bubble}
             if i + 1 < len(ids):
                 node["next"] = ids[i + 1]
             elif last is None:
@@ -2605,6 +2777,8 @@ def merge_quests_v2(content: NarrativeContent, gameplay: GameplayContent) -> Nar
         cats[cid] = {"id": cid, "name": row["name"], "lake_id": row["lake"], "role": row["role"],
                      "quests": list(row["quests"]), "greetings": deepcopy(extra.get("greetings", {})),
                      "letters": list(extra.get("letters", [])), "story": deepcopy(extra.get("story", []))}
+        if "befriend" in extra:
+            cats[cid]["befriend"] = deepcopy(extra["befriend"])  # B11: their Keepsake, when no gift line gives it
     content.cats = cats
     content.ripples = deepcopy(gameplay.ripples)
     content.keepsakes = deepcopy(gameplay.keepsakes)
@@ -2684,10 +2858,35 @@ def _load_all_content():
     return narrative, gameplay, book
 
 
-if __name__ == "__main__":
-    content, gameplay, book = _load_all_content()
+def main(argv=None) -> int:
+    """Validate the content, then run the quest audit and the script rules (M4).
+
+    `--strings PATH` also writes every string as `dialogue-strings.tsv` rows."""
+    import argparse
+    parser = argparse.ArgumentParser(prog="python -m fishing.content")
+    parser.add_argument("--strings", metavar="PATH", help="write the string list (dialogue-strings.tsv columns)")
+    args = parser.parse_args(argv)
+    content, gameplay, book = _load_all_content()  # content errors are reported before any audit
+    from . import questaudit
     print(f"Content valid: {len(content.npcs)} NPCs, {len(content.quests)} narrative quests, "
           f"{len(content.dialogue)} dialogue nodes, {len(gameplay.species)} species, "
           f"{len(gameplay.baits)} baits, {len(gameplay.boats)} boats, "
           f"{len(gameplay.lakes)} lakes, {len(book.rumors)} book rumors, "
           f"{len(book.legendaries)} legendary stories")
+    rows = questaudit.strings(content=content)
+    problems = questaudit.script_problems(rows)
+    found = questaudit.audit(content)
+    known = [line for line in found if line in questaudit.KNOWN_GAPS]
+    problems += [line for line in found if line not in questaudit.KNOWN_GAPS]
+    for line in known:
+        print("known gap (retired by the expansion): " + line)
+    for line in problems:
+        print("problem: " + line)
+    if args.strings:
+        Path(args.strings).write_text(questaudit.tsv(rows, questaudit.kept_texts()), encoding="utf-8")
+        print(f"Wrote {len(rows)} strings to {args.strings}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

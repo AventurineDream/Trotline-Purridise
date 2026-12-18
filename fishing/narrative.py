@@ -21,10 +21,12 @@ QUEST_IDS = (
     "q12_first_voyage",
 )
 RIPPLE_BY_QUEST = {qid: f"ripple_{i:02d}" for i, qid in enumerate(QUEST_IDS[2:], 1)}
-# V1.0 quest ids (04): story steps, host errands and water-cat quests A and B. They share
-# this ledger with the V3 quests, so a later build's progress and claims load here too.
-V2_QUEST_ID = re.compile(r"wc_[a-z0-9_]+_[ab]|host_[a-z0-9_]+|story_c[0-5]_s[1-9]")
+# V1.0 quest ids (04): story steps, host errands and water-cat quests A and B, and the
+# expansion's main and side quests (docs/v1/expansion, B6). They share this ledger with the
+# V3 quests, so a later build's progress and claims load here too.
+V2_QUEST_ID = re.compile(r"wc_[a-z0-9_]+_[ab]|host_[a-z0-9_]+|story_c[0-5]_s[1-9]|mq_[a-z0-9_]+|sq_[a-z0-9_]+")
 ACCEPT_CLAIM = ":accept"  # an on-accept gift's claim key: "<quest id>:accept"
+TASK_REWARD_CLAIM = re.compile(r"(?P<quest>[a-z0-9_]+)\.t(?P<k>[1-9][0-9]?):reward")  # B11
 
 
 def is_quest_id(value) -> bool:
@@ -32,8 +34,13 @@ def is_quest_id(value) -> bool:
 
 
 def is_claim_key(value) -> bool:
-    if isinstance(value, str) and value.endswith(ACCEPT_CLAIM):
-        value = value[:-len(ACCEPT_CLAIM)]
+    """A quest's own claim, its on-accept gift's, or a task's reward ("<quest>.t<k>:reward", B11)."""
+    if isinstance(value, str):
+        task = TASK_REWARD_CLAIM.fullmatch(value)
+        if task is not None:
+            return is_quest_id(task.group("quest"))
+        if value.endswith(ACCEPT_CLAIM):
+            value = value[:-len(ACCEPT_CLAIM)]
     return is_quest_id(value)
 
 
@@ -239,6 +246,15 @@ class NarrativeState:
         self.reward_claims.append(quest_id)
         quest.status = "completed"
         quest.completed_game_minute = _number(game_minute, None)
+        return True
+
+    def record_task_claim(self, task_id: str) -> bool:
+        """Latch one task's reward (B11: "<quest>.t<k>:reward") once, before it is paid."""
+        key = f"{task_id}:reward"
+        quest = self.quests.get(task_id.rpartition(".")[0]) if isinstance(task_id, str) else None
+        if quest is None or quest.status == "available" or not is_claim_key(key) or key in self.reward_claims:
+            return False
+        self.reward_claims.append(key)
         return True
 
     def record_accept_claim(self, quest_id: str) -> bool:

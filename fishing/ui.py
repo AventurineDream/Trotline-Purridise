@@ -411,11 +411,47 @@ def _quest_progress_text(quest: dict, quest_progress, narrative) -> str:
 
 
 def journal_quest_ids(state, content) -> tuple:
-    """The twelve V3 quests, then each V1.0 side quest and story step once it has been accepted."""
+    """The twelve V3 quests, then each V1.0 side quest, story step and main or side quest (B6)
+    once it has been accepted."""
     accepted = tuple(qid for qid, quest in content.quests.items()
-                     if quest.get("kind") in ("host", "a", "b", "story") and qid in state.narrative.quests
+                     if quest.get("kind") in ("host", "a", "b", "story", "main", "side")
+                     and qid in state.narrative.quests
                      and state.narrative.quests[qid].status != "available")
     return QUEST_IDS + accepted
+
+
+def _task_journal(state, content, quest, progress) -> dict:
+    """A multi-task quest's card (B6): done tasks ticked, the current task's `obj:` line, later
+    tasks hidden; the cat needed next; and each named cat's favors (B11, ui.journal.favors)."""
+    from .npcs import next_appearance
+    from .questmarks import place_progress
+    from .quests import current_task, favors_done, turn_in_npc
+    from .uistrings import ui_text
+    tasks = quest["tasks"]
+    task = current_task(quest, progress)
+    if task is not None:
+        done = tasks[:tasks.index(task)]
+        objective = task["journal"]
+        text = "Under way."
+        places = place_progress(quest, progress)
+        if places:
+            text += f" {places}."
+        needed = task.get("npc_id")
+    else:
+        done, objective = tasks[:-1], "✓ " + tasks[-1]["journal"]
+        text, needed = "", turn_in_npc(quest) if progress.status == "ready" else None
+        if progress.status == "completed":
+            text = "Completed; the reward has been claimed once."
+    if needed in content.cats:
+        text = (text + " " + next_appearance(state, content, needed)).strip()
+    cats = []
+    for row in tasks:
+        npc = row.get("npc_id")
+        if npc not in cats and content.cats.get(npc, {}).get("role") == "water":
+            cats.append(npc)
+    favors = " · ".join(f"{content.name(npc)} {'%d/%d' % favors_done(state, content, npc)}" for npc in cats)
+    return {"checklist": ["✓ " + row["journal"] for row in done], "objective": objective, "progress": text,
+            "favors": f"{ui_text('ui.journal.favors')}: {favors}" if favors else ""}
 
 
 def _v2_journal_details(state, content, quest_id: str) -> dict:
@@ -426,6 +462,18 @@ def _v2_journal_details(state, content, quest_id: str) -> dict:
     progress = state.narrative.quests[quest_id]
     steps = steps_of(quest)
     needed = None
+    if "tasks" in quest:
+        giver = content.cats.get(quest["giver_id"], {})
+        card = _task_journal(state, content, quest, progress)
+        return {
+            "title": quest["title"],
+            "status": _STATUS_LABELS.get(progress.status, "Available"),
+            "giver": f"{content.name(quest['giver_id'])} · {LAKES.get(giver.get('lake_id'), {}).get('name', '')}",
+            **card,
+            "prerequisites": "none",
+            "bot_notes": [], "latest_bot_note": None,
+            "guardian_status": "",
+        }
     if progress.status == "active":
         step, _data = current_step(quest, progress)
         text = f"Step {progress.progress.get('step', 0) + 1} of {len(steps)}." if len(steps) > 1 else "Under way."

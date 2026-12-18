@@ -250,13 +250,15 @@ def _step_marks(state, world, content, quest_id, title, step, data, v3) -> list[
 
 
 def _ready_marks(state, world, content, quest_id, title, definition) -> list[Mark]:
-    """A finished quest goes back to its giver; a V1.0 quest can also be handed in at the landing."""
-    giver = definition.get("giver_id")
+    """A finished quest goes back to the cat who takes it in (its giver, or `turn_in_npc`, B6). A
+    V1.0 quest can also be handed in at the landing; a main or side quest can't."""
+    from .quests import turn_in_npc
+    recipient = turn_in_npc(definition)
     base = dict(quest_id=quest_id, title=title, lake_id=world.id)
-    point = _cat_point(state, world, giver) if giver else None
+    point = _cat_point(state, world, recipient) if recipient else None
     if point is not None:
-        return [Mark(x=point[0], z=point[1], radius=0.0, label=content.name(giver), kind="cat", **base)]
-    if definition.get("lake_id") == world.id:
+        return [Mark(x=point[0], z=point[1], radius=0.0, label=content.name(recipient), kind="cat", **base)]
+    if "tasks" not in definition and definition.get("lake_id") == world.id:
         mark = _ref_mark(world, f"{world.id}:landing", **base)
         return [mark] if mark is not None else []
     return []
