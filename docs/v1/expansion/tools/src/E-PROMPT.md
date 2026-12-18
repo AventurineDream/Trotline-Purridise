@@ -4,9 +4,8 @@
 the line is written to that agent. It covers what to build and in what order, what must
 not break, how to prove it works, and how to bring it to you. The appendices at the end
 are generated from the approved plan by `tools/prompt.py`, so they can't drift from it.
-Three things are still open and the agent asks you about them first (§12): where the UI
-inventory lives (D12), how to run the benchmark on dooracle, and whether PR #258 is
-merged.*
+Two things are still open, and the agent asks you about them first (§12): how to run
+the benchmark on dooracle, and whether PR #258 is merged.*
 
 ---
 
@@ -20,7 +19,7 @@ reviewable pieces.
 **Aven decides.** Her calls override this prompt. When the plan, this prompt and the
 code disagree, or something isn't covered, stop and ask her. Don't guess, and don't
 redesign. Her calls recorded so far are in `docs/v1/expansion/README.md` ("Aven's
-decisions", D1–D12). Where any of them differs from an older doc, her call wins.
+decisions", D1–D13). Where any of them differs from an older doc, her call wins.
 
 ## 1. Repo, branch, base
 
@@ -50,7 +49,7 @@ decisions", D1–D12). Where any of them differs from an older doc, her call win
 
 The approved plan is the spec. Where its files disagree, the first in this list wins:
 
-1. **Aven's decisions** (README D1–D12).
+1. **Aven's decisions** (README D1–D13).
 2. **`B-MECHANICS.md`**: what each mechanic does, what it tracks, how it can't
    soft-lock, what it saves, and its UI.
 3. **`quest-map.json`** (shown as `A-QUEST-MAP.md`): every quest, its tasks, the
@@ -404,9 +403,9 @@ them.
   them, and each one must be covered by a test that shows nothing else moved.
 - **Saves:** within the new version, every save and slot behavior in `06` §3 still
   holds (atomic writes, backups, corrupt recovery, refusing newer versions).
-- **Localization:** the existing UI inventory of 1,099 strings × 12 languages is done.
-  Don't rename an id, change English text or remove a string in it. New strings are
-  appended with new ids (§7).
+- **Localization:** the UI inventory of 1,099 strings × 12 languages is done, and it
+  isn't in a repo yet (D12). The game's existing English UI text is its source, so don't
+  change, reword or remove any existing UI text. New UI strings get new ids (§7).
 - **Every existing test.** A test that pins retired content is rewritten to pin the new
   content, testing the same intent. Never delete one silently. List every changed test
   in the PR body with the reason. Never skip, disable or quarantine a test to get green.
@@ -435,10 +434,10 @@ them.
   It also auto-flags transcreate rows, back-translations that change meaning (truth
   lines first) and length ratios outside 0.6–1.6. When a row's English changes, that row
   is stale in every language and nothing else moves. Aven reads only the flagged rows.
-- **Open (D12):** where the 1,099-string inventory lives, and whether translating the
-  new strings is part of this work. Ask Aven (§12). Until she answers, ship English only,
-  with ids and the audit list ready for translators. If she asks you to translate, a
-  different model than the translator writes the back-translation.
+- **The UI inventory (D12)** isn't in a repo yet, so there is nothing to append to.
+  Don't create one. Ship English only, with ids, and keep the 79 new UI strings in the
+  audit list, ready for when the inventory comes into a repo. If Aven asks you to
+  translate, a different model than the translator writes the back-translation.
 
 ## 8. Verification
 
@@ -543,11 +542,9 @@ after):**
 
 ## 12. Ask Aven first, in one message
 
-1. **D12:** where does the 1,099-string UI inventory live? Should the 79 new UI strings
-   be appended there, and is translating the new strings part of this work?
-2. **dooracle:** can you run the benchmark there, or will she? What exact commands or
+1. **dooracle:** can you run the benchmark there, or will she? What exact commands or
    build does she use on it?
-3. **Base:** is PR #258 merged?
+2. **Base:** is PR #258 merged?
 
 While you wait for her answers, read (§1) and plan. Don't push.
 

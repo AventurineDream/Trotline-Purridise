@@ -22,10 +22,11 @@ files. Rerun it after any script edit and the counts here must be updated to mat
 - **Retired lines** (in quests marked `retired` in `A §7`, where no line was kept) drop
   out of the translation set. Implementation lists them as content keys that nothing
   references any more, so nobody translates dead text.
-- **The UI inventory.** The prompt mentions 1,099 UI strings already done in 12
-  languages. I couldn't find that inventory in the repo, on any branch or in the
-  issues. The 79 new UI strings have ids and are ready to append to it. **Question for
-  Aven: where does it live, and in what format?** (Deliverable 2 needs the path.)
+- **The UI inventory.** The 1,099 UI strings already done in 12 languages aren't in a
+  repo yet (Aven, D12). The 79 new UI strings have ids and are listed in
+  `dialogue-strings.tsv`, ready to append when the inventory comes into a repo. The
+  game's existing English UI text is the inventory's source, so the expansion doesn't
+  change it.
 
 ## 2. Placeholder safety
 

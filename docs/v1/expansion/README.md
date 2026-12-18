@@ -95,7 +95,7 @@ No new characters, lakes or fish. Aven approved these new facts for the canon:
 | D9 | Drifting pauses observe tasks instead of resetting them | Approved with B5. |
 | D10 | When Keepsakes arrive (Ripple at the first task, Keepsake after the last) | Approved with B11. |
 | D11 | Crater clear-night tasks use 20:00–24:00 | No change needed (it's a truth fix). |
-| D12 | Where the localized UI inventory lives | **Still open.** The brief mentions 1,099 UI strings in 12 languages. I couldn't find them in the repo, any branch or the issues. The 79 new UI strings are ready to append to it. |
+| D12 | Where the localized UI inventory lives | **Not in a repo yet.** There is nothing to append to in this work. The 79 new UI strings stay listed with ids in `dialogue-strings.tsv`, ready for when the inventory comes into a repo. The game's existing English UI text is the inventory's source, so the implementation must not change it. |
 | D13 | Keepsake gift lines that could play before a cat's last favor (found in review: nine cats) | **Gate the quest order.** Each of those quests now requires the cat's other quests (B11). Biscuit's *Taste Test* moves after the ending, Andi's after Pounce's letter, the Spillway Monster hunt after Luz's arc, and Captain Maeve's arc needs her V3 quest *The Channel Run* first. `questmap.py` checks every gift line. |
 
 **What D1 means for length.**
@@ -113,7 +113,6 @@ content switch-over with the playthrough proof and the 1-hour QA passes. Its app
 are generated from this plan: the tasks behind each mechanic, one acceptance row per
 quest, and the 19 fact lines.
 
-The agent asks Aven three things before it starts:
-- **D12:** where the UI inventory lives, and whether translation is in scope.
+The agent asks Aven two things before it starts:
 - **dooracle:** how the benchmark gets run there.
 - **Base:** whether this PR is merged.
