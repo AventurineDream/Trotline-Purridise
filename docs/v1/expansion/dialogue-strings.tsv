@@ -1,0 +1,683 @@
+id	file	speaker	status	chars	placeholders	text
+dlg.bark.sketch.ready.1	C0-SCRIPT-FRAME.md	Bot	NEW	31		I could draw that. If you like.
+dlg.bark.sketch.done.1	C0-SCRIPT-FRAME.md	Bot	NEW	63		Drawn. It is in the back of the book now, with the other notes.
+dlg.bark.sketch.sound.1	C0-SCRIPT-FRAME.md	Bot	NEW	64		Drawn. You cannot draw a sound, so I drew whoever was making it.
+dlg.bark.sketch.finish.1	C0-SCRIPT-FRAME.md	Bot	NEW	66		Shall I finish the drawing? I left a gap where the good part goes.
+dlg.bark.retrieve.done.1	C0-SCRIPT-FRAME.md	Bot	NEW	44		Got it. It is wet. Most things out here are.
+dlg.bark.place.done.1	C0-SCRIPT-FRAME.md	Bot	NEW	46		There. It looks like it has always been there.
+dlg.bark.place.window.1	C0-SCRIPT-FRAME.md	Bot	NEW	55		This one wants the dark. We can come back after sunset.
+dlg.bark.follow.behind.1	C0-SCRIPT-FRAME.md	Bot	NEW	57		Our friend has stopped to wait for us. Shall we catch up?
+dlg.bark.lead.behind.1	C0-SCRIPT-FRAME.md	Bot	NEW	53		Our friend is falling behind. A little slower, maybe.
+dlg.bark.follow.restart.1	C0-SCRIPT-FRAME.md	Bot	NEW	80		We lost our friend earlier, so they went back to start again. That is all right.
+dlg.bark.race.start.1	C0-SCRIPT-FRAME.md	Bot	NEW	31		Ready? I am. I was built ready.
+dlg.bark.hint.offer.1	C0-SCRIPT-FRAME.md	Bot	NEW	57		Would you like a hint? I have small ones and bigger ones.
+dlg.bark.hint.found.1	C0-SCRIPT-FRAME.md	Bot	NEW	51		There is something here. I think this is the place.
+dlg.bark.show.none.1	C0-SCRIPT-FRAME.md	Bot	NEW	71		We have nothing to show yet. The livewell is very empty and very clean.
+dlg.bark.release.done.1	C0-SCRIPT-FRAME.md	Bot	NEW	24		Back it goes. Swim well.
+dlg.bark.lines_out.remaining.1	C0-SCRIPT-FRAME.md	Bot	NEW	60		There are still lines in the water. I can hear them tugging.
+dlg.bark.slow.over.1	C0-SCRIPT-FRAME.md	Bot	NEW	60		A little slower, please. We are being slow on purpose today.
+dlg.bark.observe.start.1	C0-SCRIPT-FRAME.md	Bot	NEW	28		I will be quiet now. Mostly.
+dlg.bark.observe.drift.1	C0-SCRIPT-FRAME.md	Bot	NEW	63		We drifted out a little. That is all right. The watching keeps.
+dlg.bark.cook_bait.done.1	C0-SCRIPT-FRAME.md	Bot	NEW	37		Bait is ready. It smells like a plan.
+dlg.bark.soak.short.1	C0-SCRIPT-FRAME.md	Bot	NEW	83		That line was not in long enough for this one. The patient fish are still thinking.
+dlg.bark.gathering.early.1	C0-SCRIPT-FRAME.md	Bot	NEW	83		We are early. Everyone will come at the right time. We can wait here, or come back.
+dlg.fill.wait.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	31		I'll wait here! Take your time.
+dlg.fill.ready.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	36		Oh, you're back! Tell me everything.
+dlg.fill.return.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	43		Good to see you, Skipper. Come by any time.
+dlg.fill.show.none.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	54		Bring one by when you have it. I'm not going anywhere.
+dlg.sq_thistle.offer.1	C0-SCRIPT-FRAME.md	Tinker Thistle	NEW	96		Tinker Thistle! Paints, trims and jokes. The jokes are free, which tells you what they're worth.
+dlg.sq_thistle.offer.2	C0-SCRIPT-FRAME.md	Tinker Thistle	NEW	110		I'm collecting the worst joke on the water. Ask around for me? Bring them next time my barge is in. Saturdays.
+dlg.sq_thistle.joke.biscuit.1	C0-SCRIPT-FRAME.md	Biscuit	NEW	84		Why did the dough ball cross the lake? It didn't. It sank. Please don't drop crumbs.
+dlg.sq_thistle.joke.hank_mudpaw.1	C0-SCRIPT-FRAME.md	Hank Mudpaw	NEW	95		A fish walks into a bait shop. Doesn't. Fish can't walk. That's the joke. I don't tell it well.
+dlg.sq_thistle.joke.kit.1	C0-SCRIPT-FRAME.md	Kit	NEW	95		Knock knock! …Who's there? Me! Kit! ALL CLEAR! (beat) That's how it goes at the ranger station.
+dlg.sq_thistle.joke.bjorn.1	C0-SCRIPT-FRAME.md	Bjorn	NEW	85		Uncle's best joke is the boot. It isn't a joke. He thinks it is. Write that one down.
+dlg.sq_thistle.joke.bramble.1	C0-SCRIPT-FRAME.md	Bramble	NEW	92		Why did the cat nap in the snow? For science. (shivering) That isn't a joke. That's my week.
+dlg.sq_thistle.joke.ignis.1	C0-SCRIPT-FRAME.md	Ignis	NEW	83		(whispering) What's the quietest fish? (loudly) I DON'T KNOW. I was hoping you did.
+dlg.sq_thistle.joke.mist.1	C0-SCRIPT-FRAME.md	Mist	NEW	90		(whisper) A fog walks into a room… and nobody sees it. (enormous sneeze) …That's the joke.
+dlg.sq_thistle.joke.comet.1	C0-SCRIPT-FRAME.md	Comet	NEW	53		Knock knock! …I forgot the rest. That's the joke now!
+dlg.sq_thistle.joke.twinkle.1	C0-SCRIPT-FRAME.md	Twinkle	NEW	58		What's three and three? Lots! (giggling) It's always lots.
+dlg.sq_thistle.joke.orion_cat.1	C0-SCRIPT-FRAME.md	Orion-Cat	NEW	88		A rope asked me if I was a knot. I said I wasn't sure. I'm still not. Engineering humor.
+dlg.sq_thistle.joke.generic_1.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	63		A joke? (thinking very hard) Fish. …That's all I've got. Sorry.
+dlg.sq_thistle.joke.generic_2.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	83		Why did the boat cross the lake? To get to the other dock. I'm told it's a classic.
+dlg.sq_thistle.joke.generic_3.1	C0-SCRIPT-FRAME.md	Neighbor	NEW	57		I only know one, and I heard it from Thistle. Don't tell.
+dlg.sq_thistle.not_today.1	C0-SCRIPT-FRAME.md	Bot	NEW	108		Tinker Thistle only comes out on Saturdays. We will keep the jokes until then. They will not get any better.
+dlg.sq_thistle.done.1	C0-SCRIPT-FRAME.md	Tinker Thistle	NEW	73		(reading) Oh, these are terrible. Truly awful. My collection is complete.
+dlg.sq_thistle.done.2	C0-SCRIPT-FRAME.md	Tinker Thistle	NEW	76		Pick a shell paint. Any color you like. On the house. The jokes paid for it.
+dlg.sq_pounce.offer.1	C0-SCRIPT-FRAME.md	Postmaster Pounce	NEW	111		Postmaster Pounce, at your service! Well. Mostly. I've a letter with the name smudged off. Rain. Rain hates me.
+dlg.sq_pounce.offer.2	C0-SCRIPT-FRAME.md	Postmaster Pounce	NEW	95		A frog stamp, a smell of pecans, and very careful handwriting. You know everyone. Who's it for?
+dlg.sq_pounce.t1.hint1.1	C0-SCRIPT-FRAME.md	Bot	NEW	77		The stamp has a frog on it. People pick a stamp for whoever opens the letter.
+dlg.sq_pounce.t1.hint2.1	C0-SCRIPT-FRAME.md	Bot	NEW	69		Someone who has never met a frog would love a frog stamp most of all.
+dlg.sq_pounce.t1.hint3.1	C0-SCRIPT-FRAME.md	Bot	NEW	71		I have circled one name. I think it is the right one. I am fairly sure.
+dlg.sq_pounce.t1.wrong_belle.1	C0-SCRIPT-FRAME.md	Bot	NEW	101		It smells of her pecans, but it isn't her writing. I think it was written near her stand, not by her.
+dlg.sq_pounce.t1.wrong_pip.1	C0-SCRIPT-FRAME.md	Bot	NEW	97		The handwriting looks like theirs. I think they wrote it. Nobody sends themselves a frog, though.
+dlg.sq_pounce.t1.done.1	C0-SCRIPT-FRAME.md	Bot	NEW	71		Andi. It has to be Andi. Nobody else would want a frog stamp that much.
+dlg.sq_pounce.t2.done.1	C0-SCRIPT-FRAME.md	Andi	NEW	108		A LETTER? For me? (reading) It's from Pip and Pebble! On the lakes below! They drew a frog. A FRIENDLY frog!
+dlg.sq_pounce.done.1	C0-SCRIPT-FRAME.md	Postmaster Pounce	NEW	122		Delivered! You've a postmaster's nose, Skipper. Here, a stamp for your book. Inside cover, top left. That's where they go.
+ui.satchel.title	C0-SCRIPT-FRAME.md	(UI)	NEW	7		Satchel
+ui.satchel.empty	C0-SCRIPT-FRAME.md	(UI)	NEW	23		Nothing in the satchel.
+ui.satchel.added	C0-SCRIPT-FRAME.md	(UI)	NEW	20		Added to the satchel
+ui.satchel.given	C0-SCRIPT-FRAME.md	(UI)	NEW	11		Handed over
+ui.controls.sketch	C0-SCRIPT-FRAME.md	(UI)	NEW	6		Sketch
+ui.sketch.prompt	C0-SCRIPT-FRAME.md	(UI)	NEW	11		Sketch this
+ui.book.field_notes	C0-SCRIPT-FRAME.md	(UI)	NEW	11		Field Notes
+ui.book.field_notes.empty	C0-SCRIPT-FRAME.md	(UI)	NEW	23		Nothing drawn here yet.
+ui.book.solved_alone	C0-SCRIPT-FRAME.md	(UI)	NEW	19		Solved without help
+ui.journal.ask_bot	C0-SCRIPT-FRAME.md	(UI)	NEW	7		Ask Bot
+ui.journal.favors	C0-SCRIPT-FRAME.md	(UI)	NEW	6		Favors
+ui.hail.show_fish	C0-SCRIPT-FRAME.md	(UI)	NEW	9		Show fish
+ui.hail.joke	C0-SCRIPT-FRAME.md	(UI)	NEW	15		Got a bad joke?
+ui.hail.ask_reeds	C0-SCRIPT-FRAME.md	(UI)	NEW	19		Ask about the reeds
+ui.livewell.release_here	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Release here
+ui.throttle.slow	C0-SCRIPT-FRAME.md	(UI)	NEW	23		Going slowly on purpose
+ui.follow.keep_up	C0-SCRIPT-FRAME.md	(UI)	NEW	7		Keep up
+ui.place.after_dark	C0-SCRIPT-FRAME.md	(UI)	NEW	10		After dark
+ui.place.hang_birdhouse	C0-SCRIPT-FRAME.md	(UI)	NEW	18		Hang the birdhouse
+ui.place.hang_lantern	C0-SCRIPT-FRAME.md	(UI)	NEW	16		Hang the lantern
+ui.place.set_buoy	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Set the buoy
+ui.place.refill_lamp	C0-SCRIPT-FRAME.md	(UI)	NEW	15		Refill the lamp
+ui.place.set_jug	C0-SCRIPT-FRAME.md	(UI)	NEW	11		Set the jug
+ui.place.scatter_crumbs	C0-SCRIPT-FRAME.md	(UI)	NEW	18		Scatter the crumbs
+ui.place.tie_mooring	C0-SCRIPT-FRAME.md	(UI)	NEW	15		Tie the mooring
+ui.deduce.title	C0-SCRIPT-FRAME.md	(UI)	NEW	14		Who is it for?
+ui.deduce.choose	C0-SCRIPT-FRAME.md	(UI)	NEW	6		Choose
+ui.sound.drum	C0-SCRIPT-FRAME.md	(UI)	NEW	29		A drum grunts under the boat.
+ui.save.older_story	C0-SCRIPT-FRAME.md	(UI)	NEW	68		This save is from an earlier version of the story. Start a new game?
+ui.item.crayon_tin.name	C0-SCRIPT-FRAME.md	(UI)	NEW	10		Crayon tin
+ui.item.crayon_tin.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	49		Pebble's crayons. Damp. All the greens are short.
+ui.item.birdhouse.name	C0-SCRIPT-FRAME.md	(UI)	NEW	9		Birdhouse
+ui.item.birdhouse.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	50		One of Silas's. Built for wrens, or anyone polite.
+ui.item.crumb_sack.name	C0-SCRIPT-FRAME.md	(UI)	NEW	10		Crumb sack
+ui.item.crumb_sack.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	47		Biscuit's crumbs. For watching, not for eating.
+ui.item.blue_cork.name	C0-SCRIPT-FRAME.md	(UI)	NEW	9		Blue cork
+ui.item.blue_cork.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	56		From Patch's box of lost things. It smells of Doc's jug.
+ui.item.practice_buoy.name	C0-SCRIPT-FRAME.md	(UI)	NEW	13		Practice buoy
+ui.item.practice_buoy.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	37		Captain Maeve's. The shackle squeaks.
+ui.item.mended_buoy.name	C0-SCRIPT-FRAME.md	(UI)	NEW	11		Mended buoy
+ui.item.mended_buoy.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	46		Sparky's new shackle. It squeaks less. Mostly.
+ui.item.lamp_oil.name	C0-SCRIPT-FRAME.md	(UI)	NEW	8		Lamp oil
+ui.item.lamp_oil.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	38		Doc's good can, for Señora Luz's lamp.
+ui.item.blue_jug.name	C0-SCRIPT-FRAME.md	(UI)	NEW	8		Blue jug
+ui.item.blue_jug.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	35		Doc's old marker jug. Full of lake.
+ui.item.pie_slice.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Slice of pie
+ui.item.pie_slice.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	41		Huckleberry pie, still warm. For Bramble.
+ui.item.old_basket.name	C0-SCRIPT-FRAME.md	(UI)	NEW	10		Old basket
+ui.item.old_basket.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	56		Willa's basket. The lid has the Captain's writing in it.
+ui.item.lens_cap.name	C0-SCRIPT-FRAME.md	(UI)	NEW	8		Lens cap
+ui.item.lens_cap.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	19		Freya's. Very cold.
+ui.item.pumice_stone.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Pumice stone
+ui.item.pumice_stone.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	38		A stone that floats. Bea will want it.
+ui.item.glass_pebble.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Glass pebble
+ui.item.glass_pebble.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	41		Black glass from under the survey marker.
+ui.item.moon_spoon.name	C0-SCRIPT-FRAME.md	(UI)	NEW	15		Moon-milk spoon
+ui.item.moon_spoon.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	49		From the pudding. Selene can grow things from it.
+ui.item.survey_buoys.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Survey buoys
+ui.item.survey_buoys.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	39		Professor Astra-9's. They hum a little.
+ui.item.good_thread.name	C0-SCRIPT-FRAME.md	(UI)	NEW	11		Good thread
+ui.item.good_thread.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	49		Grandmother's. It held a pie crust together once.
+ui.item.towel.name	C0-SCRIPT-FRAME.md	(UI)	NEW	9		Dry towel
+ui.item.towel.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	39		From Grandmother's porch, for Marigold.
+ui.item.cocoa_thermos.name	C0-SCRIPT-FRAME.md	(UI)	NEW	13		Cocoa thermos
+ui.item.cocoa_thermos.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	40		Ashby's fog cocoa. Keeps hot for a week.
+ui.item.lake_stone.name	C0-SCRIPT-FRAME.md	(UI)	NEW	10		Lake stone
+ui.item.lake_stone.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	36		A stone for Basalt Bea's collection.
+ui.item.your_lantern.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Your lantern
+ui.item.your_lantern.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	27		Fumi made it in your color.
+ui.item.light_reed.name	C0-SCRIPT-FRAME.md	(UI)	NEW	10		Light-reed
+ui.item.light_reed.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	41		It hums. Lyra wants it for a harp string.
+ui.item.smudged_letter.name	C0-SCRIPT-FRAME.md	(UI)	NEW	14		Smudged letter
+ui.item.smudged_letter.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	41		A frog stamp, a smell of pecans, no name.
+ui.item.paper_lantern.name	C0-SCRIPT-FRAME.md	(UI)	NEW	13		Paper lantern
+ui.item.paper_lantern.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	31		Fumi's, for the bathhouse walk.
+ui.item.dock_lantern.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Dock lantern
+ui.item.dock_lantern.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	33		For the reading at Briar Landing.
+ui.item.mooring_line.name	C0-SCRIPT-FRAME.md	(UI)	NEW	12		Mooring line
+ui.item.mooring_line.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	54		For Selene's garden raft. Orion-Cat's knot goes on it.
+dlg.mq_prologue.t3.brief.1	C1-SCRIPT-BRIAR.md	Bot	NEW	60		That is all I can see from here. The rest is up to the line.
+dlg.mq_prologue.t3.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	58		A fish. Our first one. I would like Grandmother to see it.
+dlg.mq_briar_1.offer.3	C1-SCRIPT-BRIAR.md	Pip	REVISED	98		First we draw the edges. And Pebble needs her crayons. She dropped them when a frog looked at her.
+dlg.mq_briar_1.accept.1	C1-SCRIPT-BRIAR.md	Pebble	NEW	23		It was a very big frog.
+dlg.mq_briar_1.t1.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	70		Crayon tin recovered. It is full of water and crayons. Mostly crayons.
+dlg.mq_briar_1.t2.brief.1	C1-SCRIPT-BRIAR.md	Pip	NEW	132		Now the reed edge. Set a line along the flats, and the floats show up on the chart like dots. It's a trick. I invented it yesterday.
+dlg.mq_briar_1.t2.done.1.f	C1-SCRIPT-BRIAR.md	Bot	NEW	70		The floats make a dotted line. The reeds start just past the last one.
+dlg.mq_briar_1.t2.done.1.u	C1-SCRIPT-BRIAR.md	Bot	NEW	72		The floats make a dotted line. The reeds are farther off than they look.
+dlg.mq_briar_1.t3.brief.1	C1-SCRIPT-BRIAR.md	Pip	NEW	104	BotName	Can {BotName} draw the reeds? I draw them as a green scribble. Pebble says that isn't fair to the reeds.
+dlg.mq_briar_1.t3.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	64		Drawn. Reeds, more reeds, and one place where they look thinner.
+dlg.mq_briar_1.t4.brief.1	C1-SCRIPT-BRIAR.md	Pip	NEW	78		Grown-ups know things. Ask around? Somebody must remember the old way through.
+dlg.mq_briar_1.t4.ask.elder_moss.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	113		The reeds? Sit still long enough and you can hear water walking through them. Come and be still with me sometime.
+dlg.mq_briar_1.t4.ask.willow.1	C1-SCRIPT-BRIAR.md	Willow	NEW	118		A heron stands in the same gap in the reeds every morning. I've painted him there forty times and never asked him why.
+dlg.mq_briar_1.t4.ask.silas.1	C1-SCRIPT-BRIAR.md	Silas	NEW	126		(yawning) Old snags all along there. Herons perch on 'em, heading north at dawn. Wonder where they go. North's just more lake.
+dlg.mq_briar_1.t4.ask.old_gus.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	106		Ferried right through those reeds, years back. Never got lost. Ask the herons. I mean, ask me. Same thing.
+dlg.mq_briar_1.t4.ask.marigold.1	C1-SCRIPT-BRIAR.md	Marigold	NEW	112		I swim along the reeds every day! There's a cold spot where the water comes through. My toes know exactly where.
+dlg.mq_briar_1.t4.ask.biscuit.1	C1-SCRIPT-BRIAR.md	Biscuit	NEW	111		I keep well away from reeds. Fluff everywhere. Funny, though: crumbs I drop on the flats always drift that way.
+dlg.mq_briar_1.progress.1	C1-SCRIPT-BRIAR.md	Pebble	NEW	60		Are there frogs where you're going? Don't tell me. Tell Pip.
+dlg.mq_briar_1.ready.1	C1-SCRIPT-BRIAR.md	Pip	NEW	60		Did you find out? Tell us everything. Pebble, crayons ready!
+dlg.mq_briar_1.done.1	C1-SCRIPT-BRIAR.md	Pebble	NEW	60		My crayons! (she counts them) All here. Even the frog green.
+dlg.mq_briar_1.done.2	C1-SCRIPT-BRIAR.md	Pip	NEW	132		Herons, cold water, crumbs that drift. Three clues! And Master Cinder says he went through once, at night. He won't say more by day.
+dlg.mq_briar_1.done.3	C1-SCRIPT-BRIAR.md	Pip	NEW	63		Every time you find something, we draw the hole smaller. Go on!
+dlg.mq_briar_1.return.1	C1-SCRIPT-BRIAR.md	Pip	NEW	82		The hole on our map is getting smaller. Pebble drew a frog in it. A friendly frog.
+dlg.mq_briar_2.offer.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	98		The reeds, eh? The herons keep the old ferry road over them. They tell the hour by the rocks, too.
+dlg.mq_briar_2.offer.2	C1-SCRIPT-BRIAR.md	Old Gus	NEW	91		Have your Bot look at the south rocks and tell me what he sees. Then we'll talk about dawn.
+dlg.mq_briar_2.t1.done.1.f	C1-SCRIPT-BRIAR.md	Bot	NEW	98		A heron is standing on the shady side of the rocks. He is not doing anything. On purpose, I think.
+dlg.mq_briar_2.t1.done.1.u	C1-SCRIPT-BRIAR.md	Bot	NEW	71		No herons here right now. The rocks have a shady side and a sunny side.
+dlg.mq_briar_2.t2.brief.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	84		Dawn's when they go. Sit by the rocks early, quiet as you like, and watch which way.
+dlg.mq_briar_2.t2.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	52		The herons left together. North, low over the reeds.
+dlg.mq_briar_2.t3.brief.1	C1-SCRIPT-BRIAR.md	Silas	NEW	106		(yawning) Birdhouses? Built three. Getting them out there is the hard part. Mostly the staying-awake part.
+dlg.mq_briar_2.t3.brief.2	C1-SCRIPT-BRIAR.md	Silas	NEW	98		Wrens like a snag near moving water. Or I like thinking so. One on each snag along the heron road?
+dlg.mq_briar_2.t4.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	53		Three birdhouses up. They are level. I checked twice.
+dlg.mq_briar_2.t5.brief.1	C1-SCRIPT-BRIAR.md	Willow	NEW	119	BotName	You're watching the herons too? I paint the same one every day. Could {BotName} draw one flying? Mine only ever stands.
+dlg.mq_briar_2.t5.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	65		Heron, flying. Neck folded, legs trailing. I gave him a nice sky.
+dlg.mq_briar_2.t5.after.1	C1-SCRIPT-BRIAR.md	Willow	NEW	78		Oh. He's going somewhere. Mine never goes anywhere. I might let him, tomorrow.
+dlg.mq_briar_2.progress.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	43		Herons won't hurry for you. Neither will I.
+dlg.mq_briar_2.ready.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	26		Well? Which way'd they go?
+dlg.mq_briar_2.done.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	98		North over the reeds, low. That's the old ferry road. The herons kept it when we stopped using it.
+dlg.mq_briar_2.done.2	C1-SCRIPT-BRIAR.md	Old Gus	NEW	64		Never lost it myself, mind. Just misplaced it. For thirty years.
+dlg.mq_briar_2.done.3	C1-SCRIPT-BRIAR.md	Old Gus	NEW	53		Go and tell those kittens. They'll want it in crayon.
+dlg.mq_briar_2.return.1	C1-SCRIPT-BRIAR.md	Old Gus	NEW	50		Herons went over at dawn again. Right on the road.
+dlg.mq_briar_3.offer.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	108		The reeds aren't a wall, Skipper. They breathe. Be still enough and you can hear water walking through them.
+dlg.mq_briar_3.t1.done.2	C1-SCRIPT-BRIAR.md	Bot	NEW	126		I dreamed the reeds were breathing. Marigold was swimming through them. I do not know if robots dream. I wrote it down anyway.
+dlg.mq_briar_3.t2.brief.1	C1-SCRIPT-BRIAR.md	Marigold	NEW	96		The reeds? I swim along them every day. Come along, I'll show you the cold spot. Try to keep up!
+dlg.mq_briar_3.t2.wait.1	C1-SCRIPT-BRIAR.md	Marigold	NEW	46		I'll float here! Floating is half of swimming.
+dlg.mq_briar_3.t2.done.1	C1-SCRIPT-BRIAR.md	Marigold	NEW	74		Here! Cold water, coming through from the other side. My toes always know.
+dlg.mq_briar_3.t2.done.2	C1-SCRIPT-BRIAR.md	Bot	NEW	67		I cannot feel the water. I am taking Marigold's toes at their word.
+dlg.mq_briar_3.t3.brief.1	C1-SCRIPT-BRIAR.md	Biscuit	NEW	71		You want my crumbs? Oh, Skipper. Take the whole sack. Take two. Please.
+dlg.mq_briar_3.t4.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	77		The crumbs are drifting into the reeds. Slowly. The water is going somewhere.
+dlg.mq_briar_3.progress.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	56		No hurry. The reeds have been breathing for a long time.
+dlg.mq_briar_3.ready.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	47		You've been very still. I could tell from here.
+dlg.mq_briar_3.done.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	97		The water walks through the reeds, and the crumbs go with it. So there's a way. There always was.
+dlg.mq_briar_3.done.2	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	99		Forty summers I sat here and never thought to drop a crumb. (his tail swats a dragonfly) Excuse me.
+dlg.mq_briar_3.done.3	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	53		Tell Pip. Quietly at first. Then loudly, if you like.
+dlg.mq_briar_3.return.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	60		The crumbs went through again this morning. Mine, this time.
+dlg.mq_briar_4.greet.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	68		Good evening. The cape is for drama. The lantern is for… also drama.
+dlg.mq_briar_4.offer.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	101		You're asking about the reeds. I went through them once, when I was very small, and it was very dark.
+dlg.mq_briar_4.offer.2	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	88		There were lights. I followed them. That's all I remember, and nobody believes the rest.
+dlg.mq_briar_4.offer.3	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	89		I'll tell you more if you see me home past the landing. The water under it is very… dark.
+dlg.mq_briar_4.t1.wait.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	54		Slower, please. Not because I'm scared. For the drama.
+dlg.mq_briar_4.t1.done.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	111		There. That was the darkest bit. I'm fine. Ask Grandmother about that night. She remembers it better than I do.
+dlg.mq_briar_4.t2.brief.1	C1-SCRIPT-BRIAR.md	Grandmother Whiskers	NEW	99		Little Cinder? He came home soaked, going on about lights in the reeds. We thought he'd dreamed it.
+dlg.mq_briar_4.t2.brief.2	C1-SCRIPT-BRIAR.md	Grandmother Whiskers	NEW	78		It was summer, I remember. The fireflies were out. Funny, the things you keep.
+dlg.mq_briar_4.t3.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	79		The fireflies are thickest in one line over the reeds, where the water is open.
+dlg.mq_briar_4.t3.done.2	C1-SCRIPT-BRIAR.md	Bot	NEW	52		It is Firefly Night. There are a great many of them.
+dlg.mq_briar_4.t4.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	84		Drawn. A path of little lights, right through the reeds. I borrowed Pebble's yellow.
+dlg.mq_briar_4.progress.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	84		The fireflies come out after dark. So do I. That's the only thing we have in common.
+dlg.mq_briar_4.ready.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	44		You saw them? Tell me slowly. For the drama.
+dlg.mq_briar_4.done.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	79		A lane of fireflies over open water. That's what I followed. I didn't dream it.
+dlg.mq_briar_4.done.2	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	37		(quietly) Thank you for not laughing.
+dlg.mq_briar_4.done.3	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	85		There was something gold under the landing that night, too. But that's another story.
+dlg.mq_briar_4.return.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	57		Fireflies again tonight. I checked the lane. Still there.
+dlg.mq_briar_5.offer.1	C1-SCRIPT-BRIAR.md	Pip	REVISED	107		Herons fly over it, water goes through it, fireflies light it up. The way through is real. Now we prove it!
+dlg.mq_briar_5.offer.3	C1-SCRIPT-BRIAR.md	Pebble	REVISED	38		I'll hold the crayons. Someone has to.
+dlg.mq_briar_5.t3.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	72		A fish from the Reed Passage. By Pip's rule, that makes it a real place.
+dlg.mq_briar_5.t4.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	74		We are through. The lake keeps going on the other side. Of course it does.
+dlg.mq_briar_5.ready.1	C1-SCRIPT-BRIAR.md	Pip	NEW	89		Go tell Grandmother first! She'll want to hear it from you. We'll draw while you're gone.
+dlg.mq_briar_5.return.1	C1-SCRIPT-BRIAR.md	Pebble	NEW	71		I went in the reeds. Just a little way. With the frog-Bot. It was fine.
+dlg.sq_old_lantern.progress.1	C1-SCRIPT-BRIAR.md	Master Cinder	NEW	60		He comes up late. I'll be out anyway. I'm always out anyway.
+dlg.sq_lily_queen.done.1	C1-SCRIPT-BRIAR.md	Willow	NEW	92		You saw her. (putting the brush down) I don't need to paint that one. I'll just remember it.
+dlg.sq_biscuit.t2.brief.1	C1-SCRIPT-BRIAR.md	Biscuit	REVISED	95		Sunday cookout, I'm bringing bread. Bring something too, so I'm not the only one with a basket.
+dlg.sq_marigold.t1.done.1	C1-SCRIPT-BRIAR.md	Marigold	NEW	85		Dry-ish ears! Nearly. Would you ask Grandmother for a towel? She has the fluffy ones.
+dlg.sq_marigold.t2.brief.1	C1-SCRIPT-BRIAR.md	Grandmother Whiskers	NEW	105		For Marigold? Of course. She swims in the lake every day and then runs from a drizzle. Take the blue one.
+dlg.sq_old_gus.t1.done.1	C1-SCRIPT-BRIAR.md	Bot	NEW	79		Recorded. One loon, calling across the water. I think it was asking a question.
+dlg.sq_old_gus.done.1	C1-SCRIPT-BRIAR.md	Old Gus	REVISED	85		That's him. That's a loon. (quiet) Thank you. Take the bell; I don't ring it anymore.
+dlg.elder_moss.befriend.1	C1-SCRIPT-BRIAR.md	Elder Moss	NEW	103		Some evenings I float a candle on the water. Take one. Light it when you've forgotten how to sit still.
+dlg.silas.befriend.1	C1-SCRIPT-BRIAR.md	Silas	NEW	96		(yawning) Made you a tiny birdhouse. For your boat. Nobody'll live in it, but it'll feel wanted.
+dlg.pip_pebble.befriend.1	C1-SCRIPT-BRIAR.md	Pebble	REVISED	102		We made you a copy of our map. With the passage on it. And a frog in the corner. It's a friendly frog.
+dlg.mq_cedar_1.offer.3	C2-SCRIPT-CEDAR.md	Doc Barnaby	REVISED	109		Here's how I've been sending them. Follow my directions and see where you end up. Then you'll see my problem.
+dlg.mq_cedar_1.accept.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	67		Leaning cypress, red float, old piling. Can't miss it. Well. I can.
+dlg.mq_cedar_1.t1.wp1.1	C2-SCRIPT-CEDAR.md	Bot	NEW	68		Landmark one: a leaning cypress. It is leaning exactly as described.
+dlg.mq_cedar_1.t1.wp2.1	C2-SCRIPT-CEDAR.md	Bot	NEW	42		Landmark two: a red float. It is very red.
+dlg.mq_cedar_1.t1.wp3.1	C2-SCRIPT-CEDAR.md	Bot	NEW	93		Landmark three: an old piling. There is no jug. There is a lot of water where a jug could be.
+dlg.mq_cedar_1.t2.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	98		There is a rope scuff on the piling. Something was tied here for a long time, and then it was not.
+dlg.mq_cedar_1.t3.brief.1	C2-SCRIPT-CEDAR.md	Patch	NEW	91		My box of lost things? Sure! Lures, a sock, a teapot lid… and a cork with blue paint on it.
+dlg.mq_cedar_1.t3.brief.2	C2-SCRIPT-CEDAR.md	Patch	NEW	94		It's Doc's, isn't it. Take it to him. Everything goes back where it came from. That's my rule.
+dlg.mq_cedar_1.t4.brief.1	C2-SCRIPT-CEDAR.md	Bot	NEW	73		If the catfish pool is still by the old piling, a line there will say so.
+dlg.mq_cedar_1.t4.done.1.f	C2-SCRIPT-CEDAR.md	Bot	NEW	81		The line came up light. If there was a catfish pool here, the catfish have moved.
+dlg.mq_cedar_1.t4.done.1.u	C2-SCRIPT-CEDAR.md	Bot	NEW	73		A few catfish. Fewer than Doc promised. I think the pool is drifting too.
+dlg.mq_cedar_1.progress.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	69		Take your time! I've been wrong for a month. Another hour won't hurt.
+dlg.mq_cedar_1.ready.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	43		Well? Is my old spot still good? Be gentle.
+dlg.mq_cedar_1.done.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	116		That's off my jug! So the current took it. And the fish didn't wait around for it to come back. Ha! Can't blame 'em.
+dlg.mq_cedar_1.done.2	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	117		Folks here notice things. Maeve watches her buoys, Belle watches the pecans, Luz the pool at night. Ask what's moved.
+dlg.mq_cedar_1.done.3	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	46		Me, I'll be right here. Checking three gauges.
+dlg.mq_cedar_1.return.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	65		Still sending folks the long way round. Nobody's complained. Yet.
+dlg.mq_cedar_2.offer.2	C2-SCRIPT-CEDAR.md	Captain Maeve	REVISED	77		Slow, mind. And one of them's wandered off. Everything's wandering this year.
+dlg.mq_cedar_2.t1.too_fast.1	C2-SCRIPT-CEDAR.md	Captain Maeve	NEW	70		Whoa there! Slow turns. The buoys aren't going anywhere. Well. One is.
+dlg.mq_cedar_2.t1.done.1	C2-SCRIPT-CEDAR.md	Captain Maeve	REVISED	53		Lovely line! You've got whisker-sense for open water.
+dlg.mq_cedar_2.t2.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	82		Practice buoy recovered. Its shackle is worn through. It was not the buoy's fault.
+dlg.mq_cedar_2.t3.brief.1	C2-SCRIPT-CEDAR.md	Sparky	NEW	80		A buoy with a bad shackle! Give it here. I've got one that doesn't squeak. Much.
+dlg.mq_cedar_2.t3.done.1	C2-SCRIPT-CEDAR.md	Sparky	NEW	59		(clank, whirr) HA! Fixed! (much quieter) Sorry. It's fixed.
+dlg.mq_cedar_2.t4.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	60		Buoy four is back on its mark. It is standing very straight.
+dlg.mq_cedar_2.t5.brief.1	C2-SCRIPT-CEDAR.md	Kit	REVISED	93		Ranger loop! Follow me: flats, coves, landing. I say "all clear" at each one. You say it too!
+dlg.mq_cedar_2.t5.wait.1	C2-SCRIPT-CEDAR.md	Kit	NEW	44		Waiting! Rangers wait. It's in the handbook.
+dlg.mq_cedar_2.progress.1	C2-SCRIPT-CEDAR.md	Captain Maeve	NEW	64		No rush. I've never once rushed, and look how well I turned out.
+dlg.mq_cedar_2.ready.1	C2-SCRIPT-CEDAR.md	Captain Maeve	NEW	47		There's my student. How'd the course treat you?
+dlg.mq_cedar_2.done.1	C2-SCRIPT-CEDAR.md	Captain Maeve	NEW	72		Buoys back, course clear, Kit's practiced. And you went slow. I watched.
+dlg.mq_cedar_2.done.2	C2-SCRIPT-CEDAR.md	Captain Maeve	NEW	112		That buoy didn't wander by itself, you know. The current's pulling harder toward the riprap this year. Tell Doc.
+dlg.mq_cedar_2.done.3	C2-SCRIPT-CEDAR.md	Captain Maeve	REVISED	58		Have my whistle. Blow it whenever you're tempted to hurry.
+dlg.mq_cedar_2.return.1	C2-SCRIPT-CEDAR.md	Captain Maeve	NEW	41		Buoys are holding. I checked them slowly.
+dlg.mq_cedar_3.offer.1	C2-SCRIPT-CEDAR.md	Belle Pecan	REVISED	93		My pecan trees shade the flooded shoreline. Catch a fish under them so I know they're useful.
+dlg.mq_cedar_3.offer.2	C2-SCRIPT-CEDAR.md	Belle Pecan	REVISED	56		Afternoon's best, sugar. That's when the shade's widest.
+dlg.mq_cedar_3.t1.done.2	C2-SCRIPT-CEDAR.md	Belle Pecan	NEW	69		Now don't you eat it! Show Dr. Alder. She draws every fish she meets.
+dlg.mq_cedar_3.t2.brief.1	C2-SCRIPT-CEDAR.md	Dr. Alder	NEW	89		Hold it still. (she sketches fast) Thirteen fin rays. Lovely. I'll call it Aunt Hortense.
+dlg.mq_cedar_3.t2.brief.2	C2-SCRIPT-CEDAR.md	Dr. Alder	NEW	97		From the shade, you say? Then they've moved in from the old pool. I've been hearing it for weeks.
+dlg.mq_cedar_3.t2.brief.3	C2-SCRIPT-CEDAR.md	Dr. Alder	NEW	63		Let her go back under the pecans, please. That's her house now.
+dlg.mq_cedar_3.t3.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	47		Released. She did not look back. Fish never do.
+dlg.mq_cedar_3.t4.brief.1	C2-SCRIPT-CEDAR.md	Dr. Alder	NEW	113	BotName	The drum grunt at dusk, down in the basin. That's how I count them. If {BotName} can draw a sound, draw that one.
+dlg.mq_cedar_3.t4.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	88		Drawn. One drum, grunting. I drew the grunt as a little cloud. Dr. Alder may correct me.
+dlg.mq_cedar_3.t4.after.1	C2-SCRIPT-CEDAR.md	Dr. Alder	NEW	72		A cloud. That's exactly what it sounds like. Aunt Beatrix would approve.
+dlg.mq_cedar_3.t5.greet.1	C2-SCRIPT-CEDAR.md	Quill	NEW	57		Ah, a listener! Sit, sit. I'll be brief. I'm never brief.
+dlg.mq_cedar_3.t5.brief.1	C2-SCRIPT-CEDAR.md	Quill	NEW	72		I wrote this last week and I don't know what it means. Perhaps you will.
+dlg.mq_cedar_3.t5.brief.2	C2-SCRIPT-CEDAR.md	Quill	NEW	107		"Blue sat thirty years where the catfish slept. It walked off with the water, and the loud stones kept it."
+dlg.mq_cedar_3.t5.hint1.1	C2-SCRIPT-CEDAR.md	Bot	NEW	52		I think Quill means a place where the water is loud.
+dlg.mq_cedar_3.t5.hint2.1	C2-SCRIPT-CEDAR.md	Bot	NEW	85		Loud water and stones. I think it is near Dam riprap. We can look from the safe side.
+dlg.mq_cedar_3.t5.hint3.1	C2-SCRIPT-CEDAR.md	Bot	NEW	64		I have marked the spot on the chart. I hope Quill does not mind.
+dlg.mq_cedar_3.t5.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	113		There is something blue under the stones, far off. The current is strong there. We should tell Doc, not touch it.
+dlg.mq_cedar_3.progress.1	C2-SCRIPT-CEDAR.md	Belle Pecan	NEW	39		Pecan for the road? Pecan for the road.
+dlg.mq_cedar_3.ready.1	C2-SCRIPT-CEDAR.md	Belle Pecan	NEW	61		Sugar! You're back. Tell me everything, slowly, I'm shelling.
+dlg.mq_cedar_3.done.1	C2-SCRIPT-CEDAR.md	Belle Pecan	NEW	105		So the fish moved under my trees, Dr. Alder heard the drum move too, and Quill's poem is about Doc's jug!
+dlg.mq_cedar_3.done.2	C2-SCRIPT-CEDAR.md	Belle Pecan	NEW	69		Everyone's been noticing. Nobody's been saying. That's Cedar for you.
+dlg.mq_cedar_3.done.3	C2-SCRIPT-CEDAR.md	Belle Pecan	REVISED	66		Here's a charm for your trouble. Not the recipe. Never the recipe.
+dlg.belle_pecan.greet.cookout.1	C2-SCRIPT-CEDAR.md	Belle Pecan	REVISED	82		Pie for everyone! You came! And you didn't ask for the recipe. You're my favorite.
+dlg.mq_cedar_3.return.1	C2-SCRIPT-CEDAR.md	Belle Pecan	NEW	44		Shade's wide today. A fish under every tree.
+dlg.mq_cedar_4.offer.2	C2-SCRIPT-CEDAR.md	Señora Luz	REVISED	68		The pool has been restless. I'd like to see its edges with a friend.
+dlg.mq_cedar_4.t1.done.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	44		Two bright. One dark. The pool is not happy.
+dlg.mq_cedar_4.t2.brief.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	91		Doc keeps lamp oil at the marina. Would you bring me some? I don't leave the pool at night.
+dlg.mq_cedar_4.t2.done.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	NEW	93		Lamp oil? For Luz? Take the good can. And say the jug's still missing. Luz will want to know.
+dlg.mq_cedar_4.t4.done.3	C2-SCRIPT-CEDAR.md	Hank Mudpaw	NEW	107		Cats used to bite thick in the pool. Now it's the channels and the stony side. Pool's walked off. Tell Luz.
+dlg.mq_cedar_4.progress.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	48		The pool will wait. So will I. I'm good at both.
+dlg.mq_cedar_4.ready.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	31		You're back. The lamps told me.
+dlg.mq_cedar_4.done.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	110		The lamps are lit, and Hank says the fish have moved toward the stones. Then my barrier should move with them.
+dlg.mq_cedar_4.done.2	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	45		Tell Doc. Gently. He's fond of that old pool.
+dlg.mq_cedar_4.return.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	39		Lamps bright. The pool is calm tonight.
+dlg.mq_cedar_5.offer.1	C2-SCRIPT-CEDAR.md	Doc Barnaby	REVISED	105		Maeve says the current's stronger, Hank says the fish moved, and Quill wrote a poem about my jug. A poem!
+dlg.mq_cedar_5.t2.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	73		Blue jug recovered. It is heavier than it looks. It has had an adventure.
+dlg.mq_cedar_5.t2.done.2	C2-SCRIPT-CEDAR.md	Bot	NEW	70		The fish are where Hank said now. I think the jug should go there too.
+dlg.mq_cedar_5.t3.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	43		Jug set. It bobs. It is a very good bobber.
+dlg.sq_spillway_monster.t1.done.1	C2-SCRIPT-CEDAR.md	Señora Luz	NEW	74		Oh. Oh, look at the size of you. (starting to hum) Stay a moment, Skipper?
+dlg.sq_leviathan.progress.1	C2-SCRIPT-CEDAR.md	Hank Mudpaw	NEW	64		Rain first. Then late. Then luck. Don't tell anyone I said luck.
+dlg.sq_guardian.t2.brief.1	C2-SCRIPT-CEDAR.md	Bot	NEW	52		Shall I draw it? Quill will want the whiskers right.
+dlg.sq_guardian.t2.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	37		Drawn. The whiskers took the longest.
+dlg.sq_kit.t1.done.1	C2-SCRIPT-CEDAR.md	Kit	NEW	65		You did every step! I'm a ranger! I'm a— (splash) …I tipped over.
+dlg.sq_kit.t2.wait.1	C2-SCRIPT-CEDAR.md	Kit	NEW	35		Paddling! Paddling. Mostly bailing.
+dlg.sq_patch.offer.1	C2-SCRIPT-CEDAR.md	Patch	REVISED	105		I found a treasure map in my box. It's in MY writing. Kitten me hid something and wrote riddles about it.
+dlg.sq_patch.offer.2	C2-SCRIPT-CEDAR.md	Patch	REVISED	34		I don't remember a thing. Help me?
+dlg.sq_patch.t1.r1.1	C2-SCRIPT-CEDAR.md	Patch	NEW	46		First one says: "Where the trees drop snacks."
+dlg.sq_patch.t1.r1.hint1.1	C2-SCRIPT-CEDAR.md	Bot	NEW	51		Snacks from trees. I think kitten Patch meant nuts.
+dlg.sq_patch.t1.r1.hint2.1	C2-SCRIPT-CEDAR.md	Bot	NEW	53		Belle's pecan trees. I think it is Flooded shoreline.
+dlg.sq_patch.t1.r2.1	C2-SCRIPT-CEDAR.md	Patch	NEW	58		Second: "Where the grumpy one fishes." Kitten me was rude.
+dlg.sq_patch.t1.r2.hint1.1	C2-SCRIPT-CEDAR.md	Bot	NEW	50		Someone grumpy who fishes. Only at night, I think.
+dlg.sq_patch.t1.r2.hint2.1	C2-SCRIPT-CEDAR.md	Bot	NEW	54		Hank fishes Creek channels. I think that is the place.
+dlg.sq_patch.t1.r3.1	C2-SCRIPT-CEDAR.md	Patch	NEW	68		Last one: "Where I live." …Oh. Kitten me wasn't very good at hiding.
+dlg.sq_patch.t1.r3.hint1.1	C2-SCRIPT-CEDAR.md	Bot	NEW	54		Where Patch lives. He is usually in Clear Creek coves.
+dlg.sq_patch.t1.hint3.1	C2-SCRIPT-CEDAR.md	Bot	NEW	60		I have marked it on the chart. Kitten Patch will never know.
+dlg.sq_patch.t2.done.1	C2-SCRIPT-CEDAR.md	Bot	NEW	87		Treasure recovered. It is a spoon. It is old. It has a very small name scratched on it.
+dlg.sparky.befriend.1	C2-SCRIPT-CEDAR.md	Sparky	REVISED	95		Found a spare gear in that buoy! HA! (much quieter) Sorry. It was extra. Probably. Have a gear.
+dlg.dr_alder.befriend.1	C2-SCRIPT-CEDAR.md	Dr. Alder	REVISED	86		Take my old notebook. Every page has a fish and an aunt. Aunt Beatrix is on page four.
+dlg.mq_flathead_1.accept.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	100		Try it my way first. Forty feet, right after my afternoon nap. If it works for you, I'll eat my hat.
+dlg.mq_flathead_1.t1.done.1.f	C3-SCRIPT-FLATHEAD.md	Bot	NEW	85		No cold-water fish at forty feet this afternoon. The note did not work for us either.
+dlg.mq_flathead_1.t1.done.1.u	C3-SCRIPT-FLATHEAD.md	Bot	NEW	80		One cold-water fish at forty feet. Just one. I do not think that is "every day".
+dlg.mq_flathead_1.t2.brief.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	117		Nothing? Ho! Told you. Come in, the stove's yours. Cook whatever you like and I'll tell you a story while it bubbles.
+dlg.mq_flathead_1.t2.done.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	104		Now that's a supper. Bramble's out on the flats freezing again. Run a slice of pie out there, would you?
+dlg.mq_flathead_1.t3.done.1	C3-SCRIPT-FLATHEAD.md	Bramble	NEW	69		Pie! Warm pie! (muffled) Data: pie works. Tell the Captain thank you.
+dlg.mq_flathead_1.t4.brief.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	108		Every newcomer signs my guestbook. You draw? Even better! Draw the wind in the larches. Nobody's managed it.
+dlg.mq_flathead_1.t4.done.1	C3-SCRIPT-FLATHEAD.md	Bot	NEW	87		Drawn. Wind is hard to draw. I drew the larches leaning and the needles going sideways.
+dlg.mq_flathead_1.progress.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	91		Take your time! I've got stories enough to fill it. Have I told you the one about the boot?
+dlg.mq_flathead_1.ready.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	39		Ho! You're back! Sit, sit. Where was I?
+dlg.mq_flathead_1.done.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	81		Pie delivered, guestbook signed, and my note's no good. Ho-ho! Best day in weeks!
+dlg.mq_flathead_1.done.2	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	102		Ask around. Dakota knows the wind, Freya knows the light, and my nephew knows every story I ever told.
+dlg.mq_flathead_1.done.3	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	45		Somebody out there knows where my trout went.
+dlg.mq_flathead_2.offer.2	C3-SCRIPT-FLATHEAD.md	Dakota	REVISED	74		Huck's trout? Wind's been pushing everything around this summer. Come see.
+dlg.mq_flathead_2.t1.wait.1	C3-SCRIPT-FLATHEAD.md	Dakota	NEW	46		Take your time, partner. Wind'll wait. Mostly.
+dlg.mq_flathead_2.t1.done.2	C3-SCRIPT-FLATHEAD.md	Dakota	NEW	85		Mitzi studies this stuff. Wind and cold and such. Look for the cat in three sweaters.
+dlg.mq_flathead_2.t2.brief.1	C3-SCRIPT-FLATHEAD.md	Mitzi	NEW	91		Wind and sun stir the warm top water. The cold sits underneath, higher or lower, depending.
+dlg.mq_flathead_2.t2.brief.2	C3-SCRIPT-FLATHEAD.md	Mitzi	NEW	114		Here, borrow my scanner. Your Bot can listen for where the cold starts. Keep it as long as you like. I have three.
+dlg.mq_flathead_2.t4.brief.2	C3-SCRIPT-FLATHEAD.md	Torvald	REVISED	110		Old Silverhead lives where the cold is. Set a line down in it in the trench. Your little deckhand can find it.
+dlg.mq_flathead_2.t4.done.2	C3-SCRIPT-FLATHEAD.md	Torvald	NEW	109		Shallowest in the morning, deepest after supper. Fish follow it. Always have. Huck just fishes after his nap.
+dlg.mq_flathead_2.progress.1	C3-SCRIPT-FLATHEAD.md	Dakota	NEW	51		Easy does it. Wind's in no hurry, and neither am I.
+dlg.mq_flathead_2.ready.1	C3-SCRIPT-FLATHEAD.md	Dakota	NEW	32		Howdy. Find what you were after?
+dlg.mq_flathead_2.done.1	C3-SCRIPT-FLATHEAD.md	Dakota	NEW	117		So the wind stirs the top, the cold sits under, and it rides up and down all day. Huck's been fishing the wrong hour.
+dlg.mq_flathead_2.done.2	C3-SCRIPT-FLATHEAD.md	Dakota	NEW	73		Tell him gentle. He's proud of that note. Tied it down twice, same as me.
+dlg.dakota.befriend.1	C3-SCRIPT-FLATHEAD.md	Dakota	REVISED	54		Now that's a crossing. Wear this pennant on your boat.
+dlg.torvald.return.1	C3-SCRIPT-FLATHEAD.md	Torvald	NEW	50		Out again. The cold's where it should be. So am I.
+dlg.mq_flathead_3.offer.2	C3-SCRIPT-FLATHEAD.md	Freya	REVISED	94		I've photographed trout rising there every summer. This summer, not one. I'd like to know why.
+dlg.mq_flathead_3.t1.done.2	C3-SCRIPT-FLATHEAD.md	Freya	NEW	59		Oh no. I didn't forget it. I dropped it. It's in the inlet.
+dlg.mq_flathead_3.t2.done.1	C3-SCRIPT-FLATHEAD.md	Bot	NEW	58		Lens cap recovered. It was under a stone. It is very cold.
+dlg.mq_flathead_3.t3.done.2	C3-SCRIPT-FLATHEAD.md	Bot	NEW	96		I dreamed the cold water was a blanket and the trout were under it. It was a very orderly dream.
+dlg.mq_flathead_3.t4.brief.2	C3-SCRIPT-FLATHEAD.md	Ingrid	REVISED	65		Bring me a live trout. I carve from what I see, not from stories.
+dlg.mq_flathead_3.t4.done.1	C3-SCRIPT-FLATHEAD.md	Ingrid	NEW	117		Good shape. Very good shape. (she turns it to the light) Look at that jaw. This one goes down when the top gets warm.
+dlg.mq_flathead_3.t4.done.2	C3-SCRIPT-FLATHEAD.md	Ingrid	NEW	99		Tell the Captain his trout didn't leave. They went down. Let it go now, please. I have what I need.
+dlg.ingrid.befriend.1	C3-SCRIPT-FLATHEAD.md	Ingrid	REVISED	63		Here. A trout I made you. From life. That is a big talk for me.
+dlg.mq_flathead_3.progress.1	C3-SCRIPT-FLATHEAD.md	Freya	NEW	46		Hold still! …No, not you. The light. Carry on.
+dlg.mq_flathead_3.ready.1	C3-SCRIPT-FLATHEAD.md	Freya	NEW	36		Hi! Did you find out about my trout?
+dlg.mq_flathead_3.done.1	C3-SCRIPT-FLATHEAD.md	Freya	NEW	111		Bramble's coldest by the inlet, Ingrid says the trout go down, and my lens cap was freezing. The cold's moving!
+dlg.mq_flathead_3.done.2	C3-SCRIPT-FLATHEAD.md	Freya	NEW	113		I want a photo of the Captain's face when you tell him. Here, for your trouble. And my cap. Thank you for my cap.
+dlg.mq_flathead_3.return.1	C3-SCRIPT-FLATHEAD.md	Freya	NEW	73		The light's nearly right. I'll wait. I'm good at waiting and bad at caps.
+dlg.mq_flathead_4.offer.2	C3-SCRIPT-FLATHEAD.md	Bjorn	REVISED	94		Uncle's stories always have the answer in them somewhere. He just tells it in the wrong order.
+dlg.mq_flathead_4.t1.done.2	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	102		Willa wove his oldest notes into a basket lid, years ago. For safekeeping. Ask Willa about the basket?
+dlg.mq_flathead_4.t2.done.2	C3-SCRIPT-FLATHEAD.md	Willa Larch	NEW	126		The old basket? Here, careful, the lid's the important part, it says "Forty feet in summer. Deeper when Old Bull goes deeper."
+dlg.mq_flathead_4.t2.done.3	C3-SCRIPT-FLATHEAD.md	Willa Larch	NEW	97		That's the Captain's writing, it's terrible, and Old Bull's a bull trout, Eli knows them, go, go!
+dlg.willa_larch.befriend.1	C3-SCRIPT-FLATHEAD.md	Willa Larch	REVISED	78		There! A needle basket. I made it while you were out, I'm slow but I'm chatty.
+dlg.mq_flathead_4.t3.done.1	C3-SCRIPT-FLATHEAD.md	Bot	NEW	37	depth_ft	That bull trout was at {depth_ft} ft.
+dlg.mq_flathead_4.progress.1	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	53		Uncle's telling the boot part again. You've got time.
+dlg.mq_flathead_4.ready.1	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	19		Well? Was he right?
+dlg.mq_flathead_4.done.1	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	81		"Deeper when Old Bull goes deeper." He wrote it down thirty years ago and forgot.
+dlg.mq_flathead_4.done.2	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	78		So he was right. And wrong. He's going to love that. Don't tell him I said so.
+dlg.mq_flathead_4.return.1	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	74		Uncle's telling the basket story now. It's already longer than the basket.
+dlg.mq_flathead_5.offer.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	121		Ho-ho! Everyone's been in here telling me things! The cold moves, trout go down, Old Bull goes deeper. In MY handwriting!
+dlg.mq_flathead_5.offer.3	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	73		Two readings, then! Mitzi left a spare scanner here in case you need one.
+dlg.mq_flathead_5.t4.brief.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	112		A cold-water fish! Into the smoker with a trout, and I'll show you Glacial Smoked Trout. Then we write the note.
+dlg.mq_flathead_5.t4.done.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	54		Smells like thirty winters. Ho-ho! Now. Sit. The note.
+dlg.sq_glacial_phantom.progress.1	C3-SCRIPT-FLATHEAD.md	Freya	NEW	90		Dawn, snow mist, and the cold just right. It's a lot to ask of a morning. Mornings manage.
+dlg.sq_whopper.t2.brief.1	C3-SCRIPT-FLATHEAD.md	Bjorn	NEW	50		You got it?! Outpost. Now. I want to see his face.
+dlg.sq_whopper.t2.done.1	C3-SCRIPT-FLATHEAD.md	Captain Huckleberry	NEW	57		HO-HO-HO! The Whopper! Did it wink? It winked, didn't it!
+dlg.sq_mitzi.t2.brief.1	C3-SCRIPT-FLATHEAD.md	Sora	NEW	109		The caldera's cold layer? It moves, yes. Higher in the morning, lower at night. I've charted it eleven times.
+dlg.sq_bramble.offer.1	C3-SCRIPT-FLATHEAD.md	Bramble	REVISED	110		I've heard of a cocoa on the caldera that's best on foggy mornings. Bring me a cup? For science. Warm science.
+dlg.sq_bramble.t1.brief.1	C3-SCRIPT-FLATHEAD.md	Ashby	NEW	98		Cocoa for a cold friend? Say no more. This thermos keeps it hot for a week. I've tested it on fog.
+dlg.sq_bramble.done.1	C3-SCRIPT-FLATHEAD.md	Bramble	REVISED	55		Data recorded: cocoa works. Take a mitten. I have nine.
+dlg.mq_crater_1.offer.3	C4-SCRIPT-CRATER.md	Sora	REVISED	105		Before we wait, learn the water. There are safe coves around the rim. You'll want one when the fog comes.
+dlg.mq_crater_1.accept.1	C4-SCRIPT-CRATER.md	Sora	NEW	80		Good. The coves are on your chart. Go gently. The water is deeper than it looks.
+dlg.mq_crater_1.t1.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	100		All the safe coves are on our chart now. I like knowing where to go if the weather changes its mind.
+dlg.mq_crater_1.t2.brief.1	C4-SCRIPT-CRATER.md	Sora	NEW	113		Now draw the marker for me. From the dock, as you see it. I want to know if your eyes find the same hole mine do.
+dlg.mq_crater_1.t2.done.1.f	C4-SCRIPT-CRATER.md	Bot	NEW	54		Drawn. A post, a ring on top, and a great deal of fog.
+dlg.mq_crater_1.t2.done.1.u	C4-SCRIPT-CRATER.md	Bot	NEW	61		Drawn. A post with a ring on top. It is too far away to read.
+dlg.mq_crater_1.t3.brief.1	C4-SCRIPT-CRATER.md	Sora	NEW	86		Same hole. Good. Ember keeps a lookout log. She'll tell you she's the lookout. She is.
+dlg.mq_crater_1.t3.done.2	C4-SCRIPT-CRATER.md	Ember	NEW	123		My log says the fog comes in from the springs side. And on clear nights the marker winks. Nobody believes the winking part.
+dlg.mq_crater_1.t3.done.3	C4-SCRIPT-CRATER.md	Ember	NEW	46		Write that down. In ink. Then they'll have to.
+dlg.mq_crater_1.t4.brief.1	C4-SCRIPT-CRATER.md	Bot	NEW	71		Sora asked for her depths too. I will listen to the deep water for her.
+dlg.mq_crater_1.t4.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	94		I have the depths. Sora will want them in her own handwriting, so I will read them out slowly.
+dlg.mq_crater_1.progress.1	C4-SCRIPT-CRATER.md	Sora	NEW	63		No hurry. The marker has been out there longer than both of us.
+dlg.mq_crater_1.ready.1	C4-SCRIPT-CRATER.md	Sora	NEW	32		Skipper. What did the water say?
+dlg.mq_crater_1.done.1	C4-SCRIPT-CRATER.md	Sora	NEW	103		Coves, depths, and a drawing with the same hole as my chart. Good. Then we agree on what we don't know.
+dlg.mq_crater_1.done.2	C4-SCRIPT-CRATER.md	Sora	NEW	104		The others on the caldera will ask for help. Help them. Everything here touches the fog sooner or later.
+dlg.mq_crater_1.return.1	C4-SCRIPT-CRATER.md	Sora	NEW	57		The hole is still there. I've stopped minding it. Mostly.
+dlg.mq_crater_2.t1.done.2	C4-SCRIPT-CRATER.md	Nyx	NEW	122		Guests want a warm cup when they arrive. Ashby has wanted a savory one for ages. Sora's broth, apparently. Bring one over?
+dlg.mq_crater_2.t3.brief.2	C4-SCRIPT-CRATER.md	Fumi	NEW	118		Nyx asked me for lanterns for the bathhouse walk. I made them. Hanging them is the part I'm bad at. Too much sneezing.
+dlg.mq_crater_2.t3.brief.3	C4-SCRIPT-CRATER.md	Fumi	NEW	49		After dark, please. Lanterns are shy in daylight.
+dlg.mq_crater_2.t3.done.1	C4-SCRIPT-CRATER.md	Fumi	NEW	92		There. Every one straight. Mine are never straight. (sneeze) Ha! Now one of them is crooked.
+dlg.mq_crater_2.t4.brief.1	C4-SCRIPT-CRATER.md	Nyx	NEW	121		The walk is lit. One last thing. Come sit in the springs at first light and watch the water. Say nothing. You'll see why.
+dlg.mq_crater_2.t4.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	98		Steam is rising off the springs and drifting out over the caldera. It looks like the start of fog.
+dlg.mq_crater_2.t4.done.2	C4-SCRIPT-CRATER.md	Bot	NEW	70		The water here is warmer than the air. I can feel it through the deck.
+dlg.mq_crater_2.progress.1	C4-SCRIPT-CRATER.md	Nyx	NEW	48		Quietly, please. The bathhouse has a reputation.
+dlg.mq_crater_2.ready.1	C4-SCRIPT-CRATER.md	Nyx	NEW	57		You've been sitting very still. Good. Come in. Carefully.
+dlg.mq_crater_2.done.1	C4-SCRIPT-CRATER.md	Nyx	NEW	110		The springs breathe all night, and the breath drifts out over the water. I think Sora's fog starts in my bath.
+dlg.mq_crater_2.done.2	C4-SCRIPT-CRATER.md	Nyx	NEW	110		Tell her. She'll pretend she knew. (she almost smiles) The lanterns stay lit now. For the guests. And for you.
+dlg.mq_crater_2.return.1	C4-SCRIPT-CRATER.md	Nyx	NEW	58		Paws in. Don't splash. I see you thinking about splashing.
+dlg.mq_crater_3.t1.done.2	C4-SCRIPT-CRATER.md	Ignis	NEW	93		I dive here every day. Be my buddy? Buddies follow buddies. That's the rule. I made the rule.
+dlg.mq_crater_3.t2.wait.1	C4-SCRIPT-CRATER.md	Ignis	NEW	52		(surfacing) Buddy check! Still there? Good! (splash)
+dlg.mq_crater_3.t2.done.1	C4-SCRIPT-CRATER.md	Ignis	NEW	95		Best buddy ever. (whispering) Look. The pumice floated off the shelf again. Bea will want that.
+dlg.mq_crater_3.t3.retrieve.1	C4-SCRIPT-CRATER.md	Bot	NEW	73		Got it. It is a stone that floats. I am choosing not to think about that.
+dlg.mq_crater_3.t3.done.3	C4-SCRIPT-CRATER.md	Basalt Bea	NEW	101		Trade you. A glass pebble. I found it under the survey marker once. Don't ask what I was doing there.
+dlg.mq_crater_3.progress.1	C4-SCRIPT-CRATER.md	Ignis	NEW	53		(whispering) Take your time. (loudly) TAKE YOUR TIME!
+dlg.mq_crater_3.ready.1	C4-SCRIPT-CRATER.md	Ignis	NEW	35		BUDDY! (whisper) Hi. How did it go?
+dlg.mq_crater_3.done.1	C4-SCRIPT-CRATER.md	Ignis	NEW	118		Glass shore, floating stones, and a fish that goes home again. This is the BEST lake. (whisper) Don't tell the others.
+dlg.mq_crater_3.done.2	C4-SCRIPT-CRATER.md	Ignis	NEW	104		Bea found glass under the marker. UNDER the marker! Somebody should look. Not me. I'm busy being amazed.
+dlg.tamsin.befriend.1	C4-SCRIPT-CRATER.md	Tamsin	REVISED	73		The water's in good paws. Wear this pin. (she looks down) Ignore my paws.
+dlg.mq_crater_4.t1.done.2	C4-SCRIPT-CRATER.md	Ember	NEW	98		Next. Juno says the water shows the sky. Juno says a lot of things. Check, please. Lookouts check.
+dlg.mq_crater_4.t2.done.2	C4-SCRIPT-CRATER.md	Juno	NEW	102		Now stars. Real ones, at night. Draw them for me? I'll be asleep. I'm always asleep for the good part.
+dlg.mq_crater_4.t3.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	64		Drawn. Every star, twice. Once up, once down. I ran out of dots.
+dlg.mq_crater_4.t3.after.1	C4-SCRIPT-CRATER.md	Juno	NEW	106		Twice! I KNEW it. (she squints) Wait. There's one down here that isn't up there. Show Sora. Show everyone.
+dlg.mist.befriend.1	C4-SCRIPT-CRATER.md	Mist	REVISED	61		(whisper) Take the poem. I know it by heart. (sneeze) …sorry.
+dlg.mq_crater_4.progress.1	C4-SCRIPT-CRATER.md	Ember	NEW	75		Lookout status: waiting. Waiting is most of lookout. Nobody tells you that.
+dlg.mq_crater_4.ready.1	C4-SCRIPT-CRATER.md	Ember	NEW	39		Report, please! Use your lookout voice!
+dlg.mq_crater_4.done.1	C4-SCRIPT-CRATER.md	Ember	NEW	112		The water shows the sky. The stars come twice. Something warm walks in the fog. My log has never been this good.
+dlg.mq_crater_4.done.2	C4-SCRIPT-CRATER.md	Ember	NEW	73		Official lookout finding: Sora's marker is weird. In a good way. I think.
+dlg.ember.after_ch4.1	C4-SCRIPT-CRATER.md	Ember	NEW	73		ALL CLEAR! The marker's fixed! Sora told me! Well, she nodded. It counts.
+dlg.mq_crater_5.offer.1	C4-SCRIPT-CRATER.md	Sora	NEW	100		Everyone on the caldera has been bringing me pieces. Enough pieces. Let's look at the marker itself.
+dlg.mq_crater_5.t3.brief.1	C4-SCRIPT-CRATER.md	Bot	NEW	86		Ember says the marker winks on clear nights. I would like to see it wink. For the log.
+dlg.mq_crater_5.t3.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	61		There. The ring caught a star and let it go. Ember was right.
+dlg.mq_crater_5.t3.done.2	C4-SCRIPT-CRATER.md	Bot	NEW	79		I have watched a post for a long time. It was more interesting than I expected.
+dlg.mq_crater_5.t4.brief.1	C4-SCRIPT-CRATER.md	Bot	NEW	96		Now that it is clear, may we draw it again? Sora's chart should have a marker in it, not a hole.
+dlg.mq_crater_5.t4.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	95		Drawn. A post, a brass ring, and no fog at all. The ring is pointing at the sky, not the water.
+dlg.sq_fog_names.t2.brief.1	C4-SCRIPT-CRATER.md	Bot	NEW	106		Sora asked how the fog felt. I would like to draw it instead. Feelings are hard to say and easier to draw.
+dlg.sq_fog_names.t2.done.1	C4-SCRIPT-CRATER.md	Bot	NEW	104		Drawn. It is mostly gray, with a soft edge where the boat is. I think the fog was leaning on us. Kindly.
+dlg.sq_fog_names.repeat_1.1	C4-SCRIPT-CRATER.md	Sora	NEW	64		That one is Agnes. She hums when she thinks no one is listening.
+dlg.sq_fog_names.repeat_2.1	C4-SCRIPT-CRATER.md	Sora	NEW	71		That one is Little Tom. He only comes in when he's sure you're staying.
+dlg.sq_fog_names.repeat_3.1	C4-SCRIPT-CRATER.md	Sora	NEW	65		That one is Odette. She's old. She was here before the chart was.
+dlg.sq_basalt_bea.t1.briar.1	C4-SCRIPT-CRATER.md	Bot	NEW	74		A Briar stone. It is round and a little mossy. It smells like the landing.
+dlg.sq_basalt_bea.t1.cedar.1	C4-SCRIPT-CRATER.md	Bot	NEW	77		A Cedar stone. It is flat. Very good for skipping. I am not going to skip it.
+dlg.sq_basalt_bea.t1.flathead.1	C4-SCRIPT-CRATER.md	Bot	NEW	86		A Flathead stone. It is very cold and has a stripe. I will keep it in the warm pocket.
+dlg.sq_basalt_bea.progress.1	C4-SCRIPT-CRATER.md	Basalt Bea	NEW	62		Got my rocks? No? Good, I'd only lose them. Bring them anyway.
+dlg.sq_fumi.offer.1	C4-SCRIPT-CRATER.md	Fumi	REVISED	83		I make a lantern for each friend. Show me your favorite fish, so I know your color.
+dlg.sq_fumi.t1.done.1	C4-SCRIPT-CRATER.md	Fumi	NEW	78		That one? Then that is your color. I'll start tonight. (sneeze) Ha! Excuse me.
+dlg.mq_nebula_1.arrive.1	C5-SCRIPT-NEBULA.md	Bot	NEW	71		There is a cat on the shoals waving a chart at us. I think she is lost.
+dlg.mq_nebula_1.offer.3	C5-SCRIPT-NEBULA.md	Professor Astra-9	REVISED	94		Splendid, a colleague! Would you lead me home? I went out to survey, and my station has moved.
+dlg.mq_nebula_1.t1.wait.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	60		Wait for me! I'm measuring the gap between us. It's growing!
+dlg.mq_nebula_1.t1.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	63		We are here. The station is exactly where the chart says it is.
+dlg.mq_nebula_1.t1.done.2	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	93		Then the chart moved! Fascinating. Now. You measure fish in something called "feet". Show me?
+dlg.mq_nebula_1.t2.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	76		I have told her the size in feet. She has written it down in something else.
+dlg.mq_nebula_1.t3.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	50		The water keeps wobbling. Something is bumping it.
+dlg.mq_nebula_1.t3.done.2	C5-SCRIPT-NEBULA.md	Bot	NEW	60		Nothing came up. I sat very still. I do not think it was me.
+dlg.mq_nebula_1.t4.brief.1	C5-SCRIPT-NEBULA.md	Bot	NEW	88		May I look around the edge of the calm part? I would like to know what keeps bumping it.
+dlg.mq_nebula_1.t4.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	119		There are survey buoys all around the calm reflection. Rings and rings of them. Every time one bobs, the water wobbles.
+dlg.mq_nebula_1.progress.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	69		Take your time! I'm timing how long you take. For science. Ignore me.
+dlg.mq_nebula_1.ready.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	59		Salutations again! Data? Tell me everything. Use any units.
+dlg.mq_nebula_1.done.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	92		My buoys? Bumping the water? But I put them there to watch for the whale! (a long pause) Oh.
+dlg.mq_nebula_1.done.3	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	92		Not yet. I'm not ready. Meet my neighbors first. They're very good at the things I'm bad at.
+dlg.mq_nebula_1.return.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	92		I tried measuring nothing this morning. I lasted until breakfast. It was an early breakfast.
+dlg.mq_nebula_2.offer.2	C5-SCRIPT-NEBULA.md	Rigel	NEW	127		I don't know how to go slow. Comet goes fast, then naps. Maybe that's a start? Race Comet for me. I'll watch the stopping part.
+dlg.mq_nebula_2.t1.wait.1	C5-SCRIPT-NEBULA.md	Comet	NEW	58		Come ON! (circles back) Okay, I'll wait. I'm waiting fast.
+dlg.mq_nebula_2.t3.wait.1	C5-SCRIPT-NEBULA.md	Rigel	NEW	76		Oh no, you're fast too. Slower. Slower. There. I'm learning from both of us.
+dlg.mq_nebula_2.t4.brief.2	C5-SCRIPT-NEBULA.md	Vega	NEW	115		Rigel's slowing down? Then here's a slow puzzle. Where three bright stars stand in the water, my chart has no name.
+dlg.mq_nebula_2.t4.brief.3	C5-SCRIPT-NEBULA.md	Vega	NEW	70		Find it and I'll name it after you. Or after Rigel. Whoever is slower.
+dlg.mq_nebula_2.t4.hint1.1	C5-SCRIPT-NEBULA.md	Bot	NEW	109		Stars touch the water everywhere here. Three standing up would be easier to see from somewhere low and rocky.
+dlg.mq_nebula_2.t4.hint2.1	C5-SCRIPT-NEBULA.md	Bot	NEW	115		Out past the current there are reefs with three tall points. From the water they might look like stars standing up.
+dlg.mq_nebula_2.t4.hint3.1	C5-SCRIPT-NEBULA.md	Bot	NEW	106		I have marked a spot on the chart. I think it is the one. I am not completely sure, which is the fun part.
+dlg.mq_nebula_2.t4.found.1	C5-SCRIPT-NEBULA.md	Bot	NEW	81		Three bright stars, all standing in the water at once. I think this is the place.
+dlg.mq_nebula_2.t4.done.1	C5-SCRIPT-NEBULA.md	Vega	NEW	115		That's it. Three stars, standing in the water. (writing) There. It has a name now. Don't look. I spelled it slowly.
+dlg.mq_nebula_2.progress.1	C5-SCRIPT-NEBULA.md	Rigel	NEW	48		Still slow? Good. Me too. It's harder than fast.
+dlg.mq_nebula_2.ready.1	C5-SCRIPT-NEBULA.md	Rigel	NEW	29		Hello, slowly. How did it go?
+dlg.mq_nebula_2.done.1	C5-SCRIPT-NEBULA.md	Rigel	NEW	102		Comet races, then naps. Vega waits for stars. I went slow and a star waved. Slow is a speed. Who knew?
+dlg.mq_nebula_2.done.2	C5-SCRIPT-NEBULA.md	Rigel	NEW	72		Tell the Professor. She surveys so fast she's never seen anything twice.
+dlg.vega.befriend.1	C5-SCRIPT-NEBULA.md	Vega	REVISED	86		Take my compass. It points to friends, which is you. Don't look down while you use it.
+dlg.mq_nebula_3.t1.done.1	C5-SCRIPT-NEBULA.md	Lyra	NEW	101		Fish! Then the reeds there are good. Cut me one? The one that hums. You'll know it. It's showing off.
+dlg.mq_nebula_3.t2.retrieve.1	C5-SCRIPT-NEBULA.md	Bot	NEW	87		This reed is humming. I cut it very gently. It is still humming. I think it is pleased.
+dlg.mq_nebula_3.t2.done.2	C5-SCRIPT-NEBULA.md	Lyra	NEW	96		Now the concert needs a beat. Andi says frogs keep time. Andi has never met a frog. Go and help.
+dlg.mq_nebula_3.t3.done.2	C5-SCRIPT-NEBULA.md	Andi	NEW	103		RIBBIT! RIBBIT! That's the beat! And Nebula-Paws is practicing in the current. Scared. Go sit with her!
+dlg.mq_nebula_3.t4.brief.2	C5-SCRIPT-NEBULA.md	Nebula-Paws	REVISED	76		Sit with me in the current while I practice? I'm less nervous with a friend.
+dlg.mq_nebula_3.t5.brief.1	C5-SCRIPT-NEBULA.md	Lyra	REVISED	85		Concert at the station, at sundown. I'll play. You'll listen and pretend you hate it.
+dlg.mq_nebula_3.t5.scene.1	C5-SCRIPT-NEBULA.md	Bot	NEW	115		(very quietly) Skipper. When everyone stopped playing, something under the water turned over. I saw the light move.
+dlg.mq_nebula_3.t5.scene.2	C5-SCRIPT-NEBULA.md	Lyra	NEW	61		(still playing) Shh. It likes the quiet parts. Everyone does.
+dlg.mq_nebula_3.progress.1	C5-SCRIPT-NEBULA.md	Lyra	NEW	51		Practicing! Don't listen! …You can listen a little.
+dlg.mq_nebula_3.ready.1	C5-SCRIPT-NEBULA.md	Lyra	NEW	52		Back? Good. The harp missed you. I didn't. A little.
+dlg.mq_nebula_3.done.1	C5-SCRIPT-NEBULA.md	Lyra	NEW	77		Did you see? It came up in the quiet part. Not the loud part. The quiet part.
+dlg.mq_nebula_3.done.2	C5-SCRIPT-NEBULA.md	Lyra	NEW	57		Tell Astra-9. She'll want to measure it. Tell her not to.
+dlg.mq_nebula_4.t1.done.2	C5-SCRIPT-NEBULA.md	Orion-Cat	NEW	129		Everything drifts up here. Selene's garden raft drifts worst of all. Go and see. Take a pudding. Everyone takes Selene a pudding.
+dlg.mq_nebula_4.t2.done.2	C5-SCRIPT-NEBULA.md	Selene	NEW	98		If only the garden would stay put. It wanders off every night. Orion-Cat knows a knot. An old one.
+dlg.mq_nebula_4.t3.brief.1	C5-SCRIPT-NEBULA.md	Bot	NEW	84		Orion-Cat's knot. Round, through, and back. I know this one. It is a cousin of mine.
+dlg.mq_nebula_4.t3.done.1	C5-SCRIPT-NEBULA.md	Selene	NEW	51		It's holding! (patting the raft) Stay. Good garden.
+dlg.mq_nebula_4.t3.done.2	C5-SCRIPT-NEBULA.md	Selene	NEW	109		Twinkle's out late with the lanternfish again. If you see that little skiff after dark, show it the way home?
+dlg.mq_nebula_4.t4.brief.2	C5-SCRIPT-NEBULA.md	Twinkle	NEW	93		We're a long way from the well, and they keep following the moon instead of me. Lead us home?
+dlg.mq_nebula_4.t4.wait.1	C5-SCRIPT-NEBULA.md	Twinkle	NEW	52		One, two, three… wait, stop, I lost count. Okay. Go.
+dlg.mq_nebula_4.t4.done.1	C5-SCRIPT-NEBULA.md	Twinkle	NEW	40		Home! All of them! I counted. It's lots.
+dlg.mq_nebula_4.progress.1	C5-SCRIPT-NEBULA.md	Orion-Cat	NEW	64		Steady work. Good engineering is mostly waiting for glue to dry.
+dlg.mq_nebula_4.ready.1	C5-SCRIPT-NEBULA.md	Orion-Cat	NEW	18		Colleague! Report?
+dlg.mq_nebula_4.done.1	C5-SCRIPT-NEBULA.md	Orion-Cat	NEW	117		A garden that holds, a flock that's home, and a line that drifts exactly as predicted. Everything where it should be.
+dlg.mq_nebula_4.done.2	C5-SCRIPT-NEBULA.md	Orion-Cat	NEW	90		Except the Professor's buoys. Those are where they shouldn't be. You know that. Don't you.
+dlg.selene.befriend.1	C5-SCRIPT-NEBULA.md	Selene	REVISED	75		The garden stayed put all night, and something bloomed. Take a moon-flower.
+dlg.mq_nebula_5.offer.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	113		Everyone says the same thing. Go slow. Be quiet. Stop poking the water. (sighing) I don't know how to do nothing.
+dlg.mq_nebula_5.offer.2	C5-SCRIPT-NEBULA.md	Bot	NEW	46		I also do not know how. We can learn together.
+dlg.mq_nebula_5.offer.3	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	74		First, then: everything out of the water. Your lines. My buoys. All of it.
+dlg.mq_nebula_5.t1.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	73		All our lines are up. The water has nothing to tug at. It looks relieved.
+dlg.mq_nebula_5.t2.ring1.1	C5-SCRIPT-NEBULA.md	Bot	NEW	76		One ring of buoys aboard. They are humming a little. I think they are tired.
+dlg.mq_nebula_5.t2.ring2.1	C5-SCRIPT-NEBULA.md	Bot	NEW	58		Another ring. The water in the middle is already smoother.
+dlg.mq_nebula_5.t2.ring3.1	C5-SCRIPT-NEBULA.md	Bot	NEW	59		That is the last ring. Listen. Nothing is bumping anything.
+dlg.mq_nebula_5.t2.done.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	74		My buoys. All of them. (holding one) I've had these since I was a student.
+dlg.mq_nebula_5.t2.done.2	C5-SCRIPT-NEBULA.md	Professor Astra-9	NEW	56		Now. I'm going to sit. With you. Quietly. Starting… now.
+dlg.story_c5_settle.astra.1	C5-SCRIPT-NEBULA.md	Professor Astra-9	REVISED	21		May I watch with you?
+dlg.sq_andi.offer.1	C5-SCRIPT-NEBULA.md	Andi	REVISED	116		Your Bot can frog. But what do REAL frogs sound like? Next time you're down on Little Briar, catch the sound for me?
+dlg.sq_andi.t1.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	77		Recorded. It is mostly "brek", with some "ribbit" in it. I was surprised too.
+dlg.sq_andi.done.2	C5-SCRIPT-NEBULA.md	Andi	REVISED	77		I drew you a picture. It's a frog. It's singing. You can tell from the lines.
+dlg.sq_twinkle.t1.done.1	C5-SCRIPT-NEBULA.md	Twinkle	NEW	88		You got it! Oh, it looks lonely in there. Can it go back to its edge? It likes the edge.
+dlg.mq_homecoming.t1.done.2	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	93		(turning the pages a long while) A whale. Well. Put the kettle on, dear. No, I'll do it. Sit.
+dlg.mq_homecoming.t1.done.3	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	122		Let's do this properly. At dusk, with everyone. I'll need my good thread. Biscuit borrowed it. Biscuit borrows everything.
+dlg.mq_homecoming.t2.done.1	C5-SCRIPT-NEBULA.md	Biscuit	NEW	114		Grandmother's thread? (rummaging) It was holding a pie crust together. Was. Here! Tell her the pie says thank you.
+dlg.mq_homecoming.t3.brief.1	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	110		Good. Now, the others will want to listen, and they won't all fit on my porch. Pounce has a radio. Ask nicely.
+dlg.mq_homecoming.t3.done.1	C5-SCRIPT-NEBULA.md	Postmaster Pounce	NEW	117		Postmaster Pounce, at your service! The radio? It's been to every lake twice this week. Everybody wants to listen in.
+dlg.mq_homecoming.t3.done.2	C5-SCRIPT-NEBULA.md	Postmaster Pounce	NEW	100		I'll have it on the counter by dusk. Hang a few lanterns, would you? A reading wants a bit of light.
+dlg.mq_homecoming.t4.done.1	C5-SCRIPT-NEBULA.md	Bot	NEW	93		The lanterns are up. The dock looks like it is expecting someone. I think it is expecting us.
+dlg.mq_homecoming.t5.brief.1	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	84		And something to eat. Nobody listens well hungry. Cook whatever you like best, dear.
+dlg.mq_homecoming.t5.done.1	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	107		That smells like a good day. Come back at dusk. Everyone will be here. Well. Everyone will be on the radio.
+dlg.mq_homecoming.progress.1	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	68		No rush, dear. Dusk comes every day. That's the nice thing about it.
+dlg.mq_homecoming.ready_wait.1	C5-SCRIPT-NEBULA.md	Grandmother Whiskers	NEW	61		Not yet. A little longer. Sit and watch the lanterns with me.
+obj.mq_prologue.t1	quest-map.json	(journal)	NEW	45		Set a trotline (F) anywhere near the landing.
+obj.mq_prologue.t2	quest-map.json	(journal)	NEW	22		Send Bot to scout (B).
+obj.mq_prologue.t3	quest-map.json	(journal)	NEW	45		Check your line and bring up your first fish.
+obj.mq_prologue.t4	quest-map.json	(journal)	NEW	60		Show your first fish to Grandmother Whiskers at the landing.
+obj.mq_prologue.t5	quest-map.json	(journal)	NEW	33		Find Pip & Pebble on North flats.
+obj.mq_briar_1.t1	quest-map.json	(journal)	NEW	53		Help Bot fish Pebble's crayon tin out of North flats.
+obj.mq_briar_1.t2	quest-map.json	(journal)	NEW	76		Set a trotline on North flats so its floats mark the reed edge on Pip's map.
+obj.mq_briar_1.t3	quest-map.json	(journal)	NEW	50		Sketch the reed wall from North flats for the map.
+obj.mq_briar_1.t4	quest-map.json	(journal)	NEW	60		Ask 3 Little Briar neighbors what they know about the reeds.
+obj.mq_briar_2.t1	quest-map.json	(journal)	NEW	27		Have Bot scout South rocks.
+obj.mq_briar_2.t2	quest-map.json	(journal)	NEW	89		Watch the herons at dawn: stay anchored at South rocks for 20 game minutes (05:00–07:00).
+obj.mq_briar_2.t3	quest-map.json	(journal)	NEW	44		Pick up Silas's 3 birdhouses at Creek inlet.
+obj.mq_briar_2.t4	quest-map.json	(journal)	NEW	67		Put a birdhouse on each of the 3 marked snags along the heron road.
+obj.mq_briar_2.t5	quest-map.json	(journal)	NEW	26		Sketch a heron for Willow.
+obj.mq_briar_3.t1	quest-map.json	(journal)	NEW	60		Take a catnap in Cypress shore while Elder Moss keeps watch.
+obj.mq_briar_3.t2	quest-map.json	(journal)	NEW	43		Follow Marigold as she swims the reed edge.
+obj.mq_briar_3.t3	quest-map.json	(journal)	NEW	63		Collect Biscuit's sack of crumbs from her barge on North flats.
+obj.mq_briar_3.t4	quest-map.json	(journal)	NEW	103		Scatter the crumbs at the cool spot Marigold found, then stay anchored there 20 game minutes and watch.
+obj.mq_briar_4.t1	quest-map.json	(journal)	NEW	75		After 20:00, lead Master Cinder's skiff from Deep hole to the landing edge.
+obj.mq_briar_4.t2	quest-map.json	(journal)	NEW	60		Ask Grandmother Whiskers what Master Cinder saw as a kitten.
+obj.mq_briar_4.t3	quest-map.json	(journal)	NEW	103		Watch the fireflies over the reed edge: stay anchored on North flats for 20 game minutes (20:00–02:00).
+obj.mq_briar_4.t4	quest-map.json	(journal)	NEW	24		Sketch the firefly lane.
+obj.mq_briar_5.t1	quest-map.json	(journal)	NEW	66		Send Bot to scout 3 marked points along the reed edge (any order).
+obj.mq_briar_5.t2	quest-map.json	(journal)	NEW	40		Set the Reed Anchor in the Reed Passage.
+obj.mq_briar_5.t3	quest-map.json	(journal)	NEW	35		Catch any fish in the Reed Passage.
+obj.mq_briar_5.t4	quest-map.json	(journal)	NEW	39		Row the whole Reed Passage, end to end.
+obj.mq_cedar_1.t1	quest-map.json	(journal)	NEW	59		Follow Doc's old directions: pass his 3 landmarks in order.
+obj.mq_cedar_1.t2	quest-map.json	(journal)	NEW	55		Have Bot scout the spot where the blue jug used to sit.
+obj.mq_cedar_1.t3	quest-map.json	(journal)	NEW	65		Ask Patch to look in his box of lost things on Clear Creek coves.
+obj.mq_cedar_1.t4	quest-map.json	(journal)	NEW	74		Set a line where the jug used to sit and check it after 30 active minutes.
+obj.mq_cedar_2.t1	quest-map.json	(journal)	NEW	74		Pass Captain Maeve's 4 practice buoys in order at half throttle or slower.
+obj.mq_cedar_2.t2	quest-map.json	(journal)	NEW	60		Help Bot unhook the practice buoy that drifted off its mark.
+obj.mq_cedar_2.t3	quest-map.json	(journal)	NEW	60		Take the buoy to Sparky at Creek channels for a new shackle.
+obj.mq_cedar_2.t4	quest-map.json	(journal)	NEW	58		Set the mended buoy back on its mark in Clear Creek coves.
+obj.mq_cedar_2.t5	quest-map.json	(journal)	NEW	56		Follow Kit on her ranger loop: flats, coves and landing.
+obj.mq_cedar_3.t1	quest-map.json	(journal)	NEW	71		Catch a fish in Flooded shoreline in the afternoon shade (13:00–17:00).
+obj.mq_cedar_3.t2	quest-map.json	(journal)	NEW	67		Keep it in the livewell and show it to Dr. Alder in Southern basin.
+obj.mq_cedar_3.t3	quest-map.json	(journal)	NEW	54		Let it go again under the pecans in Flooded shoreline.
+obj.mq_cedar_3.t4	quest-map.json	(journal)	NEW	82		At dusk (17:00–20:00), listen for the drum in Southern basin and sketch the sound.
+obj.mq_cedar_3.t5	quest-map.json	(journal)	NEW	58		Solve Quill's verse to find where something blue was seen.
+obj.mq_cedar_4.t1	quest-map.json	(journal)	NEW	67		After 19:00, pass the 3 lamp buoys around the Marked Pool in order.
+obj.mq_cedar_4.t2	quest-map.json	(journal)	NEW	33		Fetch lamp oil from Doc's marina.
+obj.mq_cedar_4.t3	quest-map.json	(journal)	NEW	39		After 19:00, refill the dark lamp buoy.
+obj.mq_cedar_4.t4	quest-map.json	(journal)	NEW	103		Hank's test: premium or heavy line · chicken liver · Creek channels · 60 active minutes, then check it.
+obj.mq_cedar_5.t1	quest-map.json	(journal)	NEW	55		Follow the 3 drift buoys in order to find the blue jug.
+obj.mq_cedar_5.t2	quest-map.json	(journal)	NEW	74		From the last drift buoy, help Bot bring the blue jug back off Dam riprap.
+obj.mq_cedar_5.t3	quest-map.json	(journal)	NEW	52		Set the blue jug at the new edge of the Marked Pool.
+obj.mq_cedar_5.t4	quest-map.json	(journal)	NEW	96		Set a premium or heavy line in the Marked Pool and let it soak 60 active minutes, then check it.
+obj.mq_flathead_1.t1	quest-map.json	(journal)	NEW	131		Try Huckleberry's old note: set a line at 35–45 ft in Glacial trench between 16:00 and 20:00, and check it after 30 active minutes.
+obj.mq_flathead_1.t2	quest-map.json	(journal)	NEW	44		Warm up: cook any dish at the outpost stove.
+obj.mq_flathead_1.t3	quest-map.json	(journal)	NEW	56		Carry a warm huckleberry pie to Bramble on Gravel flats.
+obj.mq_flathead_1.t4	quest-map.json	(journal)	NEW	57		Sketch the wind in the larches for the outpost guestbook.
+obj.mq_flathead_2.t1	quest-map.json	(journal)	NEW	44		Follow Dakota's canoe across Big open water.
+obj.mq_flathead_2.t2	quest-map.json	(journal)	NEW	36		Ask Mitzi about wind and cold water.
+obj.mq_flathead_2.t3	quest-map.json	(journal)	NEW	40		Use the Thermocline Scanner on Flathead.
+obj.mq_flathead_2.t4	quest-map.json	(journal)	NEW	77		After 20:00, set a line inside the cold layer in Glacial trench and check it.
+obj.mq_flathead_3.t1	quest-map.json	(journal)	NEW	69		Wait anchored in Snowmelt inlet for 30 game minutes during snow mist.
+obj.mq_flathead_3.t2	quest-map.json	(journal)	NEW	49		Help Bot find Freya's lens cap in Snowmelt inlet.
+obj.mq_flathead_3.t3	quest-map.json	(journal)	NEW	60		Test Bramble's sleeping sack: take a catnap on Gravel flats.
+obj.mq_flathead_3.t4	quest-map.json	(journal)	NEW	59		Bring Ingrid a live trout from Flathead to carve from life.
+obj.mq_flathead_4.t1	quest-map.json	(journal)	NEW	61		Hear Captain Huckleberry's Whopper story on 3 different days.
+obj.mq_flathead_4.t2	quest-map.json	(journal)	NEW	64		Ask Willa Larch for the old basket with a note woven in its lid.
+obj.mq_flathead_4.t3	quest-map.json	(journal)	NEW	67		Catch a bull trout and watch it go back. Bot notes how deep it was.
+obj.mq_flathead_4.t4	quest-map.json	(journal)	NEW	88		Count owls with Elk-Ears Eli: stay anchored on Gravel reefs 30 game minutes after 20:00.
+obj.mq_flathead_5.t1	quest-map.json	(journal)	NEW	63		Have Bot report in Glacial trench in the morning (06:00–10:00).
+obj.mq_flathead_5.t2	quest-map.json	(journal)	NEW	71		Have Bot report in Glacial trench again in the afternoon (14:00–18:00).
+obj.mq_flathead_5.t3	quest-map.json	(journal)	NEW	64		Catch any cold-water fish from a line set inside the cold layer.
+obj.mq_flathead_5.t4	quest-map.json	(journal)	NEW	47		Cook Glacial Smoked Trout at the outpost stove.
+obj.mq_crater_1.t1	quest-map.json	(journal)	NEW	30		Visit the 3 marked safe coves.
+obj.mq_crater_1.t2	quest-map.json	(journal)	NEW	47		Sketch the survey marker from Caldera Rim Dock.
+obj.mq_crater_1.t3	quest-map.json	(journal)	NEW	50		Ask Ember what her lookout log says about the fog.
+obj.mq_crater_1.t4	quest-map.json	(journal)	NEW	56		Have Bot scout Cobalt deep so Sora can check her depths.
+obj.mq_crater_2.t1	quest-map.json	(journal)	NEW	93		Set a line with ember grubs in Thermal springs, let it soak 60 active minutes, then check it.
+obj.mq_crater_2.t2	quest-map.json	(journal)	NEW	67		Cook Cobalt Mineral Broth and bring a cup to Ashby on Pumice shelf.
+obj.mq_crater_2.t3	quest-map.json	(journal)	NEW	67		After 20:00, hang Fumi's 3 paper lanterns along the bathhouse walk.
+obj.mq_crater_2.t4	quest-map.json	(journal)	NEW	96		At dawn, stay anchored in Thermal springs for 20 game minutes and watch the water (05:00–07:00).
+obj.mq_crater_3.t1	quest-map.json	(journal)	NEW	31		Have Bot scout Obsidian cliffs.
+obj.mq_crater_3.t2	quest-map.json	(journal)	NEW	61		Be Ignis's dive buddy: follow along the cinder isle shallows.
+obj.mq_crater_3.t3	quest-map.json	(journal)	NEW	86		Help Bot catch the pumice stone floating off Pumice shelf, and trade it to Basalt Bea.
+obj.mq_crater_3.t4	quest-map.json	(journal)	NEW	68		Catch a Lahontan cutthroat while Tamsin watches, and see it go back.
+obj.mq_crater_4.t1	quest-map.json	(journal)	NEW	54		Do Ember's lookout loop: travel 500 m in Caldera open.
+obj.mq_crater_4.t2	quest-map.json	(journal)	NEW	67		Wait anchored in Caldera open for 30 game minutes while it's clear.
+obj.mq_crater_4.t3	quest-map.json	(journal)	NEW	87		On a clear night (20:00–24:00), sketch the stars on the water in Caldera open for Juno.
+obj.mq_crater_4.t4	quest-map.json	(journal)	NEW	110		Wait anchored in Drowned pines 30 game minutes in the after-midnight fog (00:00–04:00), then hear Mist's poem.
+obj.mq_crater_5.t1	quest-map.json	(journal)	NEW	106		Wait in one of the 3 marked coves until the fog clears. Anchored time adds up; drifting does not reset it.
+obj.mq_crater_5.t2	quest-map.json	(journal)	NEW	33		Have Bot scout the survey marker.
+obj.mq_crater_5.t3	quest-map.json	(journal)	NEW	100		On a clear night (20:00–24:00), stay anchored by the survey marker for 20 game minutes and watch it.
+obj.mq_crater_5.t4	quest-map.json	(journal)	NEW	56		Sketch the survey marker again, now that you can see it.
+obj.mq_nebula_1.t1	quest-map.json	(journal)	NEW	73		Lead Professor Astra-9 home from Stardust shoals to Cosmic Drift Station.
+obj.mq_nebula_1.t2	quest-map.json	(journal)	NEW	77		Show Professor Astra-9 a fish from the Lagoon, and tell her its size in feet.
+obj.mq_nebula_1.t3	quest-map.json	(journal)	NEW	74		Stay anchored near the calm reflection in Nebula open for 20 game minutes.
+obj.mq_nebula_1.t4	quest-map.json	(journal)	NEW	59		Have Bot count the survey buoys around the calm reflection.
+obj.mq_nebula_2.t1	quest-map.json	(journal)	NEW	31		Race Comet up the comet stream.
+obj.mq_nebula_2.t2	quest-map.json	(journal)	NEW	34		Take a catnap by the comet stream.
+obj.mq_nebula_2.t3	quest-map.json	(journal)	NEW	68		Sail 300 m in Astral current with Rigel, at half throttle or slower.
+obj.mq_nebula_2.t4	quest-map.json	(journal)	NEW	67		Solve Vega's riddle: find where three bright stars touch the water.
+obj.mq_nebula_3.t1	quest-map.json	(journal)	NEW	30		Catch any fish in Light-reeds.
+obj.mq_nebula_3.t2	quest-map.json	(journal)	NEW	52		Help Bot cut one humming light-reed for Lyra's harp.
+obj.mq_nebula_3.t3	quest-map.json	(journal)	NEW	68		Wearing the Frog shell, set the Reed Anchor in Light-reeds for Andi.
+obj.mq_nebula_3.t4	quest-map.json	(journal)	NEW	80		Stay anchored in Astral current for 30 game minutes while Nebula-Paws practices.
+obj.mq_nebula_3.t5	quest-map.json	(journal)	NEW	61		Come to Lyra's concert at Cosmic Drift Station (19:00–21:00).
+obj.mq_nebula_4.t1	quest-map.json	(journal)	NEW	91		Set a line in Astral current, let it soak 60 active minutes, then check how far it drifted.
+obj.mq_nebula_4.t2	quest-map.json	(journal)	NEW	50		Cook Moon-Milk Pudding and bring Selene the spoon.
+obj.mq_nebula_4.t3	quest-map.json	(journal)	NEW	61		Tie Selene's moon-garden raft fast with Orion-Cat's old knot.
+obj.mq_nebula_4.t4	quest-map.json	(journal)	NEW	72		After 20:00, lead Twinkle's skiff and her lanternfish home to Void well.
+obj.mq_nebula_5.t1	quest-map.json	(journal)	NEW	67		Take up your trotlines on the Lagoon, so nothing tugs at the water.
+obj.mq_nebula_5.t2	quest-map.json	(journal)	NEW	70		Help Bot collect the 3 rings of survey buoys from the calm reflection.
+obj.mq_nebula_5.t3	quest-map.json	(journal)	NEW	70		Anchor near the calm reflection in Nebula open and choose "Settle in".
+obj.mq_nebula_5.t4	quest-map.json	(journal)	NEW	32		Draw the Star-Whale in the book.
+obj.mq_homecoming.t1	quest-map.json	(journal)	NEW	27		Sail home to Briar Landing.
+obj.mq_homecoming.t2	quest-map.json	(journal)	NEW	53		Fetch Grandmother's good thread from Biscuit's barge.
+obj.mq_homecoming.t3	quest-map.json	(journal)	NEW	78		Ask Postmaster Pounce to bring the radio. Pounce waits at Briar Landing today.
+obj.mq_homecoming.t4	quest-map.json	(journal)	NEW	45		Hang 3 lanterns along the Briar Landing dock.
+obj.mq_homecoming.t5	quest-map.json	(journal)	NEW	36		Cook a dish to share at the reading.
+obj.mq_homecoming.t6	quest-map.json	(journal)	NEW	67		Come to Briar Landing at dusk (18:00–22:00) to read the five notes.
+obj.sq_old_lantern.t1	quest-map.json	(journal)	NEW	63		Ask Grandmother Whiskers about the gold fish under the landing.
+obj.sq_old_lantern.t2	quest-map.json	(journal)	NEW	63		Cook Lantern Liver (chicken liver + dough balls + Briar herbs).
+obj.sq_old_lantern.t3	quest-map.json	(journal)	NEW	95		Record Old Lantern: 20:00–24:00, a line 50–150 m from the slip, Lantern Liver, Spotlight owned.
+obj.sq_lily_queen.t1	quest-map.json	(journal)	NEW	67		Wait with Willow in Lily cove for 30 game minutes while it's misty.
+obj.sq_lily_queen.t2	quest-map.json	(journal)	NEW	63		Cook Queen's Breakfast (live minnows + crawfish + Briar herbs).
+obj.sq_lily_queen.t3	quest-map.json	(journal)	NEW	98		Record the Lily Queen: Lily cove or Reed Passage, 05:00–08:00, mist or drizzle, Queen's Breakfast.
+obj.sq_spillway_monster.t1	quest-map.json	(journal)	NEW	80		Record the Spillway Monster: heavy line, cut shad, the Marked Pool, 20:00–04:00.
+obj.sq_spillway_monster.t2	quest-map.json	(journal)	NEW	76		Stay anchored by the Marked Pool for 10 game minutes while Señora Luz sings.
+obj.sq_leviathan.t1	quest-map.json	(journal)	NEW	70		Cook Pecan-Smoked Shad (cut shad + chicken liver + pecan smoke chips).
+obj.sq_leviathan.t2	quest-map.json	(journal)	NEW	109		Record the Channel Leviathan: Creek channels, 22:00–02:00, within 6 game hours after rain, Pecan-Smoked Shad.
+obj.sq_guardian.t1	quest-map.json	(journal)	NEW	71		Witness the Whiskered Guardian in Southern basin at dusk (18:00–20:00).
+obj.sq_guardian.t2	quest-map.json	(journal)	NEW	54		Sketch the Guardian's whiskers on the water for Quill.
+obj.sq_glacial_phantom.t1	quest-map.json	(journal)	NEW	89		At dawn (05:00–09:00), find the cold band in Snowmelt inlet with the Thermocline Scanner.
+obj.sq_glacial_phantom.t2	quest-map.json	(journal)	NEW	60		Cook Phantom Roe (trout roe + live minnows + huckleberries).
+obj.sq_glacial_phantom.t3	quest-map.json	(journal)	NEW	128		Record the Glacial Phantom: Snowmelt inlet, 05:00–09:00, snow mist, Phantom Roe, a line in the cold band. It is always released.
+obj.sq_old_silverhead.t1	quest-map.json	(journal)	NEW	74		Cook Huckleberry Minnow Mash (live minnows + dough balls + huckleberries).
+obj.sq_old_silverhead.t2	quest-map.json	(journal)	NEW	112		Record Old Silverhead: Glacial trench, 03:00–07:00, clear sky, Huckleberry Minnow Mash, a line in the cold band.
+obj.sq_whopper.t1	quest-map.json	(journal)	NEW	78		Record Huckleberry's Whopper: Gravel reefs, 22:00–02:00, snow mist, trout roe.
+obj.sq_whopper.t2	quest-map.json	(journal)	NEW	54		Tell Captain Huckleberry, with Bjorn there to hear it.
+obj.sq_obsidian_gar.t1	quest-map.json	(journal)	NEW	58		Cook Mineral Shad (cut shad + ember grubs + mineral salt).
+obj.sq_obsidian_gar.t2	quest-map.json	(journal)	NEW	79		Record the Obsidian Gar: Obsidian cliffs, 16:00–20:00, clear sky, Mineral Shad.
+obj.sq_fire_lizard.t1	quest-map.json	(journal)	NEW	69		Cook Ember Grub Dumplings (ember grubs + dough balls + mineral salt).
+obj.sq_fire_lizard.t2	quest-map.json	(journal)	NEW	87		Record the Caldera Fire-Lizard: Thermal springs, 00:00–04:00, fog, Ember Grub Dumpling.
+obj.sq_nebula_weaver.t1	quest-map.json	(journal)	NEW	59		Hold a line steady in Astral current with the Zero-G Winch.
+obj.sq_nebula_weaver.t2	quest-map.json	(journal)	NEW	60		Cook Moon-Milk Stardust (star-dust + trout roe + moon-milk).
+obj.sq_nebula_weaver.t3	quest-map.json	(journal)	NEW	92		Record the Nebula Weaver: Astral current, 20:00–24:00, aurora, Moon-Milk Stardust, Winch on.
+obj.sq_biscuit.t1	quest-map.json	(journal)	NEW	63		Catch any fish on Biscuit's dough balls (a dozen are provided).
+obj.sq_biscuit.t2	quest-map.json	(journal)	NEW	73		Bring a cooked dish to the Sunday cookout at Briar Landing (17:00–20:00).
+obj.sq_marigold.t1	quest-map.json	(journal)	NEW	95		Stay anchored anywhere on Little Briar 30 game minutes while it rains, so Marigold can shelter.
+obj.sq_marigold.t2	quest-map.json	(journal)	NEW	57		Fetch a dry towel from Grandmother Whiskers for Marigold.
+obj.sq_old_gus.t1	quest-map.json	(journal)	NEW	57		Record a loon calling on Flathead Alpine at dawn or dusk.
+obj.sq_kit.t1	quest-map.json	(journal)	NEW	112		Standard or better line · nightcrawlers · Upper lake flats · 60 active minutes, then check it while Kit watches.
+obj.sq_kit.t2	quest-map.json	(journal)	NEW	72		Lead Kit's paddleboat back to Caney Creek landing after it tips (again).
+obj.sq_patch.t1	quest-map.json	(journal)	NEW	52		Solve Patch's 3 treasure riddles around Cedar Creek.
+obj.sq_patch.t2	quest-map.json	(journal)	NEW	56		Help Bot fish the treasure up from the last riddle spot.
+obj.sq_mitzi.t1	quest-map.json	(journal)	NEW	46		Use the Thermocline Scanner on Crater Caldera.
+obj.sq_mitzi.t2	quest-map.json	(journal)	NEW	52		Ask Sora whether the caldera's cold layer moves too.
+obj.sq_bramble.t1	quest-map.json	(journal)	NEW	58		Fetch a thermos of fog cocoa from Ashby on Crater Caldera.
+obj.sq_fog_names.t1	quest-map.json	(journal)	NEW	80		Wait anchored in any Crater fog for 30 game minutes. It comes in after midnight.
+obj.sq_fog_names.t2	quest-map.json	(journal)	NEW	46		Sketch the fog for the margin of Sora's chart.
+obj.sq_basalt_bea.t1	quest-map.json	(journal)	NEW	95		Help Bot pick up a stone from the rocky shore on Little Briar, Cedar Creek and Flathead Alpine.
+obj.sq_fumi.t1	quest-map.json	(journal)	NEW	54		Show Fumi your favorite fish, so she knows your color.
+obj.sq_fumi.t2	quest-map.json	(journal)	NEW	47		After 20:00, hang your lantern in Moss gardens.
+obj.sq_andi.t1	quest-map.json	(journal)	NEW	41		Record the frogs singing on Little Briar.
+obj.sq_twinkle.t1	quest-map.json	(journal)	NEW	66		After dark, catch an event-horizon goby in Void well on star-dust.
+obj.sq_twinkle.t2	quest-map.json	(journal)	NEW	41		Let it go again at the edge of Void well.
+obj.sq_rigel.t1	quest-map.json	(journal)	NEW	77		Catch a supernova salmon from a line that has soaked at least 2 active hours.
+obj.sq_thistle.t1	quest-map.json	(journal)	NEW	87		Ask 3 cats, on any lakes, for their worst joke. Then find Tinker Thistle on a Saturday.
+obj.sq_pounce.t1	quest-map.json	(journal)	NEW	98		Work out who the smudged letter is for: a frog stamp, a pecan smell, and very careful handwriting.
+obj.sq_pounce.t2	quest-map.json	(journal)	NEW	51		Deliver the letter to Andi at Cosmic Drift Station.
