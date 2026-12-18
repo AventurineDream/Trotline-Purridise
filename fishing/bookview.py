@@ -652,10 +652,16 @@ class BookView:
             "guardian": detail["guardian_status"],
             "reminder": "Declined? Re-hail. Missed windows repeat; no expiry.",
         }
-        groups = (tuple(values),) if compact else (
-            ("chapter", "title", "status", "giver", "objective", "progress", "prerequisites"),
-            ("bot", "guardian", "reminder"),
-        )
+        # A multi-task quest's done tasks, ticked, sit above its current one; its cats' favors below (B6, B11).
+        first = ("chapter", "title", "status", "giver", "objective", "progress", "prerequisites")
+        if detail.get("checklist"):
+            values["checklist"] = "\n".join(detail["checklist"])
+            first = first[:4] + ("checklist",) + first[4:]
+        if detail.get("favors"):
+            values["favors"] = detail["favors"]
+            first += ("favors",)
+        rest = ("bot", "guardian", "reminder")
+        groups = (first + rest,) if compact else (first, rest)
         lines = [[line for key in group for line in self.lines(values[key], width)]
                  for group in groups]
         pages = tuple(tuple(tuple(column[start:start + rows]) for column in lines)

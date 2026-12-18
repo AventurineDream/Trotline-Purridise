@@ -4,6 +4,11 @@ The quest manager observes existing gameplay transitions. It does not alter
 fishing, movement or NPC schedules. The twelve V3 quests keep their contract
 evaluation unchanged; the V1.0 quests (rows with a `kind`, V1-31) are evaluated
 step by step from `02 §12.3`.
+
+The expansion's main and side quests (docs/v1/expansion B6) are lists of tasks, each one
+step with its own cat, `obj:` line, reward and lines. They run on the same steps: progress
+stays {"step", "data"}, and the tasks before `step` are the done ones. A cat's favors are the
+tasks that name them (B11); the friendship ledger, Ripples and Keepsakes read that table.
 """
 
 from __future__ import annotations
@@ -12,7 +17,7 @@ import math
 import re
 
 from . import lakes
-from .content import BOOK_STAGE_ORDER, LINE_TIER_ORDER
+from .content import BOOK_STAGE_ORDER, LINE_TIER_ORDER, TASK_KINDS
 from .data import LAKE_SPECIES_IDS, SPECIES_BY_ID, band_of
 from .narrative import deployment_id
 
@@ -309,7 +314,7 @@ class QuestManager:
             if step is None or step["type"] not in types:
                 continue
             if getattr(self, "_v2_" + step["type"])(state, step, data, event):
-                self._advance(state, definition, progress)
+                self._advance(state, definition, progress, event, data)
 
     def begin_step(self, state, quest_id: str) -> None:
         """Start the current step. A goal on the book already met completes at once:
@@ -326,13 +331,20 @@ class QuestManager:
                     and legendary_recorded(state, step["species_id"]))):
             self._advance(state, definition, progress)
 
-    def _advance(self, state, definition: dict, progress) -> None:
-        index = progress.progress.get("step", 0) + 1
+    def _advance(self, state, definition: dict, progress, event: dict | None = None,
+                 data: dict | None = None) -> None:
+        done = progress.progress.get("step", 0)
+        if "tasks" in definition and type(done) is int and 0 <= done < len(definition["tasks"]):
+            finish_task(state, self.content, definition, progress, done, event, data)
+        index = done + 1
         if index >= len(steps_of(definition)):
             progress.status = "ready"
             state.toast(f"{definition['title']} is ready to turn in.")
             return
+        owed = progress.progress.get("owed")
         progress.progress = {"step": index, "data": {}}
+        if owed:
+            progress.progress["owed"] = owed  # lines a cat still has to say carry across tasks
         self.begin_step(state, definition["id"])
 
     def _line_set_matches(self, step: dict, event: dict) -> bool:
@@ -628,9 +640,204 @@ def game_day(minutes) -> int:
     return max(0, int(minutes // 1440)) if _finite_number(minutes) else 0
 
 
+def tasks_of(definition: dict) -> list:
+    """A quest's tasks (B6). A quest without them is one task: its objective, giver and journal."""
+    if "tasks" in definition:
+        return definition["tasks"]
+    return [{"id": f"{definition.get('id')}.t1", "objective": definition.get("objective"),
+             "npc_id": definition.get("giver_id"), "journal": definition.get("journal")}]
+
+
 def steps_of(definition: dict) -> list:
+    if "tasks" in definition:
+        return [task["objective"] for task in definition["tasks"]]
     objective = definition["objective"]
     return objective if isinstance(objective, list) else [objective]
+
+
+def current_task(definition: dict, progress) -> dict | None:
+    """The task under way in an active multi-task quest, or None."""
+    if "tasks" not in definition or progress is None or progress.status != "active":
+        return None
+    index = progress.progress.get("step", 0)
+    tasks = definition["tasks"]
+    return tasks[index] if type(index) is int and 0 <= index < len(tasks) else None
+
+
+def turn_in_npc(definition: dict) -> str | None:
+    """Who takes the turn-in: `turn_in_npc` when it isn't the giver (The Reed Passage), else the giver."""
+    return definition.get("turn_in_npc") or definition.get("giver_id")
+
+
+def task_done(state, content, task_id: str) -> bool:
+    """A favor is done once its quest has moved past it. A quest without tasks finishes at turn-in."""
+    quest_id, _, number = task_id.rpartition(".t")
+    definition = content.quests.get(quest_id)
+    progress = state.narrative.quests.get(quest_id)
+    if progress is None:
+        return False
+    if progress.status == "completed":
+        return True
+    if definition is None or "tasks" not in definition or not number.isdigit():
+        return False
+    if progress.status == "ready":
+        return True
+    step = progress.progress.get("step", 0)
+    return progress.status == "active" and type(step) is int and step >= int(number)
+
+
+def favors(content, npc_id: str) -> tuple:
+    """B11: every task done for this cat, in content order. A quest in the cat's roster that has
+    no tasks (a V3 quest, an errand, quest A or B) is one favor; a main or side quest counts
+    through its tasks, wherever they name the cat."""
+    ids = []
+    for qid in content.cats.get(npc_id, {}).get("quests", ()):
+        definition = content.quests.get(qid) or {}
+        if "tasks" in definition or definition.get("kind") == "story" or re.fullmatch(r"[ms]q_.+", qid):
+            continue  # a main or side quest counts through its tasks, below
+        ids.append(f"{qid}.t1")
+    for definition in content.quests.values():
+        ids += [task["id"] for task in definition.get("tasks", ()) if task.get("npc_id") == npc_id]
+    return tuple(ids)
+
+
+def favors_done(state, content, npc_id: str) -> tuple[int, int]:
+    """(done, all) of this cat's favors: the Journal's "k of n" (ui.journal.favors)."""
+    ids = favors(content, npc_id)
+    return sum(1 for task_id in ids if task_done(state, content, task_id)), len(ids)
+
+
+def ripple_of(content, npc_id) -> str | None:
+    """The V1.0 Ripple this cat gives at their first favor (ripples.json npc_id), if any."""
+    return next((rid for rid, row in content.ripples.items() if row.get("npc_id") == npc_id), None)
+
+
+def gift_of(content, npc_id) -> str | None:
+    """The quest or task whose reward hands over this cat's Keepsake (a gift line), if any."""
+    keepsake = f"ks_{npc_id}"
+    for qid, definition in content.quests.items():
+        if "kind" not in definition:
+            continue
+        if definition.get("reward", {}).get("keepsake_id") == keepsake:
+            return qid
+        for task in definition.get("tasks", ()):
+            if task.get("reward", {}).get("keepsake_id") == keepsake:
+                return task["id"]
+    return None
+
+
+def befriend_due(state, content, npc_id: str) -> bool:
+    """The cat's befriend line plays now: they're a Friend, no gift line gives their Keepsake,
+    and it isn't on the shelf yet (B11, C0 §0.4)."""
+    keepsake = f"ks_{npc_id}"
+    cat = content.cats.get(npc_id)
+    if cat is None or not cat.get("befriend") or keepsake not in content.keepsakes:
+        return False
+    owned = state.v2.get("keepsakes")
+    if isinstance(owned, list) and keepsake in owned:
+        return False
+    return gift_of(content, npc_id) is None and friendship(state, content, npc_id) == "friend"
+
+
+def grant_keepsake(state, npc_id: str) -> None:
+    apply_reward(state, {"keepsake_id": f"ks_{npc_id}"})
+
+
+def finish_task(state, content, definition: dict, progress, index: int, event=None, data=None) -> None:
+    """A task is done: pay its reward once, grant its cat's Ripple at their first favor, and have its
+    done and after lines said (B6, B11). Bot says his part on the water now; a cat's part waits for
+    their next hail. Facts are decided now, while they are true (05 §0 rule 4)."""
+    from .dialogue import queue_letter
+    task = definition["tasks"][index]
+    if "reward" in task and state.narrative.record_task_claim(task["id"]):
+        apply_reward(state, task["reward"])
+    npc = task.get("npc_id")
+    ripple = ripple_of(content, npc) if isinstance(npc, str) else None
+    if ripple is not None:
+        apply_reward(state, {"ripple_id": ripple})
+    ctx = dict(event) if isinstance(event, dict) else {}
+    ctx["beats"] = list((data or {}).get("beats") or ())
+    lines = task.get("lines") or {}
+    owner = npc if isinstance(npc, str) else definition.get("giver_id")
+    say_task_line(state, progress, f"{task['id']}.done", lines.get("done"), owner, ctx)
+    say_task_line(state, progress, f"{task['id']}.after", lines.get("after"), owner, ctx, at_hail=True)
+    if isinstance(npc, str):
+        queue_letter(state, content, npc)
+
+
+def _bot_bubble(bubble) -> bool:
+    text = bubble.get("text") if isinstance(bubble, dict) else bubble
+    return isinstance(text, str) and text.startswith("Bot:")
+
+
+def say_task_line(state, progress, line_id: str, value, owner, ctx: dict, *, at_hail=False) -> None:
+    """Bot's opening bubbles go up as his notes now; the rest is owed to `owner`'s next hail."""
+    from . import facts
+    from .botidentity import format_text
+    if not value:
+        return
+    bubbles = value if isinstance(value, list) else [value]
+    decisions = {i: facts.choose(state, bubble, ctx) for i, bubble in enumerate(bubbles) if facts.is_fact(bubble)}
+    start = 0
+    while not at_hail and start < len(bubbles) and _bot_bubble(bubbles[start]):
+        text = facts.say(state, bubbles[start], decisions.get(start))
+        if text:
+            state.toast(format_text(text, state))
+        start += 1
+    if start < len(bubbles) and isinstance(owner, str):
+        progress.progress.setdefault("owed", []).append({
+            "line": line_id, "from": start, "npc_id": owner,
+            "facts": {str(i): decision for i, decision in decisions.items() if i >= start}})
+
+
+def owed_lines(state, npc_id: str) -> list:
+    """(quest id, entry) for every line a quest still owes this cat's next hail, oldest quest first."""
+    out = []
+    for quest_id, progress in state.narrative.quests.items():
+        owed = progress.progress.get("owed") if isinstance(progress.progress, dict) else None
+        for entry in owed if isinstance(owed, list) else ():
+            if isinstance(entry, dict) and entry.get("npc_id") == npc_id:
+                out.append((quest_id, entry))
+    return out
+
+
+def line_value(content, line_id: str):
+    """The authored bubbles of "<quest>.t<k>.<stage>"."""
+    task_id, _, stage = line_id.rpartition(".")
+    quest_id, _, number = task_id.rpartition(".t")
+    tasks = content.quests.get(quest_id, {}).get("tasks", ())
+    if not number.isdigit() or not 1 <= int(number) <= len(tasks):
+        return None
+    return (tasks[int(number) - 1].get("lines") or {}).get(stage)
+
+
+def pay_owed(state, quest_id: str, line_id: str) -> None:
+    """An owed line has been said; it is not said again."""
+    progress = state.narrative.quests.get(quest_id)
+    owed = progress.progress.get("owed") if progress is not None else None
+    if isinstance(owed, list):
+        progress.progress["owed"] = [e for e in owed if not (isinstance(e, dict) and e.get("line") == line_id)]
+        if not progress.progress["owed"]:
+            del progress.progress["owed"]
+
+
+def task_focus(state, content, npc_id: str) -> tuple[str, str] | None:
+    """What this cat says about a multi-task quest: a ready one turned in to them, then the brief
+    of a current task that is theirs (B6)."""
+    brief = None
+    for quest_id, definition in content.quests.items():
+        if definition.get("kind") not in TASK_KINDS:
+            continue
+        progress = state.narrative.quests.get(quest_id)
+        if progress is None:
+            continue
+        if progress.status == "ready" and turn_in_npc(definition) == npc_id:
+            return quest_id, "ready"
+        task = current_task(definition, progress)
+        if (brief is None and task is not None and task.get("npc_id") == npc_id
+                and (task.get("lines") or {}).get("brief")):
+            brief = (quest_id, "brief")
+    return brief
 
 
 def current_step(definition: dict, progress) -> tuple[dict | None, dict]:
@@ -728,12 +935,22 @@ def finish_story_step(state, quest_id: str) -> bool:
         if not (type(story.get("chapter")) is int and story["chapter"] >= 1):
             story["chapter"] = 1
         return True
+    complete_chapter(state, chapter)
+    return True
+
+
+# B6: a lake's note, `mq_<lake>_5`, completes that lake's chapter, so every
+# `requires {chapter_complete}` keeps working. The order is the story's (pacingstory.CHAPTER_LAKE).
+NOTE_CHAPTERS = {"mq_briar_5": 1, "mq_cedar_5": 2, "mq_flathead_5": 3, "mq_crater_5": 4, "mq_nebula_5": 5}
+
+
+def complete_chapter(state, chapter: int) -> None:
+    story = state.v2.setdefault("story", {})
     completed = story.setdefault("completed_chapters", [])
     if chapter not in completed:
         completed.append(chapter)
     if not (type(story.get("chapter")) is int and story["chapter"] > chapter):
         story["chapter"] = chapter + 1
-    return True
 
 
 def claim_story_step(state, content, quest_id: str) -> bool:
@@ -808,11 +1025,14 @@ def quest_status(state, quest_id: str) -> str:
 
 
 def requirements_met(state, definition: dict) -> bool:
-    """`requires`: a finished chapter, a completed quest and an open route, all that are listed."""
+    """`requires`: a finished chapter, completed quests and an open route, all that are listed.
+    `quest` is one id or a list (B6), and every quest in a list must be done."""
     from .fleet import chapter_finished
     requires = definition.get("requires") or {}
+    needed = requires.get("quest", [])
+    needed = needed if isinstance(needed, list) else [needed]
     return (("chapter_complete" not in requires or chapter_finished(state, requires["chapter_complete"]))
-            and ("quest" not in requires or quest_status(state, requires["quest"]) == "completed")
+            and all(quest_status(state, quest_id) == "completed" for quest_id in needed)
             and ("travel_unlocked" not in requires or lakes.travel_unlocked(state, requires["travel_unlocked"])))
 
 
@@ -850,7 +1070,10 @@ def quest_available(state, content, quest_id: str) -> bool:
 
 
 def current_quest(state, content, npc_id: str) -> str | None:
-    """The quest a hail opens: the first not yet done, or the last done while the next isn't open."""
+    """The quest a hail opens: the first not yet done, or the last done while the next isn't open.
+
+    A cat's main and side quests (B6) may wait on other lakes' quests, so one that isn't open yet
+    is passed over for a later one in the chain that is."""
     done = None
     for quest_id in chain(content, npc_id):
         status = quest_status(state, quest_id)
@@ -858,20 +1081,21 @@ def current_quest(state, content, npc_id: str) -> str | None:
             done = quest_id
         elif status in ("active", "ready") or quest_available(state, content, quest_id):
             return quest_id
-        else:
+        elif content.quests[quest_id].get("kind") not in TASK_KINDS:
             return done
     return done
 
 
 def friendship(state, content, npc_id: str) -> str | None:
-    """Stranger, Acquaintance (quest A done) or Friend (quest B done), derived, never stored (02 §11.5)."""
+    """Stranger, Acquaintance (a first favor done) or Friend (every favor done), derived from the
+    favors table, never stored (02 §11.5, B11). With only quests A and B, that is A then B."""
     cat = content.cats.get(npc_id)
-    if cat is None or cat["role"] != "water" or not cat["quests"]:
+    if cat is None or cat["role"] != "water":
         return None
-    statuses = [quest_status(state, qid) for qid in cat["quests"]]
-    if len(statuses) > 1 and statuses[1] == "completed":
-        return "friend"
-    return "acquaintance" if statuses[0] == "completed" else "stranger"
+    done, total = favors_done(state, content, npc_id)
+    if not total:
+        return None
+    return "friend" if done == total else "acquaintance" if done else "stranger"
 
 
 def accept_quest(state, content, quest_id: str) -> bool:

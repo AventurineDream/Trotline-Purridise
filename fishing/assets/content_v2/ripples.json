@@ -1,140 +1,174 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "ripples": [
     {
       "id": "ripple_11",
+      "npc_id": "marigold",
       "text": "Water holds up those who stop fighting it."
     },
     {
       "id": "ripple_12",
+      "npc_id": "old_gus",
       "text": "The birds know the hour without a clock."
     },
     {
       "id": "ripple_13",
+      "npc_id": "biscuit",
       "text": "Small things, done warmly, feed many."
     },
     {
       "id": "ripple_14",
+      "npc_id": "hank_mudpaw",
       "text": "A tired line still holds if it was tied well."
     },
     {
       "id": "ripple_15",
+      "npc_id": "belle_pecan",
       "text": "Shade is a gift you never see being given."
     },
     {
       "id": "ripple_16",
+      "npc_id": "senora_luz",
       "text": "A light doesn't pull you in; it shows you the way."
     },
     {
       "id": "ripple_17",
+      "npc_id": "kit",
       "text": "Ready is a kind of calm."
     },
     {
       "id": "ripple_18",
+      "npc_id": "torvald",
       "text": "Deep water keeps old promises."
     },
     {
       "id": "ripple_19",
+      "npc_id": "freya",
       "text": "Fog doesn't hide things; it frames them."
     },
     {
       "id": "ripple_20",
+      "npc_id": "bramble",
       "text": "Rest is part of the trip, not a stop in it."
     },
     {
       "id": "ripple_21",
+      "npc_id": "ingrid",
       "text": "Look until the shape tells you."
     },
     {
       "id": "ripple_22",
+      "npc_id": "elk_ears_eli",
       "text": "Letting go is also how you keep."
     },
     {
       "id": "ripple_23",
+      "npc_id": "bjorn",
       "text": "A tall tale is a true feeling in a big coat."
     },
     {
       "id": "ripple_24",
+      "npc_id": "willa_larch",
       "text": "Gold comes and goes; notice it while it's here."
     },
     {
       "id": "ripple_25",
+      "npc_id": "dakota",
       "text": "The wind is a horse nobody owns."
     },
     {
       "id": "ripple_26",
+      "npc_id": "mitzi",
       "text": "Water has floors you cannot see."
     },
     {
       "id": "ripple_27",
+      "npc_id": "nyx",
       "text": "Warmth rises; let it."
     },
     {
       "id": "ripple_28",
+      "npc_id": "ignis",
       "text": "Hard edges were once soft fire."
     },
     {
       "id": "ripple_29",
+      "npc_id": "ashby",
       "text": "Some sweetness only arrives with grey."
     },
     {
       "id": "ripple_30",
+      "npc_id": "basalt_bea",
       "text": "Even stone can float, if it's full of air."
     },
     {
       "id": "ripple_31",
+      "npc_id": "fumi",
       "text": "A small light makes the dark friendly."
     },
     {
       "id": "ripple_32",
+      "npc_id": "ember",
       "text": "Big things are made of small loops."
     },
     {
       "id": "ripple_33",
+      "npc_id": "mist",
       "text": "What you can't see, you can still listen to."
     },
     {
       "id": "ripple_34",
+      "npc_id": "juno",
       "text": "The sky lies down on still water."
     },
     {
       "id": "ripple_35",
+      "npc_id": "tamsin",
       "text": "Clear water is many small kindnesses."
     },
     {
       "id": "ripple_36",
+      "npc_id": "orion_cat",
       "text": "Let the current carry; you still choose the knot."
     },
     {
       "id": "ripple_37",
+      "npc_id": "nebula_paws",
       "text": "Music is patience you can hear."
     },
     {
       "id": "ripple_38",
+      "npc_id": "comet",
       "text": "Even comets come back around."
     },
     {
       "id": "ripple_39",
+      "npc_id": "lyra",
       "text": "A thin line can hold a whole song."
     },
     {
       "id": "ripple_40",
+      "npc_id": "vega",
       "text": "Not every edge is an end."
     },
     {
       "id": "ripple_41",
+      "npc_id": "selene",
       "text": "Everything grows toward a little light."
     },
     {
       "id": "ripple_42",
+      "npc_id": "andi",
       "text": "Home is wherever someone asks about it."
     },
     {
       "id": "ripple_43",
+      "npc_id": "twinkle",
       "text": "You don't have to count what you love."
     },
     {
       "id": "ripple_44",
+      "npc_id": "rigel",
       "text": "Fast is how you arrive; slow is how you see."
     }
   ]

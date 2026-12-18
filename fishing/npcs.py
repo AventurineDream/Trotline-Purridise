@@ -30,6 +30,8 @@ NIGHT_HOURS = (20.0, 4.0)
 POUNCE_HOURS = (8.0, 16.0)
 THISTLE_HOURS = (10.0, 18.0)
 SATURDAY = 6  # Sunday-first week; the absolute saved day count is unchanged (02 §5).
+# B6: pins add at most three cats to a lake's time band; the rest take turns, day by day.
+PIN_CAP = 3
 TRAVELER_MOORINGS = {"pounce": "mail_mooring", "thistle": "tinker_mooring"}
 
 
@@ -107,6 +109,7 @@ def pinned(state, content) -> frozenset:
     These are a `talk_to` cat in an active quest's objective or steps, and the giver
     of a quest waiting to be turned in, which needs its giver present.
     Story chapter steps are V1.0 quests too, so their current `talk_to` cat pins here.
+    A multi-task quest pins its current task's cat, and its turn-in cat once ready (B6).
     """
     pins = set()
     for quest_id, progress in state.narrative.quests.items():
@@ -114,7 +117,11 @@ def pinned(state, content) -> frozenset:
         if quest is None:
             continue
         if progress.status == "ready":
-            pins.add(quest.get("giver_id"))
+            pins.add(quest.get("turn_in_npc") or quest.get("giver_id"))
+        elif progress.status == "active" and "tasks" in quest:
+            index = progress.progress.get("step", 0)
+            if type(index) is int and 0 <= index < len(quest["tasks"]):
+                pins.add(quest["tasks"][index].get("npc_id"))
         elif progress.status == "active":
             objective = quest.get("objective")
             steps = objective if isinstance(objective, list) else [objective]
@@ -126,6 +133,23 @@ def pinned(state, content) -> frozenset:
                 if isinstance(step, dict) and step.get("type") == "talk_to":
                     pins.add(step.get("npc_id"))
     return frozenset(pin for pin in pins if isinstance(pin, str) and pin in cast().names)
+
+
+def pinned_today(seed, lake: str, slot: str, day: int, pins, scheduled) -> list:
+    """The pinned cats of this lake and band who come out today beyond the schedule.
+
+    A pinned cat the day already brings takes no slot. The rest, at most PIN_CAP of them, are
+    taken from a seeded ring of the pins that moves on by PIN_CAP a day, so with more pins than
+    room every one is out within a few days (B6, `next_appearance` says when)."""
+    pool = cast().day if slot == "day" else cast().night
+    ring = sorted((pin for pin in pins if pin in pool.get(lake, ())),
+                  key=lambda pin: (_rank("pins", seed, lake, slot, pin), pin))
+    waiting = [pin for pin in ring if pin not in scheduled]
+    if len(waiting) <= PIN_CAP:
+        return sorted(waiting)
+    start = (day * PIN_CAP) % len(ring)
+    turn = [pin for pin in ring[start:] + ring[:start] if pin not in scheduled]
+    return sorted(turn[:PIN_CAP])
 
 
 def legacy_day_cat(state, lake: str, day: int) -> str | None:
@@ -169,11 +193,11 @@ def present_ids(state, world, content) -> tuple:
     if daytime:
         ids += day_encounters(seed, lake, day)
         extra = [legacy] if legacy else []
-        extra += sorted(pin for pin in pins if pin in roster.day.get(lake, ()))
+        extra += pinned_today(seed, lake, "day", day, pins, ids)
     elif nighttime:
         tonight = night_encounter(seed, lake, day)
         ids += [tonight] if tonight else []
-        extra = sorted(pin for pin in pins if pin in roster.night.get(lake, ()))
+        extra = pinned_today(seed, lake, "night", day, pins, ids)
     else:
         extra = []
     # A pinned cat takes an extra slot only when the day hasn't already brought them.
@@ -250,9 +274,25 @@ def next_appearance(state, content, npc_id: str) -> str:
         return f"{name} travels; watch for their boat."
     lake = next((lake for lake, pool in roster.day.items() if npc_id in pool), None)
     night_lake = next((lake for lake, pool in roster.night.items() if npc_id in pool), None)
-    if npc_id in pinned(state, content):
-        return f"{name} waits on {LAKES[lake or night_lake]['name']} every day until then."
     seed = state.narrative.schedule_seed
+    pins = pinned(state, content)
+    if npc_id in pins:
+        home = lake or night_lake
+        slot = "day" if lake else "night"
+        pool = (roster.day if lake else roster.night).get(home, ())
+        if sum(1 for pin in pins if pin in pool) <= PIN_CAP:
+            return f"{name} waits on {LAKES[home]['name']} every day until then."
+        # More pinned cats than room on this lake: they take turns (B6).
+        for ahead in range(len(pool) + 2):
+            day = today + ahead
+            scheduled = (day_encounters(seed, home, day) if lake
+                         else (night_encounter(seed, home, day),))
+            here = npc_id in scheduled or npc_id in pinned_today(seed, home, slot, day, pins, scheduled)
+            band = DAY_HOURS if lake else None
+            if here and (ahead or (_band(hour, band) if band else not 4.0 <= hour < 6.0)):
+                when = "today" if ahead == 0 else "tomorrow" if ahead == 1 else f"in {ahead} days"
+                hours = "06:00–20:00" if lake else "20:00–04:00"
+                return f"{name} is out on {LAKES[home]['name']} {when}, {hours}."
     for ahead in range(len(roster.day.get(lake, ())) + len(roster.night.get(night_lake, ())) + 2):
         day = today + ahead
         when = "today" if ahead == 0 else "tomorrow" if ahead == 1 else f"in {ahead} days"

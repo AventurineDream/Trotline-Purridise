@@ -83,15 +83,23 @@ def _claim_and_pay(state, content, quest_id: str) -> bool:
         if not state.narrative.record_reward_claim(quest_id, state.game_minutes):
             return False
         apply_reward(state, definition['reward'])
+        if 'tasks' in definition:
+            from .quests import NOTE_CHAPTERS, complete_chapter, turn_in_npc
+            if quest_id in NOTE_CHAPTERS:
+                complete_chapter(state, NOTE_CHAPTERS[quest_id])  # a lake's note ends its chapter (B6)
+            for npc_id in {turn_in_npc(definition), definition['giver_id']}:
+                queue_letter(state, content, npc_id)
+            return True
     queue_letter(state, content, definition['giver_id'])
     return True
 
 
 def _turn_in_reward(state, content, quest_id: str, npc_id: str) -> bool:
-    """Pay one ready quest to its present giver, at most once."""
+    """Pay one ready quest to its present giver (or its turn-in cat, B6), at most once."""
+    from .quests import turn_in_npc
     quest = content.quests.get(quest_id)
     progress = state.narrative.quests.get(quest_id)
-    if quest is None or progress is None or quest.get('giver_id') != npc_id or progress.status != 'ready':
+    if quest is None or progress is None or turn_in_npc(quest) != npc_id or progress.status != 'ready':
         return False
     if 'kind' not in quest:
         giver = content.npcs.get(npc_id)
@@ -112,7 +120,8 @@ def host_turn_ins(state, content, host_id: str) -> list[str]:
     ready = []
     for quest_id, quest in content.quests.items():
         progress = state.narrative.quests.get(quest_id)
-        if (progress is not None and progress.status == 'ready' and quest.get('kind') != 'story'
+        # A main or side quest is turned in to its own cat, who has its done line (B6).
+        if (progress is not None and progress.status == 'ready' and quest.get('kind') not in ('story', 'main', 'side')
                 and quest.get('lake_id') == host['lake_id'] and quest.get('giver_id') != host_id):
             ready.append(quest_id)
     return ready
@@ -148,12 +157,13 @@ def _letters(state) -> list:
 
 
 def queue_letter(state, content, npc_id: str) -> bool:
-    """A friend writes once their quests are all done; Pounce carries it (05 §9)."""
-    from .quests import game_day, quest_status
+    """A friend writes once every favor for them is done (B11); Pounce carries it (05 §9)."""
+    from .quests import favors_done, game_day
     cat = content.cats.get(npc_id)
-    if cat is None or not cat['letters'] or not cat['quests']:
+    if cat is None or not cat['letters']:
         return False
-    if any(quest_status(state, qid) != 'completed' for qid in cat['quests']):
+    done, total = favors_done(state, content, npc_id)
+    if not total or done < total:
         return False
     letters = _letters(state)
     if any(isinstance(row, dict) and row.get('from') == npc_id for row in letters):
@@ -292,11 +302,86 @@ def _tell_story(nodes, state, content, npc_id, *, quest_id=None, next_id=None) -
 
 
 def enter_node(state, node) -> None:
-    """A node is on screen: a story part counts as heard, and a scene begins (pending)."""
+    """A node is on screen: a story part counts as heard, a scene begins (pending), an owed
+    line is said, and a befriend line hands over its Keepsake (B6, B11)."""
     _hear_story(state, node)
+    _say_lead(state, node)
     if isinstance(node, dict) and node.get('scene_start'):
         from .story import start_scene
         start_scene(state, node['scene_start'])
+
+
+def _say_lead(state, node) -> None:
+    from .quests import grant_keepsake, pay_owed
+    if not isinstance(node, dict):
+        return
+    if node.get('owed'):
+        pay_owed(state, *node['owed'])
+    if node.get('befriend'):
+        grant_keepsake(state, node['befriend'])
+
+
+def _lead_nodes(nodes, state, content, npc_id, next_id):
+    """What a cat says before anything else: their befriend line, then the lines quests owe this
+    hail, oldest first (B6, B11). Facts in them were decided when the task finished."""
+    from . import facts
+    from .quests import befriend_due, line_value, owed_lines, pay_owed
+    entry = next_id
+    for quest_id, row in reversed(owed_lines(state, npc_id)):
+        value = line_value(content, row.get('line', ''))
+        bubbles = value if isinstance(value, list) else [value] if value else []
+        start = row.get('from') if type(row.get('from')) is int else 0
+        decisions = row.get('facts') if isinstance(row.get('facts'), dict) else {}
+        texts = [text for i, bubble in enumerate(bubbles) if i >= start
+                 for text in [facts.say(state, bubble, decisions.get(str(i)))] if text]
+        if not texts:
+            pay_owed(state, quest_id, row.get('line'))  # every bubble was a silent fact: nothing to say
+            continue
+        entry = _bubble_nodes(nodes, f"{npc_id}:owed:{row['line']}", npc_id, texts, quest_id=quest_id,
+                              next_id=entry)
+        nodes[entry]['owed'] = [quest_id, row['line']]
+    if befriend_due(state, content, npc_id):
+        entry = _bubble_nodes(nodes, f'{npc_id}:befriend', npc_id, content.cats[npc_id]['befriend'], next_id=entry)
+        nodes[entry]['befriend'] = npc_id
+    return entry
+
+
+def _brief_nodes(nodes, state, content, quest_id, npc_id) -> str | None:
+    """The current task's brief: the next step, given on hail by its cat (C0 §0.5)."""
+    from . import facts
+    from .quests import current_task
+    task = current_task(content.quests[quest_id], state.narrative.quests.get(quest_id))
+    texts = facts.resolve(state, (task.get('lines') or {}).get('brief')) if task else []
+    if not texts:
+        return None
+    return _bubble_nodes(nodes, f"{task['id']}:brief", npc_id, texts, quest_id=quest_id)
+
+
+def _resolve_quest_facts(nodes, state, content, quest_id) -> None:
+    """A quest line with fact bubbles is laid again for this hail, each fact decided now; the
+    chain keeps its ids, so every choice still lands on it (M3)."""
+    from . import facts
+    lines = content.quests.get(quest_id, {}).get('lines')
+    for stage, value in (lines.items() if isinstance(lines, dict) else ()):
+        bubbles = value if isinstance(value, list) else [value]
+        if not any(facts.is_fact(bubble) for bubble in bubbles):
+            continue
+        base = f'{quest_id}:dialogue:{stage}'
+        ids = [base] + [f'{base}:{i}' for i in range(2, len(bubbles) + 1)]
+        last = content.dialogue[ids[-1]]
+        texts = facts.resolve(state, value) or [""]
+        chain = [base] + [f'{base}:{i}' for i in range(2, len(texts) + 1)]
+        for i, (node_id, text) in enumerate(zip(chain, texts)):
+            node = {**content.dialogue.get(node_id, last), 'id': node_id, 'text': text}
+            node.pop('choices', None)
+            node.pop('next', None)
+            if i + 1 < len(chain):
+                node['next'] = chain[i + 1]
+            elif 'choices' in last:
+                node['choices'] = last['choices']
+            else:
+                node['next'] = last.get('next')
+            nodes[node_id] = node
 
 
 def _hear_story(state, node) -> None:
@@ -317,7 +402,11 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
     In order: a story scene of theirs (V1-34); Pounce's letter; a host's offer to take
     other cats' finished quests; a giver acknowledging a turn-in their host took; then
     the cat's current quest. A story step comes first, except that the cat's own
-    finished errand is handed in before the story's progress line.
+    finished errand is handed in before the story's progress line. Then a multi-task
+    quest (B6): one ready to be turned in to this cat, or the brief of a task of theirs
+    under way. A giver whose quest another cat takes in says its progress line.
+    Before all of it, a cat says their befriend line (B11), then any lines finished
+    tasks owe them, oldest first.
     A greeting (05 §4) opens a first meeting before anything else and comes before a
     V1.0 offer. Once the cat's quests are all done, the return line answers the last
     turn-in for the rest of that game day, and the greeting takes over from the next.
@@ -328,10 +417,8 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
     scene_id = hail_scene(state, content, npc.id)
     if scene_id is not None:
         return scene_conversation(state, content, scene_id)
-    if npc.id == 'pounce':
-        letter = next_letter(state, content)
-        if letter is None:
-            return None
+    letter = next_letter(state, content) if npc.id == 'pounce' else None
+    if letter is not None:
         from .quests import game_day
         letter['delivered_day'] = game_day(state.game_minutes)
         sender = content.cats[letter['from']]
@@ -350,13 +437,21 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
                 and progress.turned_in_by is not None and not progress.acknowledged):
             progress.acknowledged = True
             return Conversation(npc.id, quest_id, quest['dialogue']['completed'])
+    from .quests import task_focus, turn_in_npc
+    stage = None
     quest_id = story_focus(state, content, npc.id, progress_lines=False)
     if quest_id is None:
         own = current_quest(state, content, npc.id)
-        if own is not None and quest_status(state, own) == 'ready':
+        if (own is not None and quest_status(state, own) == 'ready'
+                and turn_in_npc(content.quests[own]) == npc.id):
             quest_id = own  # their own finished errand before the story's reminder (V1-34)
         else:
-            quest_id = story_focus(state, content, npc.id) or own
+            # A multi-task quest turned in to this cat, or a task of theirs under way (B6).
+            focus = task_focus(state, content, npc.id)
+            if focus is not None:
+                quest_id, stage = focus
+            else:
+                quest_id = story_focus(state, content, npc.id) or own
     if quest_id is None and npc.quest_id in content.quests:
         quest_id = npc.quest_id  # a V3 cat outside the roster, as in older tests
     entry = None
@@ -366,6 +461,10 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
         quest = content.quests[quest_id]
         status = quest_status(state, quest_id)
         entry = quest['dialogue'][status]
+        if stage == 'brief':
+            entry = _brief_nodes(nodes, state, content, quest_id, npc.id)
+        elif status == 'ready' and 'tasks' in quest and turn_in_npc(quest) != npc.id:
+            entry = quest['dialogue']['active']  # the giver waits while another cat takes the turn-in
         progress = state.narrative.quests.get(quest_id)
         finished = progress.completed_game_minute if progress is not None else None
         done = (status == 'completed' and quest_chain(content, npc.id)[-1:] == [quest_id]
@@ -391,10 +490,14 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
                         'target': entry})
         nodes[f'{npc.id}:hand_in'] = _node(f'{npc.id}:hand_in', npc.id, HOST_TURN_IN_LINE, choices=choices)
         nodes[f'{npc.id}:handed_in'] = _node(f'{npc.id}:handed_in', npc.id, HOST_HANDED_IN_LINE, next_id=entry)
-        return Conversation(npc.id, quest_id, f'{npc.id}:hand_in', nodes=nodes)
+        entry = f'{npc.id}:hand_in'
+    entry = _lead_nodes(nodes, state, content, npc.id, entry)
+    if quest_id is not None:
+        _resolve_quest_facts(nodes, state, content, quest_id)
     if entry is None:
         return None
     _hear_story(state, nodes.get(entry))
+    _say_lead(state, nodes.get(entry))
     return Conversation(npc.id, quest_id, entry, nodes=nodes)
 
 

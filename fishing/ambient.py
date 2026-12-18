@@ -86,20 +86,16 @@ def _star_motes(state, world, out):
     return out
 
 
-def faces(state, world, light=None):
-    light = lighting_at(state.game_minutes+state.minute_acc, state) if light is None else light
-    out = []
-    if world.nebula:
-        from .finale import faces as finale_faces
-        return _star_motes(state, world, out) + finale_faces(state, world)  # Settle In (V1-35)
-    if world.caldera:
-        from .caldera import thermal_faces
-        out.extend(thermal_faces(state, world))
-    elif world.generated:
-        from .lakegen import smoke_faces
-        out.extend(smoke_faces(state, world))
+def _clock(state) -> float:
     reduced = bool(state.v2.get("settings", {}).get("reduced_motion", False))
-    t = 0.0 if reduced else float(state.anim)
+    return 0.0 if reduced else float(state.anim)
+
+
+def bird_positions(state, world, light, t):
+    """Where the birds are now, as (x, y, z, yaw, species, phase): only around the two nearest
+    stable habitats, by day and out of heavy rain. A pure function of the state's clock, so a
+    fact line can ask whether a heron is near (expansion M3) without drawing anything."""
+    birds = []
     # Only two nearby stable habitats are active, regardless of world size.
     nearby = sorted(world.zones, key=lambda row: (row[1]-state.x)**2+(row[2]-state.z)**2)[:2]
     if light['night'] < 0.65 and light['rain'] < 0.8:
@@ -116,7 +112,32 @@ def faces(state, world, light=None):
                 y = (7.5,4.5,6.0)[i]+math.sin(t*0.6+phase)*0.6
                 y = max(y,float(world.sample_height(x,z))+2.0)
                 yaw = math.atan2(math.cos(angle),-math.sin(angle)*0.65)
-                _bird(out,x,y,z,yaw,species,t,phase)
+                birds.append((x, y, z, yaw, species, phase))
+    return birds
+
+
+def herons_near(state, world, radius_m: float) -> bool:
+    """A heron is flying within `radius_m` of the boat right now."""
+    light = lighting_at(state.game_minutes+state.minute_acc, state)
+    return any(species == "heron" and math.hypot(x-state.x, z-state.z) <= radius_m
+               for x, _y, z, _yaw, species, _phase in bird_positions(state, world, light, _clock(state)))
+
+
+def faces(state, world, light=None):
+    light = lighting_at(state.game_minutes+state.minute_acc, state) if light is None else light
+    out = []
+    if world.nebula:
+        from .finale import faces as finale_faces
+        return _star_motes(state, world, out) + finale_faces(state, world)  # Settle In (V1-35)
+    if world.caldera:
+        from .caldera import thermal_faces
+        out.extend(thermal_faces(state, world))
+    elif world.generated:
+        from .lakegen import smoke_faces
+        out.extend(smoke_faces(state, world))
+    t = _clock(state)
+    for x, y, z, yaw, species, phase in bird_positions(state, world, light, t):
+        _bird(out,x,y,z,yaw,species,t,phase)
     if light['rain'] > 0.65:
         return out
     # A 5x5 cell neighborhood is bounded and anchored to the bank. No spawning

@@ -1,0 +1,526 @@
+id	text
+dlg.wc_elder_moss_b.offer.1	Last time we sat still together. This time, sleep. A nap in the cypress shade. I'll keep watch. Badly, probably.
+dlg.wc_elder_moss_b.done.1	You slept, and the roots grew a little. Neither of you tried.
+obj.wc_elder_moss_b	Catnap in Cypress shore.
+dlg.wc_pip_pebble_b.offer.1	We want our map to have fish on it! Real ones! Can your book show ten kinds from Little Briar?
+dlg.wc_pip_pebble_b.done.1	I drew a frog in the corner. It's a friendly frog.
+obj.wc_pip_pebble_b	Identify 10 Little Briar species in the book.
+dlg.wc_master_cinder_b.offer.1	When I was small, I saw a fish under the landing glowing like a lamp. Old Lantern. Nobody believes me but Grandmother. Find him?
+dlg.wc_master_cinder_b.done.1	Gold. Just as gold as I remembered. Thank you for not laughing.
+obj.wc_master_cinder_b	Record Old Lantern.
+dlg.wc_willow_b.offer.1	Wait with me in the lily cove in the mist? I want to paint the moment before she rises.
+dlg.wc_willow_b.done.1	No queen today, and I painted the mist anyway. It's the best one I've done.
+obj.wc_willow_b	Anchor in Lily cove for 30 game minutes while it's misty.
+dlg.wc_silas_b.offer.1	Three birdhouses, three snags, and I've built them all. I just can't stay awake long enough to deliver them. Would you?
+dlg.wc_silas_b.done.1	Wrens moved in already. Fastest tenants I've ever had.
+obj.wc_silas_b	Visit Cypress shore, South rocks and Creek inlet.
+dlg.wc_marigold_a.offer.1	Paddle alongside me across the open water? Everyone else just stares.
+dlg.wc_marigold_a.done.1	See? Perfectly normal. Here, a little thing I think about while floating.
+obj.wc_marigold_a	Travel 200 m in Open water.
+dlg.wc_marigold_b.offer.1	Confession: I hate rain on my ears. Could I shelter under your boat next time it rains?
+dlg.wc_marigold_b.done.1	Dry ears! You're a hero. Have my old swim cap. It's lucky.
+obj.wc_marigold_b	Anchor anywhere on Little Briar for 30 game minutes while it rains.
+dlg.wc_old_gus_a.offer.1	The herons tell the hour by the rocks. Have your Bot look at the south rocks and tell me what he sees.
+dlg.wc_old_gus_a.done.1	Herons stand there when the shade's just so. That's three o'clock. Told you.
+obj.wc_old_gus_a	Bot scouts South rocks.
+dlg.wc_old_gus_b.offer.1	I heard there are loons up north. Haven't heard a loon since I was young. If you ever go, listen for me?
+dlg.wc_old_gus_b.done.1	You heard one? (quiet) Thank you. Take the bell; I don't ring it anymore.
+obj.wc_old_gus_b	Visit Big open water on Flathead, then tell Gus.
+dlg.wc_biscuit_a.offer.1	New recipe. Will fish eat it? Take a dozen, put it on a line, tell me honestly.
+dlg.wc_biscuit_a.done.1	They ATE it?! I'm putting it in the shop.
+obj.wc_biscuit_a	Catch any fish on dough balls.
+dlg.wc_biscuit_b.offer.1	Sunday cookout, I'm bringing bread. Come eat some so I'm not the only one.
+dlg.wc_biscuit_b.done.1	You came! Here, a loaf-shaped buoy. It floats better than my real bread.
+obj.wc_biscuit_b	Attend the Sunday cookout at Briar Landing.
+dlg.wc_captain_maeve_b.offer.1	My practice buoys are in the sheltered cove. Follow them at your own pace, round and back.
+dlg.wc_captain_maeve_b.done.1	Lovely line! You've got whisker-sense for open water. Have my whistle.
+obj.wc_captain_maeve_b	Pass the 4 practice buoys in order in Clear Creek coves.
+dlg.wc_sparky_b.offer.1	Is the duck squeaking right? Ring the chime somewhere on Cedar and tell me if the fish complain!
+dlg.wc_sparky_b.done.1	HA! A fish came up! HA!
+dlg.wc_sparky_b.done.2	(much quieter) Sorry. Have a gear.
+obj.wc_sparky_b	Use the Wave Chime on Cedar Creek.
+dlg.wc_quill_b.offer.1	If you ever see the Guardian, tell me how it looked. Then I'll have my last verse.
+dlg.wc_quill_b.done.1	Its whiskers wrote the twilight on the water. There. Finished. Keep this copy.
+obj.wc_quill_b	Witness the Whiskered Guardian.
+dlg.wc_dr_alder_b.offer.1	I'm compiling a census of Cedar. Help me reach twenty species? I'll name the next one after you. Kidding. After my aunt Beatrix.
+dlg.wc_dr_alder_b.done.1	Twenty! Take my old notebook, every page has a fish and an aunt.
+obj.wc_dr_alder_b	Identify 20 Cedar Creek species in the book.
+dlg.wc_patch_b.offer.1	Treasure hunt! Flooded shoreline, dam riprap, creek channels. Then come back and I'll tell you what I found.
+dlg.wc_patch_b.done.1	Found it! My lucky spoon! …You keep it. You were luckier for me than it ever was.
+obj.wc_patch_b	Visit Flooded shoreline, Dam riprap and Creek channels, then talk to Patch.
+dlg.wc_hank_mudpaw_a.offer.1	Set a good line in the creek channels with liver and leave it an hour. Let's see if you've got the patience. I don't, these days.
+dlg.wc_hank_mudpaw_a.done.1	Not bad. Not bad at all.
+dlg.wc_hank_mudpaw_a.done.2	(he sniffs) It's the wind.
+obj.wc_hank_mudpaw_a	Premium or heavy line · Chicken liver · Creek channels · 60 active minutes, then check it.
+dlg.wc_hank_mudpaw_b.offer.1	Catch the Leviathan. Then nobody can tell me I dreamed it.
+dlg.wc_hank_mudpaw_b.done.1	(long pause) I'm not crying. Take my lantern. I won't need proof anymore.
+obj.wc_hank_mudpaw_b	Record the Channel Leviathan.
+dlg.wc_belle_pecan_a.offer.1	My pecan trees shade the flooded shoreline. Catch three fish under them so I know they're useful.
+dlg.wc_belle_pecan_a.done.1	Shade AND fish. Good trees.
+obj.wc_belle_pecan_a	Catch 3 fish in Flooded shoreline.
+dlg.wc_belle_pecan_b.offer.1	Sunday I'm bringing pie to the cookout. You'll come? You won't ask for the recipe?
+dlg.wc_belle_pecan_b.done.1	You didn't ask! You're my favorite. Here's a charm, not the recipe.
+obj.wc_belle_pecan_b	Attend the Sunday cookout at Cedar Landing.
+dlg.wc_senora_luz_a.offer.1	Ride with me around the three lamp buoys tonight. I like company while I check them.
+dlg.wc_senora_luz_a.done.1	All three bright. The pool is happy.
+obj.wc_senora_luz_a	After 7 pm, pass the 3 lamp buoys around the Marked Pool in order.
+dlg.wc_senora_luz_b.offer.1	I sing to the big blue every night. I would love to see who I've been singing to.
+dlg.wc_senora_luz_b.done.1	(humming) There you are, big one. Thank you, Skipper. Keep the old lamp glass.
+obj.wc_senora_luz_b	Record the Spillway Monster.
+dlg.wc_kit_a.offer.1	Ranger check: visit the flats, the coves and the landing, and say 'all clear' at each! I'm practicing!
+dlg.wc_kit_a.done.1	All clear, all clear, all clear! You're a natural.
+dlg.wc_kit_a.done.2	(she tips her paddleboat in the shallows, laughing)
+obj.wc_kit_a	Visit Upper lake flats, Clear Creek coves and Caney Creek landing.
+dlg.wc_kit_b.offer.1	Last badge! I have to teach someone a whole fishing line. Set one on the flats with worms and let it soak an hour, then show me!
+dlg.wc_kit_b.done.1	I'M A RANGER! You get my practice badge. You earned it too.
+obj.wc_kit_b	Standard or better line · Nightcrawlers · Upper lake flats · 60 active minutes, then talk to Kit.
+dlg.wc_torvald_a.offer.1	Old Silverhead lives where the cold is. Set a line down in it in the trench. Your little sub can find it.
+dlg.wc_torvald_a.done.1	Good. The cold remembers. Here's how to make Huckleberry's mash; Silverhead likes it.
+obj.wc_torvald_a	In the Glacial trench, set a line inside the cold layer and check it.
+dlg.wc_torvald_b.offer.1	Show me Silverhead before I really retire.
+dlg.wc_torvald_b.done.1	Still there. Still silver. Take my old depth weight; I'll fish shallower now.
+obj.wc_torvald_b	Record Old Silverhead.
+dlg.wc_freya_a.offer.1	Wait with me in the snowmelt inlet next time the snow mist comes. Mist makes the best light.
+dlg.wc_freya_a.done.1	Look at that. I forgot my lens cap, and it's still the best photo I've taken.
+obj.wc_freya_a	Anchor in Snowmelt inlet for 30 game minutes during snow mist.
+dlg.wc_freya_b.offer.1	Find the Phantom. I want one picture. Just one.
+dlg.wc_freya_b.done.1	Got it. And look, I got you in the frame too. Keep this one.
+obj.wc_freya_b	Record the Glacial Phantom.
+dlg.wc_bramble_a.offer.1	Nap on the gravel flats and tell me if you were cozy. Science!
+dlg.wc_bramble_a.done.1	Cozy? I knew it. It's me that's the problem.
+obj.wc_bramble_a	Catnap in Gravel flats.
+dlg.wc_bramble_b.offer.1	Cook something warm and tell me about it. That's also science.
+dlg.wc_bramble_b.done.1	Data recorded: soup works. Take a mitten. I have nine.
+obj.wc_bramble_b	Cook any dish.
+dlg.wc_ingrid_a.offer.1	Bring eight Flathead fish into your book. I carve from what you've seen, not from stories.
+dlg.wc_ingrid_a.done.1	Good shapes. Very good shapes.
+obj.wc_ingrid_a	Identify 8 Flathead species in the book.
+dlg.wc_ingrid_b.offer.1	The burbot is the hardest to carve. Show me one.
+dlg.wc_ingrid_b.done.1	Ah. It's all chin. Lovely. Here's a trout I made you.
+obj.wc_ingrid_b	Catch a burbot.
+dlg.wc_elk_ears_eli_a.offer.1	If you catch a bull trout, you'll see it go right back. That's the rule here, and it's a good one. Catch one, and watch it swim off.
+dlg.wc_elk_ears_eli_a.done.1	There it goes. Letting it go is how we keep it.
+obj.wc_elk_ears_eli_a	Catch a bull trout (it is always released).
+dlg.wc_elk_ears_eli_b.offer.1	Sit with me on the gravel reefs a while. I lose count when I'm alone.
+dlg.wc_elk_ears_eli_b.done.1	Fourteen owls. Best count all year. Take a feather. I found it, I didn't take it.
+obj.wc_elk_ears_eli_b	Anchor in Gravel reefs for 2 game hours.
+dlg.wc_bjorn_a.offer.1	Listen to the whole Whopper story. All three parts, on three days. I'll know if you skip.
+dlg.wc_bjorn_a.done.1	You heard it all. The boot part's true, you know. I was there.
+obj.wc_bjorn_a	Talk to Captain Huckleberry on 3 different days.
+dlg.wc_bjorn_b.offer.1	Catch the Whopper. Prove him right. Please.
+dlg.wc_bjorn_b.done.1	IT'S REAL! (composes himself) I mean. Obviously. Take the tin cup; he drinks from it when he tells it.
+obj.wc_bjorn_b	Record Huckleberry's Whopper.
+dlg.wc_willa_larch_a.offer.1	Catch three perch for my basket supper, they're the color of larch!
+dlg.wc_willa_larch_a.done.1	Gold fish for a gold week!
+obj.wc_willa_larch_a	Catch 3 yellow perch.
+dlg.wc_willa_larch_b.offer.1	Come to the outpost supper on Sunday! I'll weave you something while we talk!
+dlg.wc_willa_larch_b.done.1	There! A needle basket, I made it while you ate, I'm slow but I'm chatty.
+obj.wc_willa_larch_b	Attend the Sunday cookout at Glacial Peak Outpost.
+dlg.wc_dakota_a.offer.1	Ride the big open water with me. Let the wind do the work.
+dlg.wc_dakota_a.done.1	Yeehaw. Quietly.
+obj.wc_dakota_a	Travel 400 m in Big open water.
+dlg.wc_dakota_b.offer.1	Four kinds of trout. That's a proper trail.
+dlg.wc_dakota_b.done.1	Now that's a trail. Wear this pennant on your boat.
+obj.wc_dakota_b	Catch 4 different trout species.
+dlg.wc_mitzi_a.offer.1	Can your Bot measure the cold layer here? I want my map to match the water.
+dlg.wc_mitzi_a.done.1	There's the floor you can't see. Perfect.
+obj.wc_mitzi_a	Use the Thermocline Scanner on Flathead.
+dlg.wc_mitzi_b.offer.1	Sora says the caldera has a cold layer too. Same physics, different lake. Measure it?
+dlg.wc_mitzi_b.done.1	Two lakes, one law. Here's my rock hammer; I have a spare in sweater two.
+obj.wc_mitzi_b	Use the Thermocline Scanner on Crater Caldera.
+dlg.wc_nyx_a.offer.1	Set a line near the warm springs with ember grubs. If the fish come, the guests will too.
+dlg.wc_nyx_a.done.1	Warm water, happy fish. I'll put the lanterns up again.
+obj.wc_nyx_a	Line with ember grubs in Thermal springs, 60 active minutes, then check it.
+dlg.wc_nyx_b.offer.1	Find the old bather. I want to know it's well.
+dlg.wc_nyx_b.done.1	A salamander! Of course. Take a token; it can bathe for free.
+obj.wc_nyx_b	Record the Caldera Fire-Lizard.
+dlg.wc_ignis_a.offer.1	Send your Bot along the obsidian cliffs! Tell me what he sees!
+dlg.wc_ignis_a.done.1	SEE?! Glass!
+obj.wc_ignis_a	Bot scouts Obsidian cliffs.
+dlg.wc_ignis_b.offer.1	(whisper) Catch it. Then tell me loudly.
+dlg.wc_ignis_b.done.1	IT'S SO SHINY!! Take a bead from the shore.
+obj.wc_ignis_b	Record the Obsidian Gar.
+dlg.wc_ashby_a.offer.1	Wait with me in the next fog on the pumice shelf. I'll make two cups.
+dlg.wc_ashby_a.done.1	(sip) Perfect. Don't tell the fog.
+obj.wc_ashby_a	Anchor on Pumice shelf for 30 game minutes during fog.
+dlg.wc_ashby_b.offer.1	Sora makes a mineral broth. Cook it? I want to try a savory cup.
+dlg.wc_ashby_b.done.1	Savory cocoa. I've made a terrible mistake and I love it. Take the mug.
+obj.wc_ashby_b	Cook Cobalt Mineral Broth.
+dlg.wc_basalt_bea_a.offer.1	Pumice floats! Want to see where it washes up? Shelf, cliffs, drowned pines!
+dlg.wc_basalt_bea_a.done.1	Floating stone. Still amazes me.
+obj.wc_basalt_bea_a	Visit Pumice shelf, Obsidian cliffs and Drowned pines.
+dlg.wc_basalt_bea_b.offer.1	I want a rock from every lake. Go look at the rocky spots on Briar, Cedar and Flathead for me?
+dlg.wc_basalt_bea_b.done.1	You remembered all of them! I won't. Keep this pocket stone.
+obj.wc_basalt_bea_b	Visit South rocks on Little Briar, Dam riprap on Cedar Creek and Gravel reefs on Flathead.
+dlg.wc_fumi_a.offer.1	Sit with me in the moss gardens while I light the lanterns. It takes a while. That is the point.
+dlg.wc_fumi_a.done.1	All lit. One for you.
+obj.wc_fumi_a	Anchor in Moss gardens for 2 game hours.
+dlg.wc_fumi_b.offer.1	I make a lantern for each friend. Catch three kinds of night fish here, so I know your colors.
+dlg.wc_fumi_b.done.1	Your lantern. It suits you. (sneeze) Ha!
+obj.wc_fumi_b	Catch 3 different species at night on Crater Caldera.
+dlg.wc_ember_a.offer.1	Do a lookout loop across the open caldera! Report anything big!
+dlg.wc_ember_a.done.1	Report: everything is big. Good job.
+obj.wc_ember_a	Travel 500 m in Caldera open.
+dlg.wc_ember_b.offer.1	Is the fog marker fixed? Sora won't tell me. Fix it and tell me!
+dlg.wc_ember_b.done.1	ALL CLEAR! Take my binoculars, I have, um, a spare pair. My eyes.
+obj.wc_ember_b	Finish chapter 4, then talk to Ember.
+dlg.wc_mist_a.offer.1	(whisper) My poem is about the fog. Wait in it with me, among the drowned pines. Then I'll read it.
+dlg.wc_mist_a.done.1	Something warm walks under the cold, / carrying a lamp it was never told about. / I hear it more than see it, / and I don't mind.
+obj.wc_mist_a	Anchor in Drowned pines for 30 game minutes during fog, then talk to Mist.
+dlg.wc_mist_b.offer.1	There's a minnow that hides in fog too. Hide-away. Find one for me?
+dlg.wc_mist_b.done.1	(whisper) there it is. Take the poem; I know it by heart.
+obj.wc_mist_b	Catch a fog mudminnow.
+dlg.wc_juno_a.offer.1	On a clear day the water's so still it shows the sky. Wait in it with me?
+dlg.wc_juno_a.done.1	See? The sky lies down on the water. I knew it.
+obj.wc_juno_a	Anchor in Caldera open for 30 game minutes while it's clear.
+dlg.wc_juno_b.offer.1	You went IN the reflection? Come tell me everything.
+dlg.wc_juno_b.done.1	I told everyone. I TOLD them. Take my chart, you'll use it more than me.
+obj.wc_juno_b	Finish chapter 5, then talk to Juno.
+dlg.wc_tamsin_a.offer.1	If you catch a Lahontan, it goes right back, and you'll see why. They're rare here. Catch one and let it go.
+dlg.wc_tamsin_a.done.1	Back home it goes. Clear water is a lot of small kindnesses.
+obj.wc_tamsin_a	Catch a Lahontan cutthroat (it is always released).
+dlg.wc_tamsin_b.offer.1	Help me count what lives here. Fifteen kinds in your book.
+dlg.wc_tamsin_b.done.1	Fifteen. The water's in good paws. Wear this pin.
+obj.wc_tamsin_b	Identify 15 Crater Caldera species in the book.
+dlg.wc_orion_cat_a.offer.1	Set a line in the astral current and check it after an hour. Watch how far it drifts. Data!
+dlg.wc_orion_cat_a.done.1	Drifted. Of course. But you tied it well.
+obj.wc_orion_cat_a	Line in Astral current, 60 active minutes, then check it.
+dlg.wc_orion_cat_b.offer.1	When you've a winch, hold a line in the current. I want to see the knot hold.
+dlg.wc_orion_cat_b.done.1	Old knot, new winch. Perfect. Take my star-knot.
+obj.wc_orion_cat_b	Use the Zero-G Winch.
+dlg.wc_nebula_paws_a.offer.1	Sit with me in the current while I practice? Two hours. I'm less nervous with a friend.
+dlg.wc_nebula_paws_a.done.1	I played the whole thing! Here, the Weaver's favorite bait. Moon-milk on stardust.
+obj.wc_nebula_paws_a	Anchor in Astral current for 2 game hours.
+dlg.wc_nebula_paws_b.offer.1	Find the Weaver while I play?
+dlg.wc_nebula_paws_b.done.1	It DANCED. Take a chime. Play it badly; it likes that.
+obj.wc_nebula_paws_b	Record the Nebula Weaver.
+dlg.wc_comet_a.offer.1	Race me up the comet stream! Well, travel. Travel me!
+dlg.wc_comet_a.done.1	You WIN. Or I won. Everyone wins!
+obj.wc_comet_a	Travel 400 m in Comet stream.
+dlg.wc_comet_b.offer.1	Nap with me by the stream. I nap the hardest.
+dlg.wc_comet_b.done.1	(waking) …I won the nap. Take a ribbon.
+obj.wc_comet_b	Catnap in Comet stream.
+dlg.wc_lyra_a.offer.1	Catch a fish in the light-reeds. Where there are fish, there are good reeds for strings.
+dlg.wc_lyra_a.done.1	Perfect reed. Hear it hum?
+obj.wc_lyra_a	Catch any fish in Light-reeds.
+dlg.wc_lyra_b.offer.1	Station supper on Sunday. I'll play. You'll listen and pretend you hate it.
+dlg.wc_lyra_b.done.1	You tapped your paw. I SAW it. Take a string.
+obj.wc_lyra_b	Attend the Sunday cookout at Cosmic Drift Station.
+dlg.wc_vega_a.offer.1	Help me find the edges: the open, the deep, the current and the reeds.
+dlg.wc_vega_a.done.1	No edge. It just goes on, gently. I like that.
+obj.wc_vega_a	Visit Nebula open, Void well, Astral current and Light-reeds.
+dlg.wc_vega_b.offer.1	Ten kinds of fish for my chart's border, please. It's a decorative border.
+dlg.wc_vega_b.done.1	Gorgeous border. Take my compass; it points to friends, which is you.
+obj.wc_vega_b	Identify 10 Starlight Nebula species in the book.
+dlg.wc_selene_a.offer.1	Cook Astra-9's moon pudding? I'll grow something from the spoon.
+dlg.wc_selene_a.done.1	A sprout! An actual sprout!
+obj.wc_selene_a	Cook Moon-Milk Pudding.
+dlg.wc_selene_b.offer.1	A sun fish and a moon fish, for the garden's two halves.
+dlg.wc_selene_b.done.1	Day and night, both in bloom. Take a moon-flower.
+obj.wc_selene_b	Catch a solar sunfish and a lunar loach.
+dlg.wc_andi_a.offer.1	Catch a fish in a lily cove down there and tell me about it. Especially the frogs.
+dlg.wc_andi_a.done.1	They SING? Frogs SING?
+obj.wc_andi_a	Catch any fish in Lily cove on Little Briar, then talk to Andi.
+dlg.wc_andi_b.offer.1	Can your Bot be a frog? Can it frog in the light-reeds? Please?
+dlg.wc_andi_b.done.1	RIBBIT! I drew you a picture.
+obj.wc_andi_b	Wearing the Frog shell, set the Reed Anchor in Light-reeds.
+dlg.wc_twinkle_a.offer.1	Help me count? Catch three and I'll count them twice.
+dlg.wc_twinkle_a.done.1	Three! Then three more is six! Then it's lots again.
+obj.wc_twinkle_a	Catch 3 purrsec lanternfish.
+dlg.wc_twinkle_b.offer.1	There's a goby that sits right at the edge of the deep. I've never reached it. Could you?
+dlg.wc_twinkle_b.done.1	The Edge-Sitter! Take my crook. I'll herd with my paws.
+obj.wc_twinkle_b	Catch an event-horizon goby.
+dlg.wc_rigel_a.offer.1	Sail the astral current with me, slowly. Teach me.
+dlg.wc_rigel_a.done.1	I saw a star I've passed a thousand times. Today it waved.
+obj.wc_rigel_a	Travel 300 m in Astral current.
+dlg.wc_rigel_b.offer.1	One last fast thing: the Supernova salmon. It only bites for the patient. Funny, right?
+dlg.wc_rigel_b.done.1	Patient AND fast. Take a sail patch.
+obj.wc_rigel_b	Catch a supernova salmon.
+dlg.host_flathead.offer.1	Ho-ho! Got the patience for a long story? Come by now and then, and you'll hear the whole Whopper.
+dlg.host_flathead.done.1	Ho-ho! You heard the whole thing! Nobody ever stays for all of it. Here, for your patience.
+obj.host_flathead	Talk to Captain Huckleberry on 3 different days.
+dlg.host_crater.offer.1	Every fog here has a name. Wait in one, and tell me how it felt. I'll tell you what it's called.
+dlg.host_crater.done.1	That one is Bartholomew. He's shy. He liked you.
+obj.host_crater	Anchor anywhere on Crater Caldera for 30 game minutes during fog, then talk to Sora.
+dlg.host_nebula.offer.1	Teach me your units, Skipper. Catch five kinds of fish here and tell me their sizes in your 'feet'.
+dlg.host_nebula.done.1	Feet! Fish have no feet! I love it.
+obj.host_nebula	Identify 5 Starlight Nebula species in the book.
+dlg.story_c0_s1.offer.1	Let's get you a line in the water before the tea goes cold.
+dlg.story_c0_s1.progress.1	Anywhere near the landing will do, dear. The tea will keep.
+dlg.story_c0_s1.done.1	Good. Now we wait, which is most of fishing.
+obj.story_c0_s1	Story — Set a trotline (F) anywhere near the landing.
+dlg.story_c0_s2.offer.1	Bot, would you show {Skipper} how you scout?
+dlg.story_c0_s2.progress.1	Let Bot have a look around, dear. Then see what your line has for you.
+dlg.story_c0_s2.done.1	Oh, look at that. Your first one.
+obj.story_c0_s2	Story — Send Bot to scout (B), then check your line (E) for your first catch.
+dlg.story_c0_s3.offer.1	Come inside a moment, dear.
+dlg.story_c0_s3.progress.1	Come inside a moment, dear. The book's on the counter.
+dlg.story_c0_s3.done.1	Then write small, dear.
+obj.story_c0_s3	Story — Come inside the landing and talk to Grandmother Whiskers.
+dlg.story_c1_s1.offer.1	Skipper! Look at our map. It's missing something.
+dlg.story_c1_s1.ready.1	Skipper! Life jacket? Good. Look at our map. There's a way through the reeds, but it isn't on here.
+dlg.story_c1_s1.ready.2	Frogs live in the reeds. Big ones. (quietly) I don't go in there.
+dlg.story_c1_s1.ready.3	Could you and {BotName} find where the reeds open up? Three spots should do it.
+dlg.story_c1_s1.done.1	Go on, then! Send {BotName} along the reed edge.
+dlg.story_c1_s1.return.1	Find the passage, Skipper. Pebble's already drawing it.
+obj.story_c1_s1	Story — Talk to Pip & Pebble on Little Briar.
+dlg.story_c1_s2.offer.1	Send Bot to the reed edge, three spots.
+dlg.story_c1_s2.progress.1	Three marks along the reed edge. Bot knows where to look.
+dlg.story_c1_s2.ready.1	Bot says the three openings line up. There's a passage through the reeds!
+dlg.story_c1_s2.done.1	It goes all the way?! Pebble, write it down, write it down!
+dlg.story_c1_s2.done.2	Here, take our old reed anchor. Grandmother says a passage isn't real until somebody fishes it.
+dlg.story_c1_s2.return.1	The Reed Passage is ours now. Go and fish it.
+obj.story_c1_s2	Send Bot to scout 3 marked points along the reed edge (any order).
+dlg.story_c1_s3.offer.1	Catch a fish in the Reed Passage, dear.
+dlg.story_c1_s3.progress.1	Fish the reeds, dear. The passage won't fish itself.
+dlg.story_c1_s3.ready.1	The Reed Passage. My grandmother used to row through there, you know. Then the reeds closed and everyone forgot.
+dlg.story_c1_s3.ready.2	That's a useful note. Write it in, dear. And {BotName}, come here a moment. Hold still.
+dlg.story_c1_s3.done.1	It is warm. I do not need to be warm. I like it.
+dlg.story_c1_s3.done.2	Pip left you something too. A frog-shaped shell, of all things. Pebble insisted.
+dlg.story_c1_s3.return.1	Doc Barnaby at Cedar Creek has lost something, dear. Go and see him.
+obj.story_c1_s3	Catch any fish in the Reed Passage (a Reed Anchor is provided).
+dlg.story_c2_s1.offer.1	Skipper! Heard you found a whole passage on Briar. Well, I've lost a whole jug.
+dlg.story_c2_s1.ready.1	Skipper! Heard you found a whole passage on Briar. Well, I've lost a whole jug.
+dlg.story_c2_s1.ready.2	For thirty years my blue jug marked the catfish pool. Now I keep sending folks to the wrong water.
+dlg.story_c2_s1.ready.3	The current took it, I'd guess. Follow the drift line, would you? Bot's got better eyes than my gauges.
+dlg.story_c2_s1.done.1	Go on, then! Bot's got the eyes.
+dlg.story_c2_s1.return.1	Follow the drift line, Skipper. The jug's out there.
+obj.story_c2_s1	Story — Talk to Doc Barnaby at Cedar Creek.
+dlg.story_c2_s2.offer.1	Follow the drift buoys, in order.
+dlg.story_c2_s2.progress.1	Keep to the drift buoys. The current is setting toward the dam riprap.
+dlg.story_c2_s2.ready.1	Blue jug located. It is wedged on the riprap, upright and pleased with itself.
+dlg.story_c2_s2.ready.2	Ha! The old rascal. So the pool moved too. Fish follow the soft water, not my jug.
+dlg.story_c2_s2.done.1	Set a good line right where it sits now. Nightfall's best.
+dlg.story_c2_s2.return.1	Nightfall's best, Skipper. Set the line and tell me how it went.
+obj.story_c2_s2	Follow the 3 drift buoys in order to find the blue jug.
+dlg.story_c2_s3.offer.1	Set a good line right where it sits now. Nightfall's best. If the cats bite there, I'll change my directions for good.
+dlg.story_c2_s3.progress.1	The pool is calm. Let the line soak.
+dlg.story_c2_s3.ready.1	That's it, that's the spot! I'll have a proper barrier and a sign up by morning. Calm water, marked edges, nobody near the spillway.
+dlg.story_c2_s3.ready.2	Sparky made you a duck shell. Says it squeaks on purpose.
+dlg.story_c2_s3.ready.3	And Skipper, you've earned a trip north. My trailer's hitched.
+dlg.story_c2_s3.done.1	Mind the trailer hitch on the way north, Skipper.
+dlg.story_c2_s3.return.1	The Marked Pool is yours to fish now. Tell Huckleberry I sent you.
+obj.story_c2_s3	Set a premium or heavy line in the Marked Pool and let it soak 60 active minutes, then check it.
+dlg.story_c3_s1.offer.1	Ho-ho! The Skipper! Doc said you'd come.
+dlg.story_c3_s1.ready.1	Ho-ho! The Skipper! Doc said you'd come. Warm your paws by the stove, I've got a story—
+dlg.story_c3_s1.ready.2	—it's about my note. "Lake trout, forty feet, every day, guaranteed." Thirty winters it worked. This summer? Nothing!
+dlg.story_c3_s1.ready.3	Either the fish have moved or I've got old. Bet you a pie it's the fish.
+dlg.story_c3_s1.done.1	I can listen to the water's temperature with this borrowed scanner. Two readings would tell us more than one.
+dlg.story_c3_s1.return.1	Two readings, Skipper! Morning and afternoon, down in the trench.
+obj.story_c3_s1	Story — Talk to Captain Huckleberry at Flathead Alpine.
+dlg.story_c3_s2.offer.1	Two readings, Skipper. Morning and afternoon.
+dlg.story_c3_s2.progress.1	Morning and afternoon, down in the Glacial trench. Bot knows what to listen for.
+dlg.story_c3_s2.done.1	Ho-ho! Two readings!
+obj.story_c3_s2	Have Bot report in the Glacial trench once in the morning (06:00–10:00) and once in the afternoon (14:00–18:00).
+dlg.story_c3_s3.offer.1	Set a line where the cold is, Skipper.
+dlg.story_c3_s3.progress.1	Where the cold is, that's where they'll be. Set a line in it and see!
+dlg.story_c3_s3.ready.1	You — it — the cold moves?! Ho-ho-HO! Thirty years! I was right and wrong! That's the best kind of story!
+dlg.story_c3_s3.ready.2	Here, write it beside mine. Don't cross mine out. Let folks see how we learned it.
+dlg.story_c3_s3.ready.3	My collar. The wind is very strong here. It is holding on by one loop.
+dlg.story_c3_s3.done.1	Keep the scanner, it's yours. Sora at the Caldera's been asking about cold water too. She's quiet, but she'll like you.
+dlg.story_c3_s3.return.1	The cold moves, Skipper! I tell everyone. Twice, usually.
+obj.story_c3_s3	Catch any cold-water fish from a line set inside the cold layer.
+dlg.story_c4_s1.offer.1	Skipper. Bot. Welcome.
+dlg.story_c4_s1.ready.1	Skipper. Bot. Welcome. One question first: do you like waiting?
+dlg.story_c4_s1.ready.2	My survey marker is out there. The fog sits on it every morning. My chart has a hole exactly where the marker is.
+dlg.story_c4_s1.done.1	The forecast says the fog will lift. Choose a safe cove and wait for it. Then we read the marker together.
+dlg.story_c4_s1.return.1	Choose a safe cove, Skipper, and wait for the fog to lift.
+obj.story_c4_s1	Story — Talk to Sora at Crater Caldera.
+dlg.story_c4_s2.offer.1	Choose a safe cove and wait for the fog to lift.
+dlg.story_c4_s2.progress.1	Anchor in a marked cove when the fog comes, and wait. It leaves when it's ready.
+dlg.story_c4_s2.done.1	The fog has lifted.
+obj.story_c4_s2	Wait in one of the three marked coves until the fog clears. Anchored time adds up; drifting does not reset it.
+dlg.story_c4_s3.offer.1	Have Bot scout the survey marker.
+dlg.story_c4_s3.progress.1	The marker is clear now. Have Bot read it, then bring the reading here.
+dlg.story_c4_s3.ready.1	The reading is… odd. The marker isn't measuring the water. It's measuring the reflection.
+dlg.story_c4_s3.ready.2	On the clearest nights the caldera holds the whole sky. This says the reflection there is deep enough to sail into.
+dlg.story_c4_s3.ready.3	I've checked it eleven times.
+dlg.story_c4_s3.done.1	I would like to check it a twelfth time. Then go.
+dlg.story_c4_s3.done.2	Of course you would. Professor Astra-9 lives there. Tell her I said her units are wrong.
+dlg.story_c4_s3.return.1	Tell Astra-9 her units are wrong. She'll be delighted.
+obj.story_c4_s3	Have Bot scout the survey marker.
+dlg.story_c5_s1.offer.1	Salutations, Skipper and {BotName}!
+dlg.story_c5_s1.ready.1	Salutations, Skipper and {BotName}! Welcome to Cosmic Drift Station, three point one parsecs above sea level!
+dlg.story_c5_s1.ready.2	That is not how parsecs work.
+dlg.story_c5_s1.ready.3	Splendid, a colleague! Listen: there's a visitor here, a whale made of light. It rises where the reflection is calmest.
+dlg.story_c5_s1.done.1	But every time I survey the spot, the water ripples and it won't come.
+dlg.story_c5_s1.done.2	I have measured everything. Perhaps the answer is to measure nothing?
+dlg.story_c5_s1.return.1	Measure nothing, Skipper. Anchor by the calm reflection and settle in.
+obj.story_c5_s1	Story — Talk to Professor Astra-9 at Cosmic Drift Station.
+dlg.story_c5_s2.offer.1	Settle in, Skipper.
+dlg.story_c5_s2.progress.1	Anchor by the calm reflection and settle in. Measure nothing. I shall try to as well.
+dlg.story_c5_s2.done.1	Splendid.
+obj.story_c5_s2	Anchor near the calm reflection in Nebula open and choose "Settle in".
+dlg.story_c5_s3.offer.1	Come home, dear.
+dlg.story_c5_s3.progress.1	Come home, dear. The kettle's on.
+dlg.story_c5_s3.done.1	Keep filling it, dear.
+obj.story_c5_s3	Story — Go home to Briar Landing.
+dlg.q01_tea_leaves_deep_holes.offer.1	Set a worm line in Lily cove, dear, then send Bot out to sound it. I'd love to hear what the bottom has to say.
+dlg.q01_tea_leaves_deep_holes.progress.1	A fresh worm line in Lily cove, and Bot's little report on it. The tea leaves can wait for you.
+dlg.q01_tea_leaves_deep_holes.completion.1	Thank you, dear. A little something for the careful work. I'll remember how kindly you listened.
+dlg.q02_lonely_star_current.offer.1	Set a minnow line by the dam riprap and give it a good soak while you're out. Then check it and tell me how the current treated it.
+dlg.q02_lonely_star_current.progress.1	Your minnow line by the riprap wants a proper soak before you check it. Time away from the lake doesn't count, I'm afraid.
+dlg.q02_lonely_star_current.completion.1	Well earned, Skipper. The Cedar current will teach you something new every trip.
+dlg.q03_unstrung_line.offer.1	Anchor by the cypress shore and let your engine rest a good long while. Let the water set the pace.
+dlg.q03_unstrung_line.progress.1	Stay anchored by the cypress, engine quiet. Move or start the motor and the stillness begins again.
+dlg.q03_unstrung_line.completion.1	Your pay is ready, and the first Ripple is yours.
+dlg.q04_great_contour_chart.offer.1	“Ask Bot to scout the north flats and bring back his depth report.” Pebble: “A rough depth is fine. Maps are about noticing!”
+dlg.q04_great_contour_chart.completion.1	Here's your pay, and a Ripple. We're adding a new mark to our chart!
+dlg.q05_moonlight_trotlines.offer.1	Set a cut-shad line in the deep hole after dark, let it soak a while, then check it. Bring a light if you like.
+dlg.q05_moonlight_trotlines.progress.1	The deep hole, after dark, a cut-shad line with a good soak. Whether you use a light is up to you.
+dlg.q05_moonlight_trotlines.completion.1	Take your pay and another Ripple. Night is a place to know, not a thing to fear.
+dlg.q06_unrepeatable_sunrise.offer.1	Bring a golden shiner from a worm line in Lily cove into your livewell around sunrise. Keep the fish. I only want the morning.
+dlg.q06_unrepeatable_sunrise.progress.1	A golden shiner from a Lily cove worm line, into your livewell around sunrise. When it bit doesn't matter.
+dlg.q06_unrepeatable_sunrise.completion.1	Here's your pay and a Ripple. I'll remember this sunrise in my own way.
+dlg.q07_art_of_the_nap.offer.1	Anchor in Creek inlet and let the engine rest a good long while. Your lines can keep soaking while we nap.
+dlg.q07_art_of_the_nap.progress.1	Stay anchored in Creek inlet, engine quiet. Any fuss and the nap starts over. Fish all you like.
+dlg.q07_art_of_the_nap.completion.1	That earns your pay and a Ripple. Now, if you'll excuse me, I've got a nap to finish.
+dlg.q08_channel_run.greeting.1	Ahoy, Skipper! Forty years on riverboats, and you know what I learned? Slow turns win.
+dlg.q08_channel_run.offer.1	Take a long, easy run across the open water with me. Your own pace. I want to see how you hold a line.
+dlg.q08_channel_run.progress.1	Keep running the open water under your own steam, Skipper. Oars, motor or sail. A tow doesn't count.
+dlg.q08_channel_run.completion.1	Paid, and a Ripple besides. Bot may read the water, but you steered the course.
+dlg.q09_quiet_channel.offer.1	Set a chicken-liver line in Creek channels, let it soak a spell, then check it. No extra gadgets needed!
+dlg.q09_quiet_channel.progress.1	Check your chicken-liver line in Creek channels once it's had a good soak. Time off the lake doesn't count.
+dlg.q09_quiet_channel.completion.1	Take your pay and a Ripple. Turns out balance can be beautifully simple.
+dlg.q10_ballad_lonely_star.completion.1	Here's your pay and a Ripple. The song stays in our memories.
+dlg.q11_deep_water_drift.offer.1	Set a cut-shad line in the southern basin, have Bot sound it close by, then check it after a good soak. A rough depth is enough.
+dlg.q11_deep_water_drift.progress.1	Your cut-shad line in the southern basin: Bot's report on it first, then a proper soak before you check it.
+dlg.q11_deep_water_drift.completion.1	You've earned your pay and a Ripple. Data can be modest and still be useful.
+dlg.q12_first_voyage.offer.1	Start at Cedar Landing, run to Clear Creek coves, and come back, all at your own helm. Any of your boats will do!
+dlg.q12_first_voyage.progress.1	Cedar Landing, then Clear Creek coves, then back to the landing, steering yourself. Tows don't count.
+dlg.q12_first_voyage.completion.1	Here's your pay and a Ripple. I'll draw your route beside mine!
+dlg.grandmother_whiskers.day.1.1	Welcome back, dear. The kettle's on and the coves are quiet.
+dlg.grandmother_whiskers.day.2.1	Ah, {BotName}. Your collar's crooked. There. Better.
+dlg.grandmother_whiskers.weather.drizzle.1	A good soaking for the lines. Come under the porch roof.
+dlg.grandmother_whiskers.weather.mist.1	Mist on the lilies. That's when the shy ones come out.
+dlg.grandmother_whiskers.after_ch5.1	There's my author. What did the lake tell you today?
+dlg.grandmother_whiskers.cookout.1	Everyone's here! Sit, sit. Bring a fish if you like. Bring yourself regardless.
+dlg.doc_barnaby.first.1	Ahoy, Skipper! Welcome to Doc's Lonely Star Marina! What can I get your rig?
+dlg.doc_barnaby.day.1	Wind's off the main channel today. Read it with your whiskers, then check my gauges.
+dlg.doc_barnaby.weather.drizzle.1	Rain's good for catfish and bad for my knees!
+dlg.doc_barnaby.after_ch2.1	Marked Pool's busy. Folks say a Skipper found it. Wonder who.
+dlg.elder_moss.day.1	Peace upon your bow, Skipper. The water reflects the clouds without holding them.
+dlg.elder_moss.friend.1	Ah, my napping colleague. The dragonflies asked after you.
+letter.elder_moss.1	Dear Skipper, the dragonflies are back. My tail says hello. — Moss
+dlg.pip_pebble.friend.1	Skipper! Life jacket? Yes! Good! Hi, {BotName}! Hi, frog-Bot!
+dlg.master_cinder.friend.1	The moon's good tonight, Skipper. I'm not scared of the landing anymore. Mostly.
+dlg.willow.friend.1	Look, another heron. I'm going to paint it. Don't judge me.
+dlg.silas.friend.1	(yawning) Oh, Skipper. I was just resting my eyes. For an hour.
+dlg.marigold.day.1	Hello! Don't mind me, I'm swimming. Cats can swim, you know. Some of us adore it.
+dlg.marigold.friend.1	Water's lovely today! Come in! No? Fine, I'll swim by your boat.
+dlg.old_gus.friend.1	There's my loon-listener.
+dlg.biscuit.day.1	Fresh dough balls! Don't drop crumbs. Please don't drop crumbs.
+dlg.biscuit.friend.1	Skipper! Crumb check. …Clean. Wonderful.
+dlg.captain_maeve.friend.1	There's my best student. Slow and pretty, Skipper.
+dlg.sparky.friend.1	Skipper! I built a silent winch! It's… mostly silent!
+dlg.quill.friend.1	Skipper, I've been very quiet all morning. Three whole minutes.
+dlg.dr_alder.friend.1	Hello, colleague. Aunt Beatrix says hello. She's a drum.
+dlg.patch.friend.1	Skipper! Found three lures and a sock today. Want the sock?
+dlg.hank_mudpaw.day.1	Hmph. Evening.
+dlg.hank_mudpaw.friend.1	Evening, Skipper. Look at that sunset. (sniff) Wind again.
+letter.hank_mudpaw.1	Skipper. Saw a good sunset. Thought of you. Wind's fine. — H.
+dlg.belle_pecan.day.1	Hi, sugar! Want a pecan? I have nine hundred.
+dlg.belle_pecan.friend.1	Sugar! Pecan? Still nine hundred.
+dlg.senora_luz.day.1	Good evening. The pool is calm and the edges are lit. Fish here safely.
+dlg.senora_luz.friend.1	Skipper. The pool says hello. In a very deep voice.
+letter.senora_luz.1	The big one sang back last night. Truly. — Luz
+dlg.kit.day.1	Junior Ranger Kit! Life jacket check! …Pass!
+dlg.kit.friend.1	Ranger Kit reporting! Life jacket? Good! Me? …Also good! Probably!
+dlg.torvald.day.1	Evening. I'm retired. Don't tell anyone you saw me out here.
+dlg.torvald.friend.1	Out again. Retired again. Hello.
+dlg.freya.day.1	Shh. The light's nearly right. …No. Gone. Hello!
+dlg.freya.friend.1	Hold still! …Lens cap. Again. Hi!
+dlg.bramble.day.1	(shivering) This sleeping sack is rated for very cold. I am testing whether I am.
+dlg.bramble.friend.1	Hello! I'm wearing four layers! It's going great!
+dlg.ingrid.day.1	I carve fish. Show me fish.
+dlg.ingrid.friend.1	Hello. That is a big talk for me.
+dlg.elk_ears_eli.day.1	Evening, angler. Counting owls. Seven. Eight. Hello.
+dlg.elk_ears_eli.friend.1	(mouth full) Huckleberries? No. What huckleberries.
+dlg.bjorn.day.1	My uncle's Huckleberry. Don't ask him about the Whopper. …You asked him, didn't you.
+dlg.bjorn.friend.1	Uncle says you're in four of his stories now.
+dlg.willa_larch.day.1	Hello-hello! The larches are going gold, it's my favorite week, have you got a minute, I've got many.
+dlg.willa_larch.friend.1	Hello-hello! Guess how many baskets. More.
+dlg.dakota.day.1	Howdy. Mighty fine wind. Tied my hat down twice.
+dlg.dakota.friend.1	Howdy, partner. Wind says hi.
+dlg.mitzi.day.1	(three sweaters) I study glaciers. I'm fine. I'm toasty.
+dlg.mitzi.friend.1	Fourth sweater today. It's for science.
+dlg.nyx.day.1	Welcome to the bathhouse. Do not splash. I'm only half joking.
+dlg.nyx.friend.1	Skipper. Come in. Carefully.
+dlg.ignis.day.1	HELLO! Have you seen the cinder isle?! The shore is GLASS!
+dlg.ignis.friend.1	SKIPPER! (whisper) Hi.
+dlg.ashby.day.1	Cocoa? It's better on foggy mornings. I hate foggy mornings.
+dlg.ashby.friend.1	Two cups ready. Fog or no fog.
+dlg.basalt_bea.day.1	Hold this rock. No, this one. Where did I put the other one?
+dlg.basalt_bea.friend.1	I found a rock. It was in my pocket. Was it yours?
+dlg.fumi.day.1	Good evening. Welcome. (sneeze) Ha! Excuse me.
+dlg.fumi.friend.1	Your lantern is still lit. I checked.
+dlg.ember.day.1	I'm the lookout. Official. My dad says I'm a lookout, but I'm the lookout.
+dlg.ember.friend.1	Lookout Ember! You're cleared to fish.
+dlg.mist.day.1	(whisper) hello… (enormous sneeze) …sorry.
+dlg.mist.friend.1	(whisper) hello again.
+dlg.juno.day.1	(yawning) Is it night yet? I'm an astronomer. I keep missing it.
+dlg.juno.friend.1	I stayed up for the stars! …Fell asleep at eight.
+dlg.tamsin.friend.1	Hello! Ignore the paws.
+dlg.orion_cat.day.1	Good evening, fellow engineer. Your deckhand has an excellent chassis.
+dlg.orion_cat.friend.1	Colleague! And colleague's Skipper!
+dlg.nebula_paws.day.1	Oh! An audience. (drops a chime) Hello.
+dlg.nebula_paws.friend.1	(confidently) Hello! (drops chime)
+dlg.comet.day.1	ZOOM! Hi! Bye! Hi!
+dlg.comet.friend.1	Zoom! (I'm sleepy.)
+dlg.lyra.day.1	Harp music! Do you like harps? You're wrong, you do.
+dlg.lyra.friend.1	Admit it. You hum my songs.
+dlg.vega.day.1	I chart the Lagoon. Don't look down; I get dizzy.
+dlg.vega.friend.1	Hello. Don't look down. I'm fine. I'm looking up.
+dlg.selene.day.1	My moon garden! It's… well, it's mostly moon.
+dlg.selene.friend.1	Two sprouts now! A record!
+dlg.andi.day.1	Are you from the lakes below? Is it true there are FROGS?
+dlg.andi.friend.1	Frog report, please!
+letter.andi.1	I drew 40 frogs. Are they right? (They have stars on, for fun.) — A
+dlg.twinkle.day.1	These are my lanternfish. One, two, three… lots.
+dlg.twinkle.friend.1	Lots and lots of lanternfish today!
+dlg.rigel.day.1	Fastest sail in the sky. Hello. I'd like to stop being that.
+dlg.rigel.friend.1	Hello, slowly.
+dlg.captain_huckleberry.day.1	Ho-ho! Warm your paws by the stove! I've got a story, it's short, I promise.
+dlg.captain_huckleberry.weather.snow_mist.1	Snow mist! The trout love it. My whiskers don't.
+dlg.captain_huckleberry.after_ch3.1	Used your note this morning. You saved me a very long story!
+dlg.captain_huckleberry.story.1.1	Did I tell you about the Whopper? Longest burbot in the world. It ate my boot.
+dlg.captain_huckleberry.story.2.1	The Whopper, part two: it returned my boot. Polished. I'm not making this up.
+dlg.captain_huckleberry.story.3.1	Last part: I saw it again on the gravel reefs, snowy night, roe on the hook. It winked. You'll see.
+letter.captain_huckleberry.1	SKIPPER! New story. It's long. Come hear it. — Huck
+dlg.sora.day.1	Skipper. The water is deep and calm today. What will you look for?
+dlg.sora.weather.fog.1	This fog is called Marguerite. She's slow but kind.
+dlg.sora.weather.clear.1	Clear. You can see sixty feet down. Don't let it make you dizzy.
+dlg.sora.after_ch4.1	My chart has no gaps now. I keep looking at where the gap was.
+dlg.astra_9.weather.aurora.1	Aurora tide! Everything's biting! Including my curiosity!
+dlg.astra_9.after_ch5.1	I've stopped surveying on Tuesdays. I've seen three new things.
+dlg.pro_01.1	There you are, dear. Mind the third plank; it likes to squeak. And this must be your deckhand.
+dlg.pro_01.2	Deckhand Unit 04. The plate says {BotName}. Hello.
+dlg.pro_01.3	{BotName}. What a fine, shiny name.
+dlg.pro_02.1	This was my old boat. She's slow, but she's honest. Let's get you a line in the water before the tea goes cold.
+dlg.pro_03.1	Good. Now we wait, which is most of fishing. Bot, would you show {Skipper} how you scout?
+dlg.pro_03.2	Scouting means I go and look. Then I tell you what I saw. I like it very much.
+dlg.pro_04.1	Oh, look at that. Your first one. Every fish here has a story, you know. Come inside a moment.
+dlg.pro_05.1	This is the landing's old fish book, the Fishypedia. My grandmother started it, and anyone who tied up here wrote in it.
+dlg.pro_05.2	It's mostly stories, and not every one happened quite the way it's told. The last pages are empty.
+dlg.pro_05.3	Would you carry it for a while? Bring back one useful new note from each water. Not the biggest fish. A useful note.
+dlg.pro_05b.1	The kind that helps the next cat. Where the fish really are, when the weeds move, which way the mist goes. You'll know it when you find it.
+dlg.pro_06.1	There is a pencil in the spine. It is very short.
+dlg.pro_06.2	Then write small, dear. Pip and Pebble were asking for you out on the flats. They have a map with a hole in it.
+dlg.story_c3_cold.1	The fish are not at forty feet. They are wherever the cold is. The cold moves.
+dlg.story_c4_clear.1	The marker is visible. It is a brass ring on a post. It is pointing up.
+dlg.story_c4_knot.1	Skipper. My collar again. Will you help me tie it? I would like to choose the knot.
+dlg.story_c4_tied.1	This one. I can loosen it myself when it is cold, and tighten it when it is windy. It adjusts.
+dlg.story_c5_arrive.1	We are on the sky. I do not have a word for this. I will keep looking for one.
+dlg.story_c5_together.1	May I watch with you?
+dlg.story_c5_whale.1	(whispering) I have wanted to see that for my whole life. I've never once kept still long enough.
+dlg.story_c5_whale.2	Skipper. You should write this one. I will hold the book.
+dlg.story_c5_drawn.1	That is a useful note.
+dlg.end_01.1	Read them to me, dear. All five. The others are listening on Pounce's radio. Doc insisted.
+dlg.end_01.2	Doc Barnaby (radio): The jug and me thank you!
+dlg.end_01.3	Captain Huckleberry (radio): Ho-ho! I've told that one six times already!
+dlg.end_01b.1	Sora (radio): Gap filled. Thank you.
+dlg.end_01b.2	Professor Astra-9 (radio): Still no units! Wonderful!
+dlg.end_02.1	Five useful notes. My grandmother would have liked you, Skipper. She'd have said the book's been waiting for you.
+dlg.end_02.2	There. Now it's yours as much as anyone's. Keep filling it. Or don't. The lake won't mind either way.
+dlg.end_03.1	And look at you, {BotName}. A new knot.
+dlg.end_03.2	Different knot. Still my favorite.
