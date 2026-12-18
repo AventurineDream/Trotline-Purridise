@@ -1,6 +1,6 @@
-# A. Quest map — expansion proposal (for Aven's approval)
+# A. Quest map — approved expansion
 
-*Generated from `quest-map.json`. Status: **proposal, not approved**. Nothing here is implemented or loaded by the game. Ids are proposals; the V3 ids `q01`–`q12` are kept exactly.*
+*Generated from `quest-map.json`. Status: **approved by Aven** (README, "Aven's decisions"). Nothing here is implemented or loaded by the game yet. Ids are final unless implementation finds a clash; the V3 ids `q01`–`q12` are kept exactly.*
 
 **How to read a task cell:** journal `obj:` string — *objective type and mechanic id* · **primary type** [modifiers]. Mechanic ids: `a` = already in the game; `B1`–`B13` = small extensions; `C1`–`C3` = new features (all in `B-MECHANICS.md`). Modifiers: `N` night-only, `D` dawn/dusk window, `W` weather-gated, `B` Bot-ability-gated, `X` cross-lake, `L` Lake Day bonus line.
 
@@ -16,17 +16,17 @@
 
 Side quests by family: 12 V3 quests kept unchanged · 11 legend hunts · 15 neighbour and traveller quests.
 
-**The spine.** Every lake runs the same *shape* but not the same *tasks*: an arrival quest from the host (or Pip & Pebble on Briar) → three neighbour arcs that can be played in any order → the lake's *useful note* (the existing chapter), which opens once **any two** of the three arcs are done. The third arc stays open forever; nothing closes, nothing fails. The ending still needs only the five notes.
+**The spine.** Every lake runs the same *shape* but not the same *tasks*: an arrival quest from the host (or Pip & Pebble on Briar) → three neighbour arcs that can be played in any order → the lake's *useful note* (the existing chapter), which opens once **all three** arcs are done (Aven's call, D1). Nothing closes, nothing fails. The ending still needs only the five notes.
 
 ```
-mq_prologue → mq_briar_1 → {briar_2, briar_3, briar_4} ─any 2→ mq_briar_5 (ch. 1)
-            → mq_cedar_1 → {cedar_2..4} ─any 2→ mq_cedar_5 (ch. 2)
-            → mq_flathead_1 → {flathead_2..4} ─any 2→ mq_flathead_5 (ch. 3)
-            → mq_crater_1 → {crater_2..4} ─any 2→ mq_crater_5 (ch. 4)
-            → mq_nebula_1 → {nebula_2..4} ─any 2→ mq_nebula_5 (ch. 5) → mq_homecoming
+mq_prologue → mq_briar_1 → {briar_2, briar_3, briar_4} ─all 3→ mq_briar_5 (ch. 1)
+            → mq_cedar_1 → {cedar_2..4} ─all 3→ mq_cedar_5 (ch. 2)
+            → mq_flathead_1 → {flathead_2..4} ─all 3→ mq_flathead_5 (ch. 3)
+            → mq_crater_1 → {crater_2..4} ─all 3→ mq_crater_5 (ch. 4)
+            → mq_nebula_1 → {nebula_2..4} ─all 3→ mq_nebula_5 (ch. 5) → mq_homecoming
 ```
 
-Critical path: **22 main quests** (prologue, then per lake: arrival + 2 arcs + note, then homecoming). The other 5 arcs are optional main content. See README decision D1 for the length question.
+Story path: **all 27 main quests, 115 tasks** (prologue, then per lake: arrival, three arcs and the note, then the homecoming). README D1 has the length estimate.
 
 ## 2. Main quests
 
@@ -89,7 +89,7 @@ Critical path: **22 main quests** (prologue, then per lake: arrival + 2 arcs + n
 
 ### `mq_briar_5` — *The Reed Passage* (Little Briar; giver **pip_pebble** · turn-in **grandmother_whiskers**)
 
-**Requires:** any 2 of mq_briar_2..4 · **Reward:** Frog Bot shell · wool collar · Reed Passage chart layer · Book page Little Briar · **Unlocks:** chapter 1 complete → mq_cedar_1
+**Requires:** mq_briar_2, mq_briar_3 and mq_briar_4 · **Reward:** Frog Bot shell · wool collar · Reed Passage chart layer · Book page Little Briar · **Unlocks:** chapter 1 complete → mq_cedar_1
 
 | # | Task (journal `obj:`) — mechanic · type | For |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ Critical path: **22 main quests** (prologue, then per lake: arrival + 2 arcs + n
 
 ### `mq_cedar_5` — *The Drifted Marker* (Cedar Creek; giver **doc_barnaby**)
 
-**Requires:** any 2 of mq_cedar_2..4 · **Reward:** Rubber Duck shell · Wave Chime · Marked Pool sign · Flathead travel · Book page Cedar Creek · **Unlocks:** chapter 2 complete → mq_flathead_1
+**Requires:** mq_cedar_2, mq_cedar_3 and mq_cedar_4 · **Reward:** Rubber Duck shell · Wave Chime · Marked Pool sign · Flathead travel · Book page Cedar Creek · **Unlocks:** chapter 2 complete → mq_flathead_1
 
 | # | Task (journal `obj:`) — mechanic · type | For |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Critical path: **22 main quests** (prologue, then per lake: arrival + 2 arcs + n
 
 ### `mq_flathead_5` — *Two Readings* (Flathead Alpine; giver **captain_huckleberry**)
 
-**Requires:** any 2 of mq_flathead_2..4 (on accept: a Thermocline Scanner if the Skipper has none) · **Reward:** Clockwork Copper Sub shell · Thermocline Scanner (yours) · Crater travel · Book page Flathead Alpine · **Unlocks:** chapter 3 complete → mq_crater_1
+**Requires:** mq_flathead_2, mq_flathead_3 and mq_flathead_4 (on accept: a Thermocline Scanner if the Skipper has none) · **Reward:** Clockwork Copper Sub shell · Thermocline Scanner (yours) · Crater travel · Book page Flathead Alpine · **Unlocks:** chapter 3 complete → mq_crater_1
 
 | # | Task (journal `obj:`) — mechanic · type | For |
 | --- | --- | --- |
@@ -256,7 +256,7 @@ Critical path: **22 main quests** (prologue, then per lake: arrival + 2 arcs + n
 
 ### `mq_crater_5` — *The Fog Marker* (Crater Caldera; giver **sora**)
 
-**Requires:** any 2 of mq_crater_2..4 · **Reward:** Star reading · Nebula travel · Book page Crater Caldera · **Unlocks:** chapter 4 complete → mq_nebula_1
+**Requires:** mq_crater_2, mq_crater_3 and mq_crater_4 · **Reward:** Star reading · Nebula travel · Book page Crater Caldera · **Unlocks:** chapter 4 complete → mq_nebula_1
 
 | # | Task (journal `obj:`) — mechanic · type | For |
 | --- | --- | --- |
@@ -312,7 +312,7 @@ Critical path: **22 main quests** (prologue, then per lake: arrival + 2 arcs + n
 
 ### `mq_nebula_5` — *Settle In* (Starlight Nebula; giver **astra_9** · turn-in **(completes in the Star-Whale scene)**)
 
-**Requires:** any 2 of mq_nebula_2..4 · **Reward:** Astral Starlight shell · Zero-G Winch · Book page Starlight Nebula · **Unlocks:** chapter 5 complete → mq_homecoming
+**Requires:** mq_nebula_2, mq_nebula_3 and mq_nebula_4 · **Reward:** Astral Starlight shell · Zero-G Winch · Book page Starlight Nebula · **Unlocks:** chapter 5 complete → mq_homecoming
 
 | # | Task (journal `obj:`) — mechanic · type | For |
 | --- | --- | --- |
@@ -451,7 +451,7 @@ One primary type per task. Modifiers are counted separately, because a task can 
 
 ## 5. Per-lake balance
 
-| Lake | Main quests | Main tasks | Side quests | Side tasks | Quest cash today | Proposed quest cash |
+| Lake | Main quests | Main tasks | Side quests | Side tasks | Quest cash today | Quest cash after the expansion |
 | --- | --- | --- | --- | --- | --- | --- |
 | Little Briar | 7 | 32 | 11 | 17 | $679 | $680 |
 | Cedar Creek | 5 | 22 | 11 | 16 | $967 | $980 |
@@ -519,7 +519,7 @@ Every one of the 45 water-cats has at least one task. Hosts and travellers have 
 
 ## 7. Legacy disposition (every current quest id)
 
-`absorbed` = its objective lives on as the named task, and a save that finished the old quest gets that task marked done. `retired` = cut, with the reason. Rewards are claimed per item, so nothing pays twice (`B-MECHANICS.md` §4, Save migration). The new task inherits only rewards it doesn't already give.
+`absorbed` = its objective lives on as the named task. `retired` = cut, with the reason. Saves from before the expansion don't carry over (Aven's call, D4), so nothing here is mapped at load; the table is a record of where each old quest went. The new task inherits only rewards it doesn't already give.
 
 | Current id | Fate | Where / why |
 | --- | --- | --- |

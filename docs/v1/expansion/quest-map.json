@@ -320,7 +320,7 @@
      "legacy": []
     }
    ],
-   "requires": "any 2 of mq_briar_2..4",
+   "requires": "mq_briar_2, mq_briar_3 and mq_briar_4",
    "reward": "Frog Bot shell · wool collar · Reed Passage chart layer · Book page Little Briar",
    "unlocks": "chapter 1 complete → mq_cedar_1",
    "legacy": [],
@@ -591,7 +591,7 @@
      ]
     }
    ],
-   "requires": "any 2 of mq_cedar_2..4",
+   "requires": "mq_cedar_2, mq_cedar_3 and mq_cedar_4",
    "reward": "Rubber Duck shell · Wave Chime · Marked Pool sign · Flathead travel · Book page Cedar Creek",
    "unlocks": "chapter 2 complete → mq_flathead_1",
    "legacy": [],
@@ -855,7 +855,7 @@
      "legacy": []
     }
    ],
-   "requires": "any 2 of mq_flathead_2..4 (on accept: a Thermocline Scanner if the Skipper has none)",
+   "requires": "mq_flathead_2, mq_flathead_3 and mq_flathead_4 (on accept: a Thermocline Scanner if the Skipper has none)",
    "reward": "Clockwork Copper Sub shell · Thermocline Scanner (yours) · Crater travel · Book page Flathead Alpine",
    "unlocks": "chapter 3 complete → mq_crater_1",
    "legacy": [],
@@ -1116,7 +1116,7 @@
      "legacy": []
     }
    ],
-   "requires": "any 2 of mq_crater_2..4",
+   "requires": "mq_crater_2, mq_crater_3 and mq_crater_4",
    "reward": "Star reading · Nebula travel · Book page Crater Caldera",
    "unlocks": "chapter 4 complete → mq_nebula_1",
    "legacy": [],
@@ -1385,7 +1385,7 @@
      "legacy": []
     }
    ],
-   "requires": "any 2 of mq_nebula_2..4",
+   "requires": "mq_nebula_2, mq_nebula_3 and mq_nebula_4",
    "reward": "Astral Starlight shell · Zero-G Winch · Book page Starlight Nebula",
    "unlocks": "chapter 5 complete → mq_homecoming",
    "legacy": [],

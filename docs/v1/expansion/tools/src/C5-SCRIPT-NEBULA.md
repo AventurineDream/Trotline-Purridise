@@ -1,6 +1,6 @@
 # C5. Script — Starlight Nebula Lagoon (chapter 5, Nebula side quests, Homecoming)
 
-*Expansion proposal. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
+*Approved expansion script. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
 friend greets for every Nebula cat are unchanged (`05 §6.5`) unless a node here says
 otherwise.*
 

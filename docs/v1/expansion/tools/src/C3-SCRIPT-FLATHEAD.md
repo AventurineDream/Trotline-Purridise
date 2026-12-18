@@ -1,6 +1,6 @@
 # C3. Script — Flathead Alpine (chapter 3, Flathead side quests)
 
-*Expansion proposal. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
+*Approved expansion script. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
 friend greets for every Flathead cat are unchanged (`05 §6.3`) unless a node here says
 otherwise.*
 

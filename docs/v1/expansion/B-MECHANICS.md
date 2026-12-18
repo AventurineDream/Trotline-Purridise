@@ -1,8 +1,8 @@
 # B. Mechanics the expanded quests need
 
-*Status: **proposal, for Aven's decision**. Nothing here is implemented. Each item names the
-quest tasks that use it (ids from `A-QUEST-MAP.md`). Cut any (b) or (c) item and the
-quests that use it get rewritten; none of them is load-bearing for the ending.*
+*Status: **every (b) and (c) item is approved by Aven** (README, "Aven's decisions").
+Nothing here is implemented yet. Each item names the quest tasks that use it (ids from
+`A-QUEST-MAP.md`).*
 
 **Flags.** ⚓ touches the **trotline core loop** · 🤖 touches **Bot scouting** · 📖 touches
 the **Fishypedia** · 💾 changes the **save** · 🐾 changes **NPC schedules / visibility**.
@@ -17,7 +17,7 @@ the **Fishypedia** · 💾 changes the **save** · 🐾 changes **NPC schedules 
 | B3 | Retrieve: Bot fishes a lost thing out | small extension | 9 | 🤖 💾 |
 | B4 | Place: set an item at a mark, and it stays | small extension | 9 | 💾 |
 | B5 | Observe: windows, weather and short waits on anchored-time tasks | small extension | 9 | — |
-| B6 | Multi-task quests: task steps, `requires_any`, turn-in cat | small extension (structural) | every main quest | 💾 🐾 |
+| B6 | Multi-task quests: task steps, all-of `requires`, turn-in cat | small extension (structural) | every main quest | 💾 🐾 |
 | B7 | Catch filters: `min_soak_minutes`, depth note | small extension | 2 | ⚓ |
 | B8 | `cook_bait`: cooking a recipe bait counts | small extension | 8 | — |
 | B9 | `max_speed`: sail it slowly | small extension | 2 | — |
@@ -92,7 +92,7 @@ Two existing behaviors the new tasks lean on:
   `talk_to` gains `grants: {item_id: n}` (fetch) and `consumes: {item_id: n}` (deliver).
   `REWARD_FIELDS` gains `quest_items`.
 - **Failure / soft-lock:** items can't be lost. If a save has the task open but no item
-  (an old save, or a bug), the giver gives it again on the next hail. Abandoning a quest
+  (a bug), the giver gives it again on the next hail. Abandoning a quest
   is impossible today and stays so. Finishing a quest clears its items.
 - **Save:** `v2.satchel`, defaulting to `[]` in `merge_v2_defaults`.
 - **UI:** a *Satchel* strip at the bottom of the Journal page for the active quest
@@ -127,8 +127,7 @@ Two existing behaviors the new tasks lean on:
   a window is set (lamp buoys after 19:00), the prompt says "after dark" outside it, and
   the item waits. A placed prop is scenery only (no collision, no rule change), the same
   contract as today's quest props.
-- **Save:** the `v2.placed` dict. A save from before the expansion has none, so nothing
-  appears until it is placed.
+- **Save:** the `v2.placed` dict, empty in a new game.
 - **UI:** one interact prompt; the prop. Lamps and lanterns light at dusk using the
   existing night-lighting.
 
@@ -138,7 +137,7 @@ Two existing behaviors the new tasks lean on:
   narrates at the end.
 - **Tracks:** `anchor_idle` gains `windows` (like `scout_report`), `weather` (a state or
   list), `area_id` / `waypoint_id` with a radius, and accepts `minutes` from 10. It keeps
-  its "continuous" rule: lifting the anchor resets that task's timer to zero. **Proposed
+  its "continuous" rule: lifting the anchor resets that task's timer to zero. **Approved
   change:** observe tasks use the gentler `wait_weather` rule instead, where drifting
   pauses and doesn't reset. `tool_use` gains `windows` for Freya's dawn scan.
 - **Failure / soft-lock:** if the window or weather ends mid-wait, progress pauses and
@@ -160,13 +159,14 @@ Two existing behaviors the new tasks lean on:
 - **UI:** the existing anchored-time ring in the HUD, with the window shown in the
   journal `obj:` line.
 
-### B6. Multi-task quests: steps, `requires_any`, turn-in cat 💾 🐾
+### B6. Multi-task quests: steps, all-of `requires`, turn-in cat 💾 🐾
 - **Player:** sees one quest in the journal with a short checklist of tasks. The current
   task is the one with the `obj:` line; done tasks are ticked; later tasks are hidden
   until reached (so the story isn't spoiled).
 - **Tracks:** the engine already supports multi-step objectives
   (`progress = {"step": i, "data": {}}`). A quest gains `tasks: [{id, objective, npc_id,
-  reward?, journal}]`, `requires_any: {n, of: [...]}`, and `turn_in_npc` when the cat you
+  reward?, journal}]`, `requires.quest` accepting a list (every listed quest done: a
+  lake's note needs all three arcs, Aven's call D1), and `turn_in_npc` when the cat you
   return to isn't the giver (The Reed Passage turns in to Grandmother). Story chapters
   become one main quest each: `chapter_complete: N` is set when `mq_<lake>_5` completes,
   so every existing `requires {chapter_complete}` keeps working.
@@ -384,18 +384,13 @@ can't earn on that lake. The validator gets four checks:
    that lake or an earlier one;
 4. every pinned cat is in that lake's cast.
 
-**Save migration (legacy → tasks):**
-- A table `content_v2/quest_migration.json` maps each retired or absorbed id to its
-  task (`A-QUEST-MAP.md` §7).
-- On load, a completed legacy quest ticks its task(s) via `progress.tasks_done`. A legacy
-  quest that was *active* maps to its task as the current one, if it's the first unfinished
-  task; otherwise it is ticked when reached. Story chapters map to whole main quests:
-  `chapter_complete: N` marks the arrival, two arcs and the note done.
-  - **Decision for Aven (D4):** two arcs is "the minimum to have finished the chapter".
-    Which two are picked by cat overlap with completed A/B quests.
-- Rewards already claimed stay claimed; nothing is granted twice, and nothing a player
-  had is taken away.
-- V3 quests are untouched.
+**Saves (Aven's call, D4): saves from before the expansion don't carry over.**
+- The save version goes up. A save with an older version is not migrated. The load
+  screen says so (`ui.save.older_story`) and offers a new game.
+- The old file is never overwritten or deleted. Starting a new game writes a new save.
+- There is no `quest_migration.json` and no legacy mapping at load. `A-QUEST-MAP.md` §7
+  stays as the record of where each old quest went.
+- V3 quest content is untouched; it simply starts fresh with everything else.
 
 **Pins and crowding:** at most 3 pinned cats per lake per time band; others rotate to the
 next game day (B6).
@@ -409,6 +404,10 @@ task's cat). Placed props reuse questprops' box geometry, built once per lake lo
 Sketch subject checks run at 2 Hz, not per frame.
 
 ## 5. Content additions (map data, not canon)
+
+**Ambience (Aven's call, D7):** `loon` comes out of Briar's ambience (`soundscape.py`),
+so Old Gus is right that Briar has no loons. No quest brings them back yet. If a later
+quest does, Briar's loon calls return when that quest completes.
 
 New waypoints, areas and paths for `lakes.json`. All are on water, and none is near the
 dam or spillway.
@@ -443,4 +442,4 @@ strings).
 **New canon:** none. No new characters, lakes or fish. Every cat, place, dish, bait and
 legendary used already exists in `01`–`04`. The additions are one sound asset (drum
 grunt), the 12 sketch illustrations, the Field Notes section of the Book, and the props
-listed above. They are listed as decisions in the README so Aven can cut any of them.
+listed above. Aven approved all of them at the gate (README D5).

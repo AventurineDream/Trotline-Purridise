@@ -1,6 +1,6 @@
 # C4. Script — Crater Caldera (chapter 4, Crater side quests)
 
-*Expansion proposal. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
+*Approved expansion script. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
 friend greets for every Crater cat are unchanged (`05 §6.4`) unless a node here says
 otherwise.*
 

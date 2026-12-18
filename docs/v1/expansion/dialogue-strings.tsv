@@ -81,6 +81,7 @@ ui.place.tie_mooring	C0-SCRIPT-FRAME.md	(UI)	NEW	15		Tie the mooring
 ui.deduce.title	C0-SCRIPT-FRAME.md	(UI)	NEW	14		Who is it for?
 ui.deduce.choose	C0-SCRIPT-FRAME.md	(UI)	NEW	6		Choose
 ui.sound.drum	C0-SCRIPT-FRAME.md	(UI)	NEW	29		A drum grunts under the boat.
+ui.save.older_story	C0-SCRIPT-FRAME.md	(UI)	NEW	68		This save is from an earlier version of the story. Start a new game?
 ui.item.crayon_tin.name	C0-SCRIPT-FRAME.md	(UI)	NEW	10		Crayon tin
 ui.item.crayon_tin.desc	C0-SCRIPT-FRAME.md	(UI)	NEW	49		Pebble's crayons. Damp. All the greens are short.
 ui.item.birdhouse.name	C0-SCRIPT-FRAME.md	(UI)	NEW	9		Birdhouse

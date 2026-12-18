@@ -1,7 +1,7 @@
-# D. Localization impact — expansion proposal
+# D. Localization impact — approved expansion
 
-*Status: proposal. Counts come from `dialogue-strings.tsv`, which `build.py` writes
-from the script files. They change if Aven cuts or reshapes anything.*
+*Counts come from `dialogue-strings.tsv`, which `build.py` writes from the script
+files. Rerun it after any script edit and the counts here must be updated to match.*
 
 ## 1. How many strings
 
@@ -10,8 +10,8 @@ from the script files. They change if Aven cuts or reshapes anything.*
 | Dialogue, NEW | 395 | 5,812 | `dialogue-strings.tsv` |
 | Dialogue, REVISED | 43 | 656 | `dialogue-strings.tsv` |
 | Journal `obj:` lines (all new) | 165 | 1,881 | `dialogue-strings.tsv` |
-| UI and system copy (incl. 25 quest items × name and description) | 78 | 308 | `C0 §4` and `dialogue-strings.tsv` |
-| **New or changed, total** | **681** | **8,657** | |
+| UI and system copy (incl. 25 quest items × name and description) | 79 | 322 | `C0 §4` and `dialogue-strings.tsv` |
+| **New or changed, total** | **682** | **8,671** | |
 | Dialogue KEPT and reused in the new quests | 226 | 3,010 | the C1–C5 files (status KEPT) |
 
 - **Strings, not bubbles.** An `[F] · [U]` bubble is two strings (`.f` and `.u`). Only
@@ -24,7 +24,7 @@ from the script files. They change if Aven cuts or reshapes anything.*
   references any more, so nobody translates dead text.
 - **The UI inventory.** The prompt mentions 1,099 UI strings already done in 12
   languages. I couldn't find that inventory in the repo, on any branch or in the
-  issues. The 78 new UI strings have ids and are ready to append to it. **Question for
+  issues. The 79 new UI strings have ids and are ready to append to it. **Question for
   Aven: where does it live, and in what format?** (Deliverable 2 needs the path.)
 
 ## 2. Placeholder safety

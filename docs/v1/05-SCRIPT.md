@@ -62,7 +62,7 @@ note from each water. Not the biggest fish. A useful note.
 
 `pro_05b`
 **Grandmother Whiskers:** The kind that helps the next cat. Where the fish really
-are, when the weed moves, which way the mist goes. You'll know it when you find it.
+are, when the weeds move, which way the mist goes. You'll know it when you find it.
 → `pro_06`
 
 `pro_06`

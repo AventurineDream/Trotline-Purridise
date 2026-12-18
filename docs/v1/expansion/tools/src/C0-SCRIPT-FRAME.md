@@ -1,7 +1,7 @@
 # C0. Script frame — format, shared lines, travellers, system copy
 
-*Expansion proposal. Nothing in `05-SCRIPT.md` changes until Aven approves. This
-file explains how C1–C5 are marked and holds the lines that belong to no single lake.*
+*Approved expansion script. It replaces the matching parts of `05-SCRIPT.md` when the
+expansion is implemented. This file explains how C1–C5 are marked and holds the lines that belong to no single lake.*
 
 ---
 
@@ -272,6 +272,7 @@ placeholder; a toast shows an item's icon and name beside the text, never inside
 `ui.deduce.title` · NEW — Who is it for?
 `ui.deduce.choose` · NEW — Choose
 `ui.sound.drum` · NEW — A drum grunts under the boat.
+`ui.save.older_story` · NEW — This save is from an earlier version of the story. Start a new game?
 
 
 **Quest items (`B2`, `quest_items.json`): 25 items, a name and a description each.**

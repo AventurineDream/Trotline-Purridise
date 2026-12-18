@@ -1,6 +1,6 @@
 # C1. Script — Little Briar (prologue arc, chapter 1, Briar side quests)
 
-*Expansion proposal. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
+*Approved expansion script. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
 friend greets for every Briar cat are unchanged (`05 §6.1`) unless a node here says
 otherwise. V3 quests q01, q03–q07 keep their shipped dialogue (`narrative_v1.json`).*
 
@@ -39,8 +39,8 @@ otherwise. V3 quests q01, q03–q07 keep their shipped dialogue (`narrative_v1.j
 **Grandmother Whiskers:** Would you carry it for a while? Bring back one useful new note from each water. Not the biggest fish. A useful note.
 *Choices:* **"I'd love to."** → `pro_06` · **"What kind of note?"** → `pro_05b`
 
-`pro_05b` · KEPT
-**Grandmother Whiskers:** The kind that helps the next cat. Where the fish really are, when the weed moves, which way the mist goes. You'll know it when you find it.
+`pro_05b` · KEPT, **Aven's edit (her reading copy), word for word, do not change** (`05-SCRIPT.md` and `quests.json` updated to match; was "when the weed moves")
+**Grandmother Whiskers:** The kind that helps the next cat. Where the fish really are, when the weeds move, which way the mist goes. You'll know it when you find it.
 
 `pro_06` · KEPT lines · REVISED `obj:` (was: "Story — *The Book of Five Waters*. Talk to Pip & Pebble on Little Briar.")
 **Bot:** There is a pencil in the spine. It is very short.
@@ -397,8 +397,8 @@ the turn-in, and `mq_briar_1.offer` follows straight on.*
 `sq_old_gus.done` · REVISED (from `wc_old_gus_b` done; was: "You heard one? *(quiet)* Thank you. Take the bell; I don't ring it anymore.")
 **Old Gus:** That's him. That's a loon. *(quiet)* Thank you. Take the bell; I don't ring it anymore.
 
-*(Decision D7 in the README: Briar's ambience currently plays loon calls, which
-contradicts Gus. Recommended fix: take `loon` out of Briar's ambience.)*
+*(Aven's call, D7: `loon` comes out of Briar's ambience. No quest brings loons back to
+Briar yet. If a later quest does, the loon calls return to Briar when it completes.)*
 
 ---
 

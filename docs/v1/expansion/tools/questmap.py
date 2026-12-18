@@ -90,7 +90,7 @@ Q("mq_briar_5", "main", "briar", "pip_pebble", "The Reed Passage", [
     T("Set the Reed Anchor in the Reed Passage.", "a tool_use reed_anchor (zone briar:reeds)", "TOOL", "B", legacy=["story_c1_s2"]),
     T("Catch any fish in the Reed Passage.", "a catch_species (any, zone briar:reeds)", "CATCH-C", legacy=["story_c1_s3"]),
     T("Row the whole Reed Passage, end to end.", "a visit_sequence (waypoints briar:reed_passage_south, briar:reed_passage_north)", "TRAVEL"),
-], requires="any 2 of mq_briar_2..4", turn_in="grandmother_whiskers",
+], requires="mq_briar_2, mq_briar_3 and mq_briar_4", turn_in="grandmother_whiskers",
    reward="Frog Bot shell · wool collar · Reed Passage chart layer · Book page Little Briar", unlocks="chapter 1 complete → mq_cedar_1"),
 # ---------------------------------------------------------------- cedar
 Q("mq_cedar_1", "main", "cedar", "doc_barnaby", "Wrong Directions", [
@@ -124,7 +124,7 @@ Q("mq_cedar_5", "main", "cedar", "doc_barnaby", "The Drifted Marker", [
     T("From the last drift buoy, help Bot bring the blue jug back off Dam riprap.", "B3 retrieve (waypoint cedar:blue_jug, from drift_buoy_3)", "RETRIEVE"),
     T("Set the blue jug at the new edge of the Marked Pool.", "B4 place (waypoint cedar:jug_mark)", "BUILD"),
     T("Set a premium or heavy line in the Marked Pool and let it soak 60 active minutes, then check it.", "a line_check (min_tier prem, area cedar:marked_pool, 60)", "LINE", legacy=["story_c2_s3"]),
-], requires="any 2 of mq_cedar_2..4",
+], requires="mq_cedar_2, mq_cedar_3 and mq_cedar_4",
    reward="Rubber Duck shell · Wave Chime · Marked Pool sign · Flathead travel · Book page Cedar Creek", unlocks="chapter 2 complete → mq_flathead_1"),
 # ---------------------------------------------------------------- flathead
 Q("mq_flathead_1", "main", "flathead", "captain_huckleberry", "Warm Your Paws", [
@@ -156,7 +156,7 @@ Q("mq_flathead_5", "main", "flathead", "captain_huckleberry", "Two Readings", [
     T("Have Bot report in Glacial trench again in the afternoon (14:00–18:00).", "a scout_report (zone flathead:deep, window 2)", "SCOUT", "B", legacy=["story_c3_s2"]),
     T("Catch any cold-water fish from a line set inside the cold layer.", "a catch_species (tag cold, in_cold_band)", "CATCH-C", "B", legacy=["story_c3_s3"]),
     T("Cook Glacial Smoked Trout at the outpost stove.", "a cook_dish smoked_trout", "COOK"),
-], requires="any 2 of mq_flathead_2..4 (on accept: a Thermocline Scanner if the Skipper has none)",
+], requires="mq_flathead_2, mq_flathead_3 and mq_flathead_4 (on accept: a Thermocline Scanner if the Skipper has none)",
    reward="Clockwork Copper Sub shell · Thermocline Scanner (yours) · Crater travel · Book page Flathead Alpine", unlocks="chapter 3 complete → mq_crater_1"),
 # ---------------------------------------------------------------- crater
 Q("mq_crater_1", "main", "crater", "sora", "A Gap in the Chart", [
@@ -188,7 +188,7 @@ Q("mq_crater_5", "main", "crater", "sora", "The Fog Marker", [
     T("Have Bot scout the survey marker.", "a scout_report (waypoint crater:survey_marker)", "SCOUT", legacy=["story_c4_s3"]),
     T("On a clear night (20:00–24:00), stay anchored by the survey marker for 20 game minutes and watch it.", "B5 observe (windows 20:00–24:00 + weather clear; beat marker_glint)", "OBSERVE", "NW"),
     T("Sketch the survey marker again, now that you can see it.", "C1 sketch (landmark survey_marker, clear)", "SKETCH", "W"),
-], requires="any 2 of mq_crater_2..4",
+], requires="mq_crater_2, mq_crater_3 and mq_crater_4",
    reward="Star reading · Nebula travel · Book page Crater Caldera", unlocks="chapter 4 complete → mq_nebula_1"),
 # ---------------------------------------------------------------- nebula
 Q("mq_nebula_1", "main", "nebula", "astra_9", "Salutations!", [
@@ -221,7 +221,7 @@ Q("mq_nebula_5", "main", "nebula", "astra_9", "Settle In", [
     T("Help Bot collect the 3 rings of survey buoys from the calm reflection.", "B3 retrieve (waypoints nebula:survey_ring_1..3)", "RETRIEVE"),
     T("Anchor near the calm reflection in Nebula open and choose \"Settle in\".", "a settle (zone nebula:open, cues 3)", "NAP", legacy=["story_c5_s2"]),
     T("Draw the Star-Whale in the book.", "C1 sketch (star_whale; the existing Draw it prompt)", "SKETCH"),
-], requires="any 2 of mq_nebula_2..4", turn_in="(completes in the Star-Whale scene)",
+], requires="mq_nebula_2, mq_nebula_3 and mq_nebula_4", turn_in="(completes in the Star-Whale scene)",
    reward="Astral Starlight shell · Zero-G Winch · Book page Starlight Nebula", unlocks="chapter 5 complete → mq_homecoming"),
 # ---------------------------------------------------------------- homecoming
 Q("mq_homecoming", "main", "briar", "grandmother_whiskers", "The First New Page", [
@@ -471,9 +471,9 @@ def task_cell(t):
 def render():
     L = []
     w = L.append
-    w("# A. Quest map — expansion proposal (for Aven's approval)\n")
-    w("*Generated from `quest-map.json`. Status: **proposal, not approved**. Nothing here is implemented "
-      "or loaded by the game. Ids are proposals; the V3 ids `q01`–`q12` are kept exactly.*\n")
+    w("# A. Quest map — approved expansion\n")
+    w("*Generated from `quest-map.json`. Status: **approved by Aven** (README, \"Aven's decisions\"). Nothing here is implemented "
+      "or loaded by the game yet. Ids are final unless implementation finds a clash; the V3 ids `q01`–`q12` are kept exactly.*\n")
     w("**How to read a task cell:** journal `obj:` string — *objective type and mechanic id* · **primary type** "
       "[modifiers]. Mechanic ids: `a` = already in the game; `B1`–`B13` = small extensions; `C1`–`C3` = new "
       "features (all in `B-MECHANICS.md`). Modifiers: " + ", ".join(f"`{k}` {v}" for k, v in MODS.items()) + ".\n")
@@ -492,16 +492,15 @@ def render():
       f"{by['side']} neighbour and traveller quests.\n")
     w("**The spine.** Every lake runs the same *shape* but not the same *tasks*: an arrival quest from the host "
       "(or Pip & Pebble on Briar) → three neighbour arcs that can be played in any order → the lake's "
-      "*useful note* (the existing chapter), which opens once **any two** of the three arcs are done. The third arc "
-      "stays open forever; nothing closes, nothing fails. The ending still needs only the five notes.\n")
-    w("```\nmq_prologue → mq_briar_1 → {briar_2, briar_3, briar_4} ─any 2→ mq_briar_5 (ch. 1)\n"
-      "            → mq_cedar_1 → {cedar_2..4} ─any 2→ mq_cedar_5 (ch. 2)\n"
-      "            → mq_flathead_1 → {flathead_2..4} ─any 2→ mq_flathead_5 (ch. 3)\n"
-      "            → mq_crater_1 → {crater_2..4} ─any 2→ mq_crater_5 (ch. 4)\n"
-      "            → mq_nebula_1 → {nebula_2..4} ─any 2→ mq_nebula_5 (ch. 5) → mq_homecoming\n```\n")
-    crit = 1 + 5 * 4 + 1
-    w(f"Critical path: **{crit} main quests** (prologue, then per lake: arrival + 2 arcs + note, then homecoming). "
-      f"The other {n_main - crit} arcs are optional main content. See README decision D1 for the length question.\n")
+      "*useful note* (the existing chapter), which opens once **all three** arcs are done (Aven's call, D1). Nothing closes, nothing fails. "
+      "The ending still needs only the five notes.\n")
+    w("```\nmq_prologue → mq_briar_1 → {briar_2, briar_3, briar_4} ─all 3→ mq_briar_5 (ch. 1)\n"
+      "            → mq_cedar_1 → {cedar_2..4} ─all 3→ mq_cedar_5 (ch. 2)\n"
+      "            → mq_flathead_1 → {flathead_2..4} ─all 3→ mq_flathead_5 (ch. 3)\n"
+      "            → mq_crater_1 → {crater_2..4} ─all 3→ mq_crater_5 (ch. 4)\n"
+      "            → mq_nebula_1 → {nebula_2..4} ─all 3→ mq_nebula_5 (ch. 5) → mq_homecoming\n```\n")
+    w(f"Story path: **all {n_main} main quests, {sum(mt)} tasks** (prologue, then per lake: arrival, three arcs "
+      f"and the note, then the homecoming). README D1 has the length estimate.\n")
 
     w("## 2. Main quests\n")
     lake_names = {"briar": "Little Briar", "cedar": "Cedar Creek", "flathead": "Flathead Alpine",
@@ -584,7 +583,7 @@ def render():
     w("")
 
     w("## 5. Per-lake balance\n")
-    w("| Lake | Main quests | Main tasks | Side quests | Side tasks | Quest cash today | Proposed quest cash |\n| --- | --- | --- | --- | --- | --- | --- |")
+    w("| Lake | Main quests | Main tasks | Side quests | Side tasks | Quest cash today | Quest cash after the expansion |\n| --- | --- | --- | --- | --- | --- | --- |")
     for lake in LAKE_A:
         mq = [q for q in MAIN if q["lake"] == lake]; sq = [q for q in SIDE if q["lake"] == lake]
         n, rate, total = CASH[lake]
@@ -620,9 +619,9 @@ def render():
         w("Every one of the 45 water-cats has at least one task. Hosts and travellers have no Ripple or Keepsake (unchanged).\n")
 
     w("## 7. Legacy disposition (every current quest id)\n")
-    w("`absorbed` = its objective lives on as the named task, and a save that finished the old quest gets that "
-      "task marked done. `retired` = cut, with the reason. Rewards are claimed per item, so nothing pays "
-      "twice (`B-MECHANICS.md` §4, Save migration). The new task inherits only rewards it doesn't already give.\n")
+    w("`absorbed` = its objective lives on as the named task. `retired` = cut, with the reason. Saves from "
+      "before the expansion don't carry over (Aven's call, D4), so nothing here is mapped at load; the table "
+      "is a record of where each old quest went. The new task inherits only rewards it doesn't already give.\n")
     w("| Current id | Fate | Where / why |\n| --- | --- | --- |")
     rows = legacy_map()
     unm = [r for r in rows if r[2] == "UNMAPPED"]

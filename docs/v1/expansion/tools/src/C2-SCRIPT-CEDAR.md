@@ -1,6 +1,6 @@
 # C2. Script — Cedar Creek (chapter 2, Cedar side quests)
 
-*Expansion proposal. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
+*Approved expansion script. Format and markers: see `C0-SCRIPT-FRAME.md` §0. Greetings and
 friend greets for every Cedar cat are unchanged (`05 §6.2`) unless a node here says
 otherwise. V3 quests q02, q08–q12 keep their shipped dialogue (`narrative_v1.json`).
 Safety staging holds throughout: nothing here sends the Skipper near the spillway, and

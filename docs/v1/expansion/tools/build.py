@@ -69,7 +69,7 @@ def build(src):
         um = UI_RE.match(ln)
         if um:
             sid, st, text = um.group(1), um.group(2), um.group(3).strip()
-            lim = 70 if sid.endswith(".desc") or sid.startswith("ui.sound.") else 48
+            lim = 90 if sid.startswith("ui.save.") else 70 if sid.endswith(".desc") or sid.startswith("ui.sound.") else 48
             if len(text) > lim:
                 warns.append(f"{src.name}:{sid}: UI string over {lim} chars")
             if "{" in text:
