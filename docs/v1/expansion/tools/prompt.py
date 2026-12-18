@@ -184,6 +184,9 @@ def main():
         assert marker not in text, marker
     DEST.write_text(text)
     print(f"wrote {DEST.name}: {len(text.splitlines())} lines, {n_facts} fact lines")
+    if "**missing**" in facts:
+        print("ERROR: an [F] line has no fallback")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

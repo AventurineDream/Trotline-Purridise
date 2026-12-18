@@ -156,6 +156,8 @@ def main():
     print(f"WARNINGS ({len(warns)}):"); [print("  ", w) for w in warns]
     json.dump({"bubbles": dict(c), "words": dict(words), "obj": nobj, "obj_words": objw, "ui": len(ui), "ui_words": uiw},
               open(GEN / "stats.json", "w"))
+    if errors:
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()
