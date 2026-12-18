@@ -483,7 +483,7 @@ def render():
     w("## 1. Shape at a glance\n")
     n_main = len(MAIN); n_side = len(SIDE)
     mt = [len(q["tasks"]) for q in MAIN]; st = [len(q["tasks"]) for q in SIDE]
-    w(f"| | Count | Tasks | Tasks per quest |\n| --- | --- | --- | --- |")
+    w("| | Count | Tasks | Tasks per quest |\n| --- | --- | --- | --- |")
     w(f"| Main quests | {n_main} | {sum(mt)} | {min(mt)}–{max(mt)} (mean {sum(mt)/len(mt):.1f}) |")
     w(f"| Side quests | {n_side} | {sum(st)} | {min(st)}–{max(st)} (mean {sum(st)/len(st):.1f}) |")
     w(f"| **Total** | **{n_main+n_side}** | **{sum(mt)+sum(st)}** | |\n")
@@ -610,7 +610,7 @@ def render():
     for lake, cat, favs in ledger():
         if not favs:
             missing.append(cat)
-        rip = (f"`{V3_RIPPLE[cat]}` (V3)" if cat in V3_RIPPLE else (f"first of these" if favs else "—"))
+        rip = (f"`{V3_RIPPLE[cat]}` (V3)" if cat in V3_RIPPLE else ("first of these" if favs else "—"))
         w(f"| {lake} | {cat} | {', '.join('`'+f+'`' for f in favs) or '**none**'} | {rip} | after the last of these |")
     w("")
     if missing:
