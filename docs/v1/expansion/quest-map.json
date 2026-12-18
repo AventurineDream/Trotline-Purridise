@@ -1,0 +1,2638 @@
+{
+ "schema": "expansion-proposal-1",
+ "main": [
+  {
+   "id": "mq_prologue",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "grandmother_whiskers",
+   "title": "The Old Fish Book",
+   "tasks": [
+    {
+     "obj": "Set a trotline (F) anywhere near the landing.",
+     "mech": "a line_set (area briar:landing_edge)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c0_s1"
+     ]
+    },
+    {
+     "obj": "Send Bot to scout (B).",
+     "mech": "a scout_report (lake briar)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c0_s2"
+     ]
+    },
+    {
+     "obj": "Check your line and bring up your first fish.",
+     "mech": "a catch_species (any, briar)",
+     "kind": "CATCH-C",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c0_s2"
+     ]
+    },
+    {
+     "obj": "Show your first fish to Grandmother Whiskers at the landing.",
+     "mech": "B1 show_fish",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "grandmother_whiskers",
+     "legacy": [
+      "story_c0_s3"
+     ]
+    },
+    {
+     "obj": "Find Pip & Pebble on North flats.",
+     "mech": "a talk_to pip_pebble",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "pip_pebble",
+     "legacy": [
+      "story_c1_s1"
+     ]
+    }
+   ],
+   "requires": "",
+   "reward": "The Fishypedia and its short pencil (existing)",
+   "unlocks": "mq_briar_1",
+   "legacy": [],
+   "turn_in": "grandmother_whiskers",
+   "note": ""
+  },
+  {
+   "id": "mq_briar_1",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "pip_pebble",
+   "title": "A Map With a Hole",
+   "tasks": [
+    {
+     "obj": "Help Bot fish Pebble's crayon tin out of North flats.",
+     "mech": "B3 retrieve (waypoint briar:crayon_tin)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": "pip_pebble",
+     "legacy": []
+    },
+    {
+     "obj": "Set a trotline on North flats so its floats mark the reed edge on Pip's map.",
+     "mech": "a line_set (zone briar:flats)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "pip_pebble",
+     "legacy": []
+    },
+    {
+     "obj": "Sketch the reed wall from North flats for the map.",
+     "mech": "C1 sketch (landmark reed_wall)",
+     "kind": "SKETCH",
+     "mods": "",
+     "npc": "pip_pebble",
+     "legacy": []
+    },
+    {
+     "obj": "Ask 3 Little Briar neighbors what they know about the reeds.",
+     "mech": "B10 ask_around (any 3 of moss, willow, silas, gus, marigold, biscuit)",
+     "kind": "TALK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "mq_prologue",
+   "reward": "cash · Pip's map chart layer (neighbors' spots)",
+   "unlocks": "mq_briar_2, mq_briar_3, mq_briar_4",
+   "legacy": [],
+   "turn_in": "pip_pebble",
+   "note": "",
+   "cash": 95
+  },
+  {
+   "id": "mq_briar_2",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "old_gus",
+   "title": "The Heron Road",
+   "tasks": [
+    {
+     "obj": "Have Bot scout South rocks.",
+     "mech": "a scout_report (zone briar:rocks)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": "old_gus",
+     "legacy": [
+      "wc_old_gus_a"
+     ]
+    },
+    {
+     "obj": "Watch the herons at dawn: stay anchored at South rocks for 20 game minutes (05:00–07:00).",
+     "mech": "B5 observe (anchor_idle + windows)",
+     "kind": "OBSERVE",
+     "mods": "D",
+     "npc": "old_gus",
+     "legacy": []
+    },
+    {
+     "obj": "Pick up Silas's 3 birdhouses at Creek inlet.",
+     "mech": "B2 fetch (talk_to silas grants 3 birdhouse)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "silas",
+     "legacy": []
+    },
+    {
+     "obj": "Put a birdhouse on each of the 3 marked snags along the heron road.",
+     "mech": "B4 place (waypoints briar:snag_1..3)",
+     "kind": "BUILD",
+     "mods": "",
+     "npc": "silas",
+     "legacy": [
+      "wc_silas_b"
+     ]
+    },
+    {
+     "obj": "Sketch a heron for Willow.",
+     "mech": "C1 sketch (wildlife heron, briar)",
+     "kind": "SKETCH",
+     "mods": "",
+     "npc": "willow",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_briar_1",
+   "reward": "cash · Heron road chart layer · birdhouses stay on the snags",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "old_gus",
+   "note": "",
+   "cash": 120
+  },
+  {
+   "id": "mq_briar_3",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "elder_moss",
+   "title": "The Still Listener",
+   "tasks": [
+    {
+     "obj": "Take a catnap in Cypress shore while Elder Moss keeps watch.",
+     "mech": "a catnap (zone briar:cypress)",
+     "kind": "NAP",
+     "mods": "",
+     "npc": "elder_moss",
+     "legacy": [
+      "wc_elder_moss_b"
+     ]
+    },
+    {
+     "obj": "Follow Marigold as she swims the reed edge.",
+     "mech": "C2 follow (path briar:marigold_swim)",
+     "kind": "FOLLOW",
+     "mods": "",
+     "npc": "marigold",
+     "legacy": [
+      "wc_marigold_a"
+     ]
+    },
+    {
+     "obj": "Collect Biscuit's sack of crumbs from her barge on North flats.",
+     "mech": "B2 fetch (talk_to biscuit grants crumb_sack)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "biscuit",
+     "legacy": []
+    },
+    {
+     "obj": "Scatter the crumbs at the cool spot Marigold found, then stay anchored there 20 game minutes and watch.",
+     "mech": "B4 place (crumb_sack at briar:reed_seep) then B5 observe",
+     "kind": "OBSERVE",
+     "mods": "",
+     "npc": "elder_moss",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_briar_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "elder_moss",
+   "note": "",
+   "cash": 95
+  },
+  {
+   "id": "mq_briar_4",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "master_cinder",
+   "title": "Lantern Light",
+   "tasks": [
+    {
+     "obj": "After 20:00, lead Master Cinder's skiff from Deep hole to the landing edge.",
+     "mech": "C2 lead (path briar:cinder_home, windows 20:00–04:00)",
+     "kind": "ESCORT",
+     "mods": "N",
+     "npc": "master_cinder",
+     "legacy": []
+    },
+    {
+     "obj": "Ask Grandmother Whiskers what Master Cinder saw as a kitten.",
+     "mech": "a talk_to grandmother_whiskers",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "grandmother_whiskers",
+     "legacy": []
+    },
+    {
+     "obj": "Watch the fireflies over the reed edge: stay anchored on North flats for 20 game minutes (20:00–02:00).",
+     "mech": "B5 observe (windows; Firefly Night line)",
+     "kind": "OBSERVE",
+     "mods": "NL",
+     "npc": "master_cinder",
+     "legacy": []
+    },
+    {
+     "obj": "Sketch the firefly lane.",
+     "mech": "C1 sketch (wildlife firefly, briar, night)",
+     "kind": "SKETCH",
+     "mods": "N",
+     "npc": "master_cinder",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_briar_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "master_cinder",
+   "note": "",
+   "cash": 95
+  },
+  {
+   "id": "mq_briar_5",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "pip_pebble",
+   "title": "The Reed Passage",
+   "tasks": [
+    {
+     "obj": "Send Bot to scout 3 marked points along the reed edge (any order).",
+     "mech": "a scout_report (waypoints briar:reed_edge_1..3)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c1_s2"
+     ]
+    },
+    {
+     "obj": "Set the Reed Anchor in the Reed Passage.",
+     "mech": "a tool_use reed_anchor (zone briar:reeds)",
+     "kind": "TOOL",
+     "mods": "B",
+     "npc": null,
+     "legacy": [
+      "story_c1_s2"
+     ]
+    },
+    {
+     "obj": "Catch any fish in the Reed Passage.",
+     "mech": "a catch_species (any, zone briar:reeds)",
+     "kind": "CATCH-C",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c1_s3"
+     ]
+    },
+    {
+     "obj": "Row the whole Reed Passage, end to end.",
+     "mech": "a visit_sequence (waypoints briar:reed_passage_south, briar:reed_passage_north)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "any 2 of mq_briar_2..4",
+   "reward": "Frog Bot shell · wool collar · Reed Passage chart layer · Book page Little Briar",
+   "unlocks": "chapter 1 complete → mq_cedar_1",
+   "legacy": [],
+   "turn_in": "grandmother_whiskers",
+   "note": ""
+  },
+  {
+   "id": "mq_cedar_1",
+   "cls": "main",
+   "lake": "cedar",
+   "giver": "doc_barnaby",
+   "title": "Wrong Directions",
+   "tasks": [
+    {
+     "obj": "Follow Doc's old directions: pass his 3 landmarks in order.",
+     "mech": "a visit_sequence (waypoints cedar:doc_route_1..3)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c2_s1"
+     ]
+    },
+    {
+     "obj": "Have Bot scout the spot where the blue jug used to sit.",
+     "mech": "a scout_report (waypoint cedar:doc_route_3)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Ask Patch to look in his box of lost things on Clear Creek coves.",
+     "mech": "B2 fetch (talk_to patch grants blue_cork)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "patch",
+     "legacy": []
+    },
+    {
+     "obj": "Set a line where the jug used to sit and check it after 30 active minutes.",
+     "mech": "a line_check (area cedar:old_jug_spot)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "chapter 1",
+   "reward": "cash",
+   "unlocks": "mq_cedar_2, mq_cedar_3, mq_cedar_4",
+   "legacy": [],
+   "turn_in": "doc_barnaby",
+   "note": "",
+   "cash": 140
+  },
+  {
+   "id": "mq_cedar_2",
+   "cls": "main",
+   "lake": "cedar",
+   "giver": "captain_maeve",
+   "title": "Slow Turns",
+   "tasks": [
+    {
+     "obj": "Pass Captain Maeve's 4 practice buoys in order at half throttle or slower.",
+     "mech": "a visit_sequence + B9 max_speed (practice_buoy_1..4)",
+     "kind": "RACE",
+     "mods": "",
+     "npc": "captain_maeve",
+     "legacy": [
+      "wc_captain_maeve_b"
+     ]
+    },
+    {
+     "obj": "Help Bot unhook the practice buoy that drifted off its mark.",
+     "mech": "B3 retrieve (waypoint cedar:practice_buoy_stray)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": "captain_maeve",
+     "legacy": []
+    },
+    {
+     "obj": "Take the buoy to Sparky at Creek channels for a new shackle.",
+     "mech": "B2 deliver → sparky (returns mended_buoy)",
+     "kind": "BUILD",
+     "mods": "",
+     "npc": "sparky",
+     "legacy": []
+    },
+    {
+     "obj": "Set the mended buoy back on its mark in Clear Creek coves.",
+     "mech": "B4 place (waypoint cedar:practice_buoy_4)",
+     "kind": "BUILD",
+     "mods": "",
+     "npc": "captain_maeve",
+     "legacy": []
+    },
+    {
+     "obj": "Follow Kit on her ranger loop: flats, coves and landing.",
+     "mech": "C2 follow (path cedar:kit_loop)",
+     "kind": "FOLLOW",
+     "mods": "",
+     "npc": "kit",
+     "legacy": [
+      "wc_kit_a"
+     ]
+    }
+   ],
+   "requires": "mq_cedar_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "captain_maeve",
+   "note": "",
+   "cash": 175
+  },
+  {
+   "id": "mq_cedar_3",
+   "cls": "main",
+   "lake": "cedar",
+   "giver": "belle_pecan",
+   "title": "Under the Pecans",
+   "tasks": [
+    {
+     "obj": "Catch a fish in Flooded shoreline in the afternoon shade (13:00–17:00).",
+     "mech": "a catch_species (any, zone cedar:cypress, window)",
+     "kind": "CATCH-C",
+     "mods": "",
+     "npc": "belle_pecan",
+     "legacy": [
+      "wc_belle_pecan_a"
+     ]
+    },
+    {
+     "obj": "Keep it in the livewell and show it to Dr. Alder in Southern basin.",
+     "mech": "B1 show_fish → dr_alder",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "dr_alder",
+     "legacy": []
+    },
+    {
+     "obj": "Let it go again under the pecans in Flooded shoreline.",
+     "mech": "B1 release_fish (zone cedar:cypress)",
+     "kind": "RELEASE",
+     "mods": "",
+     "npc": "belle_pecan",
+     "legacy": []
+    },
+    {
+     "obj": "At dusk (17:00–20:00), listen for the drum in Southern basin and sketch the sound.",
+     "mech": "C1 sketch (sound drum_grunt, cedar:deep, window) — new sound asset",
+     "kind": "SKETCH",
+     "mods": "D",
+     "npc": "dr_alder",
+     "legacy": []
+    },
+    {
+     "obj": "Solve Quill's verse to find where something blue was seen.",
+     "mech": "C3 riddle spot (hidden waypoint cedar:quill_glint)",
+     "kind": "PUZZLE",
+     "mods": "",
+     "npc": "quill",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_cedar_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "belle_pecan",
+   "note": "",
+   "cash": 175
+  },
+  {
+   "id": "mq_cedar_4",
+   "cls": "main",
+   "lake": "cedar",
+   "giver": "senora_luz",
+   "title": "Lamps on the Pool",
+   "tasks": [
+    {
+     "obj": "After 19:00, pass the 3 lamp buoys around the Marked Pool in order.",
+     "mech": "a visit_sequence (lamp_buoy_1..3, windows 19:00–04:00)",
+     "kind": "TRAVEL",
+     "mods": "N",
+     "npc": "senora_luz",
+     "legacy": [
+      "wc_senora_luz_a"
+     ]
+    },
+    {
+     "obj": "Fetch lamp oil from Doc's marina.",
+     "mech": "B2 fetch (talk_to doc_barnaby grants lamp_oil)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "doc_barnaby",
+     "legacy": []
+    },
+    {
+     "obj": "After 19:00, refill the dark lamp buoy.",
+     "mech": "B4 place (lamp_oil at cedar:lamp_buoy_2, windows)",
+     "kind": "BUILD",
+     "mods": "N",
+     "npc": "senora_luz",
+     "legacy": []
+    },
+    {
+     "obj": "Hank's test: premium or heavy line · chicken liver · Creek channels · 60 active minutes, then check it.",
+     "mech": "a line_check (min_tier prem, bait liver, zone cedar:inlet, 60)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "hank_mudpaw",
+     "legacy": [
+      "wc_hank_mudpaw_a"
+     ]
+    }
+   ],
+   "requires": "mq_cedar_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "senora_luz",
+   "note": "",
+   "cash": 140
+  },
+  {
+   "id": "mq_cedar_5",
+   "cls": "main",
+   "lake": "cedar",
+   "giver": "doc_barnaby",
+   "title": "The Drifted Marker",
+   "tasks": [
+    {
+     "obj": "Follow the 3 drift buoys in order to find the blue jug.",
+     "mech": "a visit_sequence (cedar:drift_buoy_1..3)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c2_s2"
+     ]
+    },
+    {
+     "obj": "From the last drift buoy, help Bot bring the blue jug back off Dam riprap.",
+     "mech": "B3 retrieve (waypoint cedar:blue_jug, from drift_buoy_3)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Set the blue jug at the new edge of the Marked Pool.",
+     "mech": "B4 place (waypoint cedar:jug_mark)",
+     "kind": "BUILD",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Set a premium or heavy line in the Marked Pool and let it soak 60 active minutes, then check it.",
+     "mech": "a line_check (min_tier prem, area cedar:marked_pool, 60)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c2_s3"
+     ]
+    }
+   ],
+   "requires": "any 2 of mq_cedar_2..4",
+   "reward": "Rubber Duck shell · Wave Chime · Marked Pool sign · Flathead travel · Book page Cedar Creek",
+   "unlocks": "chapter 2 complete → mq_flathead_1",
+   "legacy": [],
+   "turn_in": "doc_barnaby",
+   "note": ""
+  },
+  {
+   "id": "mq_flathead_1",
+   "cls": "main",
+   "lake": "flathead",
+   "giver": "captain_huckleberry",
+   "title": "Warm Your Paws",
+   "tasks": [
+    {
+     "obj": "Try Huckleberry's old note: set a line at 35–45 ft in Glacial trench between 16:00 and 20:00, and check it after 30 active minutes.",
+     "mech": "a line_check + B12 depth_ft band + set_window",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c3_s1"
+     ]
+    },
+    {
+     "obj": "Warm up: cook any dish at the outpost stove.",
+     "mech": "a cook_dish (any)",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Carry a warm huckleberry pie to Bramble on Gravel flats.",
+     "mech": "B2 deliver (huckle_pie_slice → bramble)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "bramble",
+     "legacy": []
+    },
+    {
+     "obj": "Sketch the wind in the larches for the outpost guestbook.",
+     "mech": "C1 sketch (sound larch_wind)",
+     "kind": "SKETCH",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "chapter 2",
+   "reward": "cash",
+   "unlocks": "mq_flathead_2, mq_flathead_3, mq_flathead_4",
+   "legacy": [],
+   "turn_in": "captain_huckleberry",
+   "note": "",
+   "cash": 295
+  },
+  {
+   "id": "mq_flathead_2",
+   "cls": "main",
+   "lake": "flathead",
+   "giver": "dakota",
+   "title": "One Wind",
+   "tasks": [
+    {
+     "obj": "Follow Dakota's canoe across Big open water.",
+     "mech": "C2 follow (path flathead:dakota_crossing)",
+     "kind": "FOLLOW",
+     "mods": "",
+     "npc": "dakota",
+     "legacy": [
+      "wc_dakota_a"
+     ]
+    },
+    {
+     "obj": "Ask Mitzi about wind and cold water.",
+     "mech": "a talk_to mitzi (task reward: thermo_scanner)",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "mitzi",
+     "legacy": []
+    },
+    {
+     "obj": "Use the Thermocline Scanner on Flathead.",
+     "mech": "a tool_use thermo_scanner (lake flathead)",
+     "kind": "TOOL",
+     "mods": "B",
+     "npc": "mitzi",
+     "legacy": [
+      "wc_mitzi_a"
+     ]
+    },
+    {
+     "obj": "After 20:00, set a line inside the cold layer in Glacial trench and check it.",
+     "mech": "a line_check (zone flathead:deep, in_cold_band, set_window 20:00–04:00)",
+     "kind": "LINE",
+     "mods": "NB",
+     "npc": "torvald",
+     "legacy": [
+      "wc_torvald_a"
+     ]
+    }
+   ],
+   "requires": "mq_flathead_1",
+   "reward": "cash · Thermocline Scanner (loan)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "dakota",
+   "note": "",
+   "cash": 295
+  },
+  {
+   "id": "mq_flathead_3",
+   "cls": "main",
+   "lake": "flathead",
+   "giver": "freya",
+   "title": "Snow Light",
+   "tasks": [
+    {
+     "obj": "Wait anchored in Snowmelt inlet for 30 game minutes during snow mist.",
+     "mech": "a wait_weather (snow_mist, zone flathead:inlet, 30)",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": "freya",
+     "legacy": [
+      "wc_freya_a"
+     ]
+    },
+    {
+     "obj": "Help Bot find Freya's lens cap in Snowmelt inlet.",
+     "mech": "B3 retrieve (waypoint flathead:lens_cap)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": "freya",
+     "legacy": []
+    },
+    {
+     "obj": "Test Bramble's sleeping sack: take a catnap on Gravel flats.",
+     "mech": "a catnap (zone flathead:flats)",
+     "kind": "NAP",
+     "mods": "",
+     "npc": "bramble",
+     "legacy": [
+      "wc_bramble_a"
+     ]
+    },
+    {
+     "obj": "Bring Ingrid a live trout from Flathead to carve from life.",
+     "mech": "B1 show_fish (group trout, lake flathead) → ingrid",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "ingrid",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_flathead_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "freya",
+   "note": "",
+   "cash": 295
+  },
+  {
+   "id": "mq_flathead_4",
+   "cls": "main",
+   "lake": "flathead",
+   "giver": "bjorn",
+   "title": "Uncle's Stories",
+   "tasks": [
+    {
+     "obj": "Hear Captain Huckleberry's Whopper story on 3 different days.",
+     "mech": "a talk_to captain_huckleberry (distinct_days 3)",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "bjorn",
+     "legacy": [
+      "wc_bjorn_a",
+      "host_flathead"
+     ]
+    },
+    {
+     "obj": "Ask Willa Larch for the old basket with a note woven in its lid.",
+     "mech": "B2 fetch (talk_to willa_larch grants old_basket)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "willa_larch",
+     "legacy": []
+    },
+    {
+     "obj": "Catch a bull trout and watch it go back. Bot notes how deep it was.",
+     "mech": "a catch_species bull_trout (auto-release) + B7 depth report",
+     "kind": "CATCH-S",
+     "mods": "",
+     "npc": "elk_ears_eli",
+     "legacy": [
+      "wc_elk_ears_eli_a"
+     ]
+    },
+    {
+     "obj": "Count owls with Elk-Ears Eli: stay anchored on Gravel reefs 30 game minutes after 20:00.",
+     "mech": "B5 observe (anchor_idle, windows 20:00–04:00)",
+     "kind": "OBSERVE",
+     "mods": "N",
+     "npc": "elk_ears_eli",
+     "legacy": [
+      "wc_elk_ears_eli_b"
+     ]
+    }
+   ],
+   "requires": "mq_flathead_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "bjorn",
+   "note": "",
+   "cash": 295
+  },
+  {
+   "id": "mq_flathead_5",
+   "cls": "main",
+   "lake": "flathead",
+   "giver": "captain_huckleberry",
+   "title": "Two Readings",
+   "tasks": [
+    {
+     "obj": "Have Bot report in Glacial trench in the morning (06:00–10:00).",
+     "mech": "a scout_report (zone flathead:deep, window 1)",
+     "kind": "SCOUT",
+     "mods": "DB",
+     "npc": null,
+     "legacy": [
+      "story_c3_s2"
+     ]
+    },
+    {
+     "obj": "Have Bot report in Glacial trench again in the afternoon (14:00–18:00).",
+     "mech": "a scout_report (zone flathead:deep, window 2)",
+     "kind": "SCOUT",
+     "mods": "B",
+     "npc": null,
+     "legacy": [
+      "story_c3_s2"
+     ]
+    },
+    {
+     "obj": "Catch any cold-water fish from a line set inside the cold layer.",
+     "mech": "a catch_species (tag cold, in_cold_band)",
+     "kind": "CATCH-C",
+     "mods": "B",
+     "npc": null,
+     "legacy": [
+      "story_c3_s3"
+     ]
+    },
+    {
+     "obj": "Cook Glacial Smoked Trout at the outpost stove.",
+     "mech": "a cook_dish smoked_trout",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "any 2 of mq_flathead_2..4 (on accept: a Thermocline Scanner if the Skipper has none)",
+   "reward": "Clockwork Copper Sub shell · Thermocline Scanner (yours) · Crater travel · Book page Flathead Alpine",
+   "unlocks": "chapter 3 complete → mq_crater_1",
+   "legacy": [],
+   "turn_in": "captain_huckleberry",
+   "note": ""
+  },
+  {
+   "id": "mq_crater_1",
+   "cls": "main",
+   "lake": "crater",
+   "giver": "sora",
+   "title": "A Gap in the Chart",
+   "tasks": [
+    {
+     "obj": "Visit the 3 marked safe coves.",
+     "mech": "a visit_zones (waypoints crater:safe_cove_1..3)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c4_s1"
+     ]
+    },
+    {
+     "obj": "Sketch the survey marker from Caldera Rim Dock.",
+     "mech": "C1 sketch (landmark survey_marker, any weather)",
+     "kind": "SKETCH",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Ask Ember what her lookout log says about the fog.",
+     "mech": "a talk_to ember",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "ember",
+     "legacy": []
+    },
+    {
+     "obj": "Have Bot scout Cobalt deep so Sora can check her depths.",
+     "mech": "a scout_report (zone crater:deep)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "chapter 3",
+   "reward": "cash",
+   "unlocks": "mq_crater_2, mq_crater_3, mq_crater_4",
+   "legacy": [],
+   "turn_in": "sora",
+   "note": "",
+   "cash": 420
+  },
+  {
+   "id": "mq_crater_2",
+   "cls": "main",
+   "lake": "crater",
+   "giver": "nyx",
+   "title": "The Bathhouse",
+   "tasks": [
+    {
+     "obj": "Set a line with ember grubs in Thermal springs, let it soak 60 active minutes, then check it.",
+     "mech": "a line_check (bait grub, zone crater:springs, 60)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "nyx",
+     "legacy": [
+      "wc_nyx_a"
+     ]
+    },
+    {
+     "obj": "Cook Cobalt Mineral Broth and bring a cup to Ashby on Pumice shelf.",
+     "mech": "a cook_dish mineral_broth + B2 deliver (dish) → ashby",
+     "kind": "COOK",
+     "mods": "",
+     "npc": "ashby",
+     "legacy": [
+      "wc_ashby_b"
+     ]
+    },
+    {
+     "obj": "After 20:00, hang Fumi's 3 paper lanterns along the bathhouse walk.",
+     "mech": "B4 place (waypoints crater:bath_lantern_1..3, windows)",
+     "kind": "BUILD",
+     "mods": "N",
+     "npc": "fumi",
+     "legacy": []
+    },
+    {
+     "obj": "At dawn, stay anchored in Thermal springs for 20 game minutes and watch the water (05:00–07:00).",
+     "mech": "B5 observe (windows)",
+     "kind": "OBSERVE",
+     "mods": "D",
+     "npc": "nyx",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_crater_1",
+   "reward": "cash · the bathhouse lanterns stay lit",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "nyx",
+   "note": "",
+   "cash": 420
+  },
+  {
+   "id": "mq_crater_3",
+   "cls": "main",
+   "lake": "crater",
+   "giver": "ignis",
+   "title": "Glass Shore",
+   "tasks": [
+    {
+     "obj": "Have Bot scout Obsidian cliffs.",
+     "mech": "a scout_report (zone crater:rocks)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": "ignis",
+     "legacy": [
+      "wc_ignis_a"
+     ]
+    },
+    {
+     "obj": "Be Ignis's dive buddy: follow along the cinder isle shallows.",
+     "mech": "C2 follow (path crater:ignis_shallows)",
+     "kind": "FOLLOW",
+     "mods": "",
+     "npc": "ignis",
+     "legacy": []
+    },
+    {
+     "obj": "Help Bot catch the pumice stone floating off Pumice shelf, and trade it to Basalt Bea.",
+     "mech": "B3 retrieve + B2 trade (pumice → glass_pebble)",
+     "kind": "TRADE",
+     "mods": "",
+     "npc": "basalt_bea",
+     "legacy": [
+      "wc_basalt_bea_a"
+     ]
+    },
+    {
+     "obj": "Catch a Lahontan cutthroat while Tamsin watches, and see it go back.",
+     "mech": "a catch_species lahontan_cutthroat (auto-release)",
+     "kind": "CATCH-S",
+     "mods": "",
+     "npc": "tamsin",
+     "legacy": [
+      "wc_tamsin_a"
+     ]
+    }
+   ],
+   "requires": "mq_crater_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "ignis",
+   "note": "",
+   "cash": 420
+  },
+  {
+   "id": "mq_crater_4",
+   "cls": "main",
+   "lake": "crater",
+   "giver": "ember",
+   "title": "The Lookout",
+   "tasks": [
+    {
+     "obj": "Do Ember's lookout loop: travel 500 m in Caldera open.",
+     "mech": "a travel_distance (zone crater:open, 500)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": "ember",
+     "legacy": [
+      "wc_ember_a"
+     ]
+    },
+    {
+     "obj": "Wait anchored in Caldera open for 30 game minutes while it's clear.",
+     "mech": "a wait_weather (clear, zone crater:open, 30)",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": "juno",
+     "legacy": [
+      "wc_juno_a"
+     ]
+    },
+    {
+     "obj": "On a clear night (20:00–24:00), sketch the stars on the water in Caldera open for Juno.",
+     "mech": "C1 sketch (sky_reflection, clear, windows 20:00–24:00)",
+     "kind": "SKETCH",
+     "mods": "NW",
+     "npc": "juno",
+     "legacy": []
+    },
+    {
+     "obj": "Wait anchored in Drowned pines 30 game minutes in the after-midnight fog (00:00–04:00), then hear Mist's poem.",
+     "mech": "a wait_weather (fog, zone crater:cypress, 30) then talk_to mist",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": "mist",
+     "legacy": [
+      "wc_mist_a"
+     ]
+    }
+   ],
+   "requires": "mq_crater_1",
+   "reward": "cash · Mist's poem (Fire-Lizard gate)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "ember",
+   "note": "",
+   "cash": 420
+  },
+  {
+   "id": "mq_crater_5",
+   "cls": "main",
+   "lake": "crater",
+   "giver": "sora",
+   "title": "The Fog Marker",
+   "tasks": [
+    {
+     "obj": "Wait in one of the 3 marked coves until the fog clears. Anchored time adds up; drifting does not reset it.",
+     "mech": "a wait_weather (fog→clear, areas crater:safe_cove_1..3, 20)",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": null,
+     "legacy": [
+      "story_c4_s2"
+     ]
+    },
+    {
+     "obj": "Have Bot scout the survey marker.",
+     "mech": "a scout_report (waypoint crater:survey_marker)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c4_s3"
+     ]
+    },
+    {
+     "obj": "On a clear night (20:00–24:00), stay anchored by the survey marker for 20 game minutes and watch it.",
+     "mech": "B5 observe (windows 20:00–24:00 + weather clear; beat marker_glint)",
+     "kind": "OBSERVE",
+     "mods": "NW",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Sketch the survey marker again, now that you can see it.",
+     "mech": "C1 sketch (landmark survey_marker, clear)",
+     "kind": "SKETCH",
+     "mods": "W",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "any 2 of mq_crater_2..4",
+   "reward": "Star reading · Nebula travel · Book page Crater Caldera",
+   "unlocks": "chapter 4 complete → mq_nebula_1",
+   "legacy": [],
+   "turn_in": "sora",
+   "note": ""
+  },
+  {
+   "id": "mq_nebula_1",
+   "cls": "main",
+   "lake": "nebula",
+   "giver": "astra_9",
+   "title": "Salutations!",
+   "tasks": [
+    {
+     "obj": "Lead Professor Astra-9 home from Stardust shoals to Cosmic Drift Station.",
+     "mech": "C2 lead (path nebula:astra_home)",
+     "kind": "ESCORT",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c5_s1"
+     ]
+    },
+    {
+     "obj": "Show Professor Astra-9 a fish from the Lagoon, and tell her its size in feet.",
+     "mech": "B1 show_fish (lake nebula) → astra_9",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "host_nebula"
+     ]
+    },
+    {
+     "obj": "Stay anchored near the calm reflection in Nebula open for 20 game minutes.",
+     "mech": "B5 observe (area nebula:calm_reflection)",
+     "kind": "OBSERVE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Have Bot count the survey buoys around the calm reflection.",
+     "mech": "a scout_report (area nebula:calm_reflection)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "chapter 4",
+   "reward": "cash",
+   "unlocks": "mq_nebula_2, mq_nebula_3, mq_nebula_4",
+   "legacy": [],
+   "turn_in": "astra_9",
+   "note": "",
+   "cash": 560
+  },
+  {
+   "id": "mq_nebula_2",
+   "cls": "main",
+   "lake": "nebula",
+   "giver": "rigel",
+   "title": "Slow Is a Speed",
+   "tasks": [
+    {
+     "obj": "Race Comet up the comet stream.",
+     "mech": "C2 race (path nebula:comet_stream; no fail)",
+     "kind": "RACE",
+     "mods": "",
+     "npc": "comet",
+     "legacy": [
+      "wc_comet_a"
+     ]
+    },
+    {
+     "obj": "Take a catnap by the comet stream.",
+     "mech": "a catnap (zone nebula:inlet)",
+     "kind": "NAP",
+     "mods": "",
+     "npc": "comet",
+     "legacy": [
+      "wc_comet_b"
+     ]
+    },
+    {
+     "obj": "Sail 300 m in Astral current with Rigel, at half throttle or slower.",
+     "mech": "a travel_distance + B9 max_speed",
+     "kind": "RACE",
+     "mods": "",
+     "npc": "rigel",
+     "legacy": [
+      "wc_rigel_a"
+     ]
+    },
+    {
+     "obj": "Solve Vega's riddle: find where three bright stars touch the water.",
+     "mech": "C3 riddle spot (hidden waypoint nebula:three_stars)",
+     "kind": "PUZZLE",
+     "mods": "",
+     "npc": "vega",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_nebula_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "rigel",
+   "note": "",
+   "cash": 560
+  },
+  {
+   "id": "mq_nebula_3",
+   "cls": "main",
+   "lake": "nebula",
+   "giver": "lyra",
+   "title": "The Light-Reed String",
+   "tasks": [
+    {
+     "obj": "Catch any fish in Light-reeds.",
+     "mech": "a catch_species (any, zone nebula:reeds)",
+     "kind": "CATCH-C",
+     "mods": "",
+     "npc": "lyra",
+     "legacy": [
+      "wc_lyra_a"
+     ]
+    },
+    {
+     "obj": "Help Bot cut one humming light-reed for Lyra's harp.",
+     "mech": "B3 retrieve (waypoint nebula:hum_reed)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": "lyra",
+     "legacy": []
+    },
+    {
+     "obj": "Wearing the Frog shell, set the Reed Anchor in Light-reeds for Andi.",
+     "mech": "a tool_use reed_anchor (+ shell frog)",
+     "kind": "TOOL",
+     "mods": "B",
+     "npc": "andi",
+     "legacy": [
+      "wc_andi_b"
+     ]
+    },
+    {
+     "obj": "Stay anchored in Astral current for 30 game minutes while Nebula-Paws practices.",
+     "mech": "a anchor_idle (zone nebula:current, 30)",
+     "kind": "OBSERVE",
+     "mods": "",
+     "npc": "nebula_paws",
+     "legacy": [
+      "wc_nebula_paws_a"
+     ]
+    },
+    {
+     "obj": "Come to Lyra's concert at Cosmic Drift Station (19:00–21:00).",
+     "mech": "B13 gathering (nebula:landing, window, hail lyra)",
+     "kind": "EVENT",
+     "mods": "D",
+     "npc": "lyra",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_nebula_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "lyra",
+   "note": "",
+   "cash": 700
+  },
+  {
+   "id": "mq_nebula_4",
+   "cls": "main",
+   "lake": "nebula",
+   "giver": "orion_cat",
+   "title": "Hold Fast",
+   "tasks": [
+    {
+     "obj": "Set a line in Astral current, let it soak 60 active minutes, then check how far it drifted.",
+     "mech": "a line_check (zone nebula:current, 60)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "orion_cat",
+     "legacy": [
+      "wc_orion_cat_a"
+     ]
+    },
+    {
+     "obj": "Cook Moon-Milk Pudding and bring Selene the spoon.",
+     "mech": "a cook_dish moon_pudding (grants spoon) + B2 deliver",
+     "kind": "COOK",
+     "mods": "",
+     "npc": "selene",
+     "legacy": [
+      "wc_selene_a"
+     ]
+    },
+    {
+     "obj": "Tie Selene's moon-garden raft fast with Orion-Cat's old knot.",
+     "mech": "B4 place (mooring at nebula:garden_mooring)",
+     "kind": "BUILD",
+     "mods": "",
+     "npc": "selene",
+     "legacy": []
+    },
+    {
+     "obj": "After 20:00, lead Twinkle's skiff and her lanternfish home to Void well.",
+     "mech": "C2 lead (path nebula:twinkle_home, windows)",
+     "kind": "ESCORT",
+     "mods": "N",
+     "npc": "twinkle",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_nebula_1",
+   "reward": "cash",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "orion_cat",
+   "note": "",
+   "cash": 560
+  },
+  {
+   "id": "mq_nebula_5",
+   "cls": "main",
+   "lake": "nebula",
+   "giver": "astra_9",
+   "title": "Settle In",
+   "tasks": [
+    {
+     "obj": "Take up your trotlines on the Lagoon, so nothing tugs at the water.",
+     "mech": "B12 lines_out = 0 (lake nebula)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Help Bot collect the 3 rings of survey buoys from the calm reflection.",
+     "mech": "B3 retrieve (waypoints nebula:survey_ring_1..3)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Anchor near the calm reflection in Nebula open and choose \"Settle in\".",
+     "mech": "a settle (zone nebula:open, cues 3)",
+     "kind": "NAP",
+     "mods": "",
+     "npc": null,
+     "legacy": [
+      "story_c5_s2"
+     ]
+    },
+    {
+     "obj": "Draw the Star-Whale in the book.",
+     "mech": "C1 sketch (star_whale; the existing Draw it prompt)",
+     "kind": "SKETCH",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "any 2 of mq_nebula_2..4",
+   "reward": "Astral Starlight shell · Zero-G Winch · Book page Starlight Nebula",
+   "unlocks": "chapter 5 complete → mq_homecoming",
+   "legacy": [],
+   "turn_in": "(completes in the Star-Whale scene)",
+   "note": ""
+  },
+  {
+   "id": "mq_homecoming",
+   "cls": "main",
+   "lake": "briar",
+   "giver": "grandmother_whiskers",
+   "title": "The First New Page",
+   "tasks": [
+    {
+     "obj": "Sail home to Briar Landing.",
+     "mech": "a visit_zones (briar:landing)",
+     "kind": "TRAVEL",
+     "mods": "X",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Fetch Grandmother's good thread from Biscuit's barge.",
+     "mech": "B2 fetch (talk_to biscuit grants good_thread)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "biscuit",
+     "legacy": []
+    },
+    {
+     "obj": "Ask Postmaster Pounce to bring the radio. Pounce waits at Briar Landing today.",
+     "mech": "a talk_to pounce (pinned at briar:landing)",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "pounce",
+     "legacy": []
+    },
+    {
+     "obj": "Hang 3 lanterns along the Briar Landing dock.",
+     "mech": "B4 place (waypoints briar:dock_lantern_1..3)",
+     "kind": "BUILD",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Cook a dish to share at the reading.",
+     "mech": "a cook_dish (any)",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Come to Briar Landing at dusk (18:00–22:00) to read the five notes.",
+     "mech": "B13 gathering (briar:landing, window) → end_01..03",
+     "kind": "EVENT",
+     "mods": "D",
+     "npc": null,
+     "legacy": [
+      "story_c5_s3"
+     ]
+    }
+   ],
+   "requires": "chapter 5",
+   "reward": "The Book of Five Waters (retitled) · credits",
+   "unlocks": "post-game",
+   "legacy": [],
+   "turn_in": "grandmother_whiskers",
+   "note": ""
+  }
+ ],
+ "side": [
+  {
+   "id": "q01_tea_leaves_deep_holes",
+   "cls": "v3",
+   "lake": "briar",
+   "giver": "grandmother_whiskers",
+   "title": "Tea Leaves & Deep Holes",
+   "tasks": [
+    {
+     "obj": "Existing: set a standard 12-hook worm line in Lily cove and send Bot to scout it.",
+     "mech": "a line_scout (V3 contract)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "grandmother_whiskers",
+   "note": "unchanged"
+  },
+  {
+   "id": "q02_lonely_star_current",
+   "cls": "v3",
+   "lake": "cedar",
+   "giver": "doc_barnaby",
+   "title": "The Lonely Star Current",
+   "tasks": [
+    {
+     "obj": "Existing: standard 12-hook minnow line on Dam riprap, 60 active minutes, then check it.",
+     "mech": "a line_check (V3 contract)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "doc_barnaby",
+   "note": "unchanged"
+  },
+  {
+   "id": "q03_unstrung_line",
+   "cls": "v3",
+   "lake": "briar",
+   "giver": "elder_moss",
+   "title": "The Unstrung Line",
+   "tasks": [
+    {
+     "obj": "Existing: stay anchored in Cypress shore for 2 game hours.",
+     "mech": "a anchor_idle (V3 contract)",
+     "kind": "OBSERVE",
+     "mods": "",
+     "npc": "elder_moss",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "elder_moss",
+   "note": "unchanged · ripple_01"
+  },
+  {
+   "id": "q04_great_contour_chart",
+   "cls": "v3",
+   "lake": "briar",
+   "giver": "pip_pebble",
+   "title": "The Great Contour Chart",
+   "tasks": [
+    {
+     "obj": "Existing: Bot scouts North flats.",
+     "mech": "a scout_report (V3 contract)",
+     "kind": "SCOUT",
+     "mods": "",
+     "npc": "pip_pebble",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "pip_pebble",
+   "note": "unchanged · ripple_02"
+  },
+  {
+   "id": "q05_moonlight_trotlines",
+   "cls": "v3",
+   "lake": "briar",
+   "giver": "master_cinder",
+   "title": "Moonlight Trotlines",
+   "tasks": [
+    {
+     "obj": "Existing: standard 12-hook shad line in Deep hole, set 20:00–04:00, 60 active minutes, then check it.",
+     "mech": "a line_check (V3 contract)",
+     "kind": "LINE",
+     "mods": "N",
+     "npc": "master_cinder",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "master_cinder",
+   "note": "unchanged · ripple_03"
+  },
+  {
+   "id": "q06_unrepeatable_sunrise",
+   "cls": "v3",
+   "lake": "briar",
+   "giver": "willow",
+   "title": "The Unrepeatable Sunrise",
+   "tasks": [
+    {
+     "obj": "Existing: a golden shiner from Lily cove on worms, 05:00–08:00, into the livewell.",
+     "mech": "a fish_livewell (V3 contract)",
+     "kind": "CATCH-S",
+     "mods": "D",
+     "npc": "willow",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "willow",
+   "note": "unchanged · ripple_04"
+  },
+  {
+   "id": "q07_art_of_the_nap",
+   "cls": "v3",
+   "lake": "briar",
+   "giver": "silas",
+   "title": "The Art of the Nap",
+   "tasks": [
+    {
+     "obj": "Existing: stay anchored in Creek inlet for 2 game hours.",
+     "mech": "a anchor_idle (V3 contract)",
+     "kind": "OBSERVE",
+     "mods": "",
+     "npc": "silas",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "silas",
+   "note": "unchanged · ripple_05"
+  },
+  {
+   "id": "q08_channel_run",
+   "cls": "v3",
+   "lake": "cedar",
+   "giver": "captain_maeve",
+   "title": "The Channel Run",
+   "tasks": [
+    {
+     "obj": "Existing: travel 300 m in Cedar open water.",
+     "mech": "a travel_distance (V3 contract)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": "captain_maeve",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "captain_maeve",
+   "note": "unchanged · ripple_06"
+  },
+  {
+   "id": "q09_quiet_channel",
+   "cls": "v3",
+   "lake": "cedar",
+   "giver": "sparky",
+   "title": "The Quiet Channel",
+   "tasks": [
+    {
+     "obj": "Existing: standard 12-hook liver line in Creek channels, 60 active minutes, then check it.",
+     "mech": "a line_check (V3 contract)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "sparky",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "sparky",
+   "note": "unchanged · ripple_07"
+  },
+  {
+   "id": "q10_ballad_lonely_star",
+   "cls": "v3",
+   "lake": "cedar",
+   "giver": "quill",
+   "title": "Ballad of the Lonely Star",
+   "tasks": [
+    {
+     "obj": "Existing: visit Dam riprap, Clear Creek coves and Cedar open water.",
+     "mech": "a visit_zones (V3 contract)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": "quill",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "quill",
+   "note": "unchanged · ripple_08"
+  },
+  {
+   "id": "q11_deep_water_drift",
+   "cls": "v3",
+   "lake": "cedar",
+   "giver": "dr_alder",
+   "title": "The Deep-Water Drift",
+   "tasks": [
+    {
+     "obj": "Existing: premium 18-hook shad line in Southern basin; Bot scouts it, then check it.",
+     "mech": "a line_scout_check (V3 contract)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "dr_alder",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "dr_alder",
+   "note": "unchanged · ripple_09"
+  },
+  {
+   "id": "q12_first_voyage",
+   "cls": "v3",
+   "lake": "cedar",
+   "giver": "patch",
+   "title": "The First Voyage",
+   "tasks": [
+    {
+     "obj": "Existing: landing → Clear Creek coves → landing, in order.",
+     "mech": "a visit_sequence (V3 contract)",
+     "kind": "TRAVEL",
+     "mods": "",
+     "npc": "patch",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "patch",
+   "note": "unchanged · ripple_10"
+  },
+  {
+   "id": "sq_old_lantern",
+   "cls": "legend",
+   "lake": "briar",
+   "giver": "master_cinder",
+   "title": "Old Lantern",
+   "tasks": [
+    {
+     "obj": "Ask Grandmother Whiskers about the gold fish under the landing.",
+     "mech": "a talk_to grandmother_whiskers (task reward: recipe lantern_liver)",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "grandmother_whiskers",
+     "legacy": []
+    },
+    {
+     "obj": "Cook Lantern Liver (chicken liver + dough balls + Briar herbs).",
+     "mech": "B8 cook_bait lantern_liver",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record Old Lantern: 20:00–24:00, a line 50–150 m from the slip, Lantern Liver, Spotlight owned.",
+     "mech": "a catch_species old_lantern",
+     "kind": "CATCH-S",
+     "mods": "N",
+     "npc": "master_cinder",
+     "legacy": [
+      "wc_master_cinder_b"
+     ]
+    }
+   ],
+   "requires": "mq_briar_4",
+   "reward": "cash · ks_master_cinder (Moon lantern)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "master_cinder",
+   "note": "",
+   "cash": 75
+  },
+  {
+   "id": "sq_lily_queen",
+   "cls": "legend",
+   "lake": "briar",
+   "giver": "willow",
+   "title": "The Lily Queen",
+   "tasks": [
+    {
+     "obj": "Wait with Willow in Lily cove for 30 game minutes while it's misty.",
+     "mech": "a wait_weather (mist, zone briar:lilies, 30) (task reward: recipe queens_breakfast)",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": "willow",
+     "legacy": [
+      "wc_willow_b"
+     ]
+    },
+    {
+     "obj": "Cook Queen's Breakfast (live minnows + crawfish + Briar herbs).",
+     "mech": "B8 cook_bait queens_breakfast",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record the Lily Queen: Lily cove or Reed Passage, 05:00–08:00, mist or drizzle, Queen's Breakfast.",
+     "mech": "a catch_species lily_queen",
+     "kind": "CATCH-S",
+     "mods": "DW",
+     "npc": "willow",
+     "legacy": []
+    }
+   ],
+   "requires": "chapter 1",
+   "reward": "cash · ks_willow (Misty watercolor)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "willow",
+   "note": "",
+   "cash": 75
+  },
+  {
+   "id": "sq_spillway_monster",
+   "cls": "legend",
+   "lake": "cedar",
+   "giver": "senora_luz",
+   "title": "Lullaby",
+   "tasks": [
+    {
+     "obj": "Record the Spillway Monster: heavy line, cut shad, the Marked Pool, 20:00–04:00.",
+     "mech": "a catch_species spillway_monster",
+     "kind": "CATCH-S",
+     "mods": "N",
+     "npc": "senora_luz",
+     "legacy": [
+      "wc_senora_luz_b"
+     ]
+    },
+    {
+     "obj": "Stay anchored by the Marked Pool for 10 game minutes while Señora Luz sings.",
+     "mech": "B5 observe (area cedar:marked_pool, windows)",
+     "kind": "OBSERVE",
+     "mods": "N",
+     "npc": "senora_luz",
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "cash · ks_senora_luz (Lamp glass)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "senora_luz",
+   "note": "day-one legendary; no quest gate",
+   "cash": 70
+  },
+  {
+   "id": "sq_leviathan",
+   "cls": "legend",
+   "lake": "cedar",
+   "giver": "hank_mudpaw",
+   "title": "Believe Me",
+   "tasks": [
+    {
+     "obj": "Cook Pecan-Smoked Shad (cut shad + chicken liver + pecan smoke chips).",
+     "mech": "B8 cook_bait pecan_smoked_shad",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record the Channel Leviathan: Creek channels, 22:00–02:00, within 6 game hours after rain, Pecan-Smoked Shad.",
+     "mech": "a catch_species channel_leviathan",
+     "kind": "CATCH-S",
+     "mods": "NW",
+     "npc": "hank_mudpaw",
+     "legacy": [
+      "wc_hank_mudpaw_b"
+     ]
+    }
+   ],
+   "requires": "mq_cedar_4 · chapter 2",
+   "reward": "cash · ks_hank_mudpaw (Lineman's lantern)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "hank_mudpaw",
+   "note": "",
+   "cash": 70
+  },
+  {
+   "id": "sq_guardian",
+   "cls": "legend",
+   "lake": "cedar",
+   "giver": "quill",
+   "title": "The Last Verse",
+   "tasks": [
+    {
+     "obj": "Witness the Whiskered Guardian in Southern basin at dusk (18:00–20:00).",
+     "mech": "a catch_species whiskered_guardian (witnessed)",
+     "kind": "OBSERVE",
+     "mods": "D",
+     "npc": "quill",
+     "legacy": [
+      "wc_quill_b"
+     ]
+    },
+    {
+     "obj": "Sketch the Guardian's whiskers on the water for Quill.",
+     "mech": "C1 sketch (whiskered_guardian; prompt inside the witness scene)",
+     "kind": "SKETCH",
+     "mods": "D",
+     "npc": "quill",
+     "legacy": []
+    }
+   ],
+   "requires": "any 8 of ripple_01..10 (existing)",
+   "reward": "cash · ks_quill (Ballad sheet)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "quill",
+   "note": "",
+   "cash": 70
+  },
+  {
+   "id": "sq_glacial_phantom",
+   "cls": "legend",
+   "lake": "flathead",
+   "giver": "freya",
+   "title": "One Picture",
+   "tasks": [
+    {
+     "obj": "At dawn (05:00–09:00), find the cold band in Snowmelt inlet with the Thermocline Scanner.",
+     "mech": "a tool_use thermo_scanner + B5 windows",
+     "kind": "TOOL",
+     "mods": "DB",
+     "npc": "freya",
+     "legacy": []
+    },
+    {
+     "obj": "Cook Phantom Roe (trout roe + live minnows + huckleberries).",
+     "mech": "B8 cook_bait phantom_roe",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record the Glacial Phantom: Snowmelt inlet, 05:00–09:00, snow mist, Phantom Roe, a line in the cold band. It is always released.",
+     "mech": "a catch_species glacial_phantom",
+     "kind": "CATCH-S",
+     "mods": "DWB",
+     "npc": "freya",
+     "legacy": [
+      "wc_freya_b"
+     ]
+    }
+   ],
+   "requires": "mq_flathead_3 · chapter 3",
+   "reward": "cash · ks_freya (Freya's photo of you)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "freya",
+   "note": "",
+   "cash": 220
+  },
+  {
+   "id": "sq_old_silverhead",
+   "cls": "legend",
+   "lake": "flathead",
+   "giver": "torvald",
+   "title": "Before I Really Retire",
+   "tasks": [
+    {
+     "obj": "Cook Huckleberry Minnow Mash (live minnows + dough balls + huckleberries).",
+     "mech": "B8 cook_bait huckleberry_mash",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record Old Silverhead: Glacial trench, 03:00–07:00, clear sky, Huckleberry Minnow Mash, a line in the cold band.",
+     "mech": "a catch_species old_silverhead",
+     "kind": "CATCH-S",
+     "mods": "NWB",
+     "npc": "torvald",
+     "legacy": [
+      "wc_torvald_b"
+     ]
+    }
+   ],
+   "requires": "mq_flathead_2",
+   "reward": "cash · ks_torvald (Brass depth weight)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "torvald",
+   "note": "",
+   "cash": 150
+  },
+  {
+   "id": "sq_whopper",
+   "cls": "legend",
+   "lake": "flathead",
+   "giver": "bjorn",
+   "title": "Prove Him Right",
+   "tasks": [
+    {
+     "obj": "Record Huckleberry's Whopper: Gravel reefs, 22:00–02:00, snow mist, trout roe.",
+     "mech": "a catch_species huckleberrys_whopper",
+     "kind": "CATCH-S",
+     "mods": "NW",
+     "npc": "bjorn",
+     "legacy": [
+      "wc_bjorn_b"
+     ]
+    },
+    {
+     "obj": "Tell Captain Huckleberry, with Bjorn there to hear it.",
+     "mech": "a talk_to captain_huckleberry (bjorn pinned at the outpost)",
+     "kind": "TALK",
+     "mods": "",
+     "npc": "bjorn",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_flathead_4",
+   "reward": "cash · ks_bjorn (Tall-tale tin cup)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "bjorn",
+   "note": "",
+   "cash": 150
+  },
+  {
+   "id": "sq_obsidian_gar",
+   "cls": "legend",
+   "lake": "crater",
+   "giver": "ignis",
+   "title": "Black Glass",
+   "tasks": [
+    {
+     "obj": "Cook Mineral Shad (cut shad + ember grubs + mineral salt).",
+     "mech": "B8 cook_bait mineral_shad",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record the Obsidian Gar: Obsidian cliffs, 16:00–20:00, clear sky, Mineral Shad.",
+     "mech": "a catch_species obsidian_gar",
+     "kind": "CATCH-S",
+     "mods": "W",
+     "npc": "ignis",
+     "legacy": [
+      "wc_ignis_b"
+     ]
+    }
+   ],
+   "requires": "mq_crater_3 · chapter 4",
+   "reward": "cash · ks_ignis (Obsidian bead)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "ignis",
+   "note": "",
+   "cash": 210
+  },
+  {
+   "id": "sq_fire_lizard",
+   "cls": "legend",
+   "lake": "crater",
+   "giver": "nyx",
+   "title": "The Old Bather",
+   "tasks": [
+    {
+     "obj": "Cook Ember Grub Dumplings (ember grubs + dough balls + mineral salt).",
+     "mech": "B8 cook_bait ember_dumpling",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record the Caldera Fire-Lizard: Thermal springs, 00:00–04:00, fog, Ember Grub Dumpling.",
+     "mech": "a catch_species caldera_fire_lizard",
+     "kind": "CATCH-S",
+     "mods": "NW",
+     "npc": "nyx",
+     "legacy": [
+      "wc_nyx_b"
+     ]
+    }
+   ],
+   "requires": "mq_crater_4 (Mist's poem)",
+   "reward": "cash · ks_nyx (Bathhouse token)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "nyx",
+   "note": "",
+   "cash": 210
+  },
+  {
+   "id": "sq_nebula_weaver",
+   "cls": "legend",
+   "lake": "nebula",
+   "giver": "nebula_paws",
+   "title": "The Dance",
+   "tasks": [
+    {
+     "obj": "Hold a line steady in Astral current with the Zero-G Winch.",
+     "mech": "a tool_use zero_g_winch",
+     "kind": "TOOL",
+     "mods": "B",
+     "npc": "orion_cat",
+     "legacy": [
+      "wc_orion_cat_b"
+     ]
+    },
+    {
+     "obj": "Cook Moon-Milk Stardust (star-dust + trout roe + moon-milk).",
+     "mech": "B8 cook_bait moonmilk_stardust",
+     "kind": "COOK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Record the Nebula Weaver: Astral current, 20:00–24:00, aurora, Moon-Milk Stardust, Winch on.",
+     "mech": "a catch_species nebula_weaver",
+     "kind": "CATCH-S",
+     "mods": "NWB",
+     "npc": "nebula_paws",
+     "legacy": [
+      "wc_nebula_paws_b"
+     ]
+    }
+   ],
+   "requires": "chapter 5",
+   "reward": "cash · ks_nebula_paws (Glass chime)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "nebula_paws",
+   "note": "",
+   "cash": 420
+  },
+  {
+   "id": "sq_biscuit",
+   "cls": "side",
+   "lake": "briar",
+   "giver": "biscuit",
+   "title": "Taste Test",
+   "tasks": [
+    {
+     "obj": "Catch any fish on Biscuit's dough balls (a dozen are provided).",
+     "mech": "a catch_species (any, bait dough) · on_accept dough ×12",
+     "kind": "CATCH-C",
+     "mods": "",
+     "npc": "biscuit",
+     "legacy": [
+      "wc_biscuit_a"
+     ]
+    },
+    {
+     "obj": "Bring a cooked dish to the Sunday cookout at Briar Landing (17:00–20:00).",
+     "mech": "a attend_event cookout + B13 bring dish",
+     "kind": "EVENT",
+     "mods": "",
+     "npc": "biscuit",
+     "legacy": [
+      "wc_biscuit_b"
+     ]
+    }
+   ],
+   "requires": "",
+   "reward": "cash · ks_biscuit (Bread-loaf buoy)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "biscuit",
+   "note": "",
+   "cash": 50
+  },
+  {
+   "id": "sq_marigold",
+   "cls": "side",
+   "lake": "briar",
+   "giver": "marigold",
+   "title": "Rainy-Day Ears",
+   "tasks": [
+    {
+     "obj": "Stay anchored anywhere on Little Briar 30 game minutes while it rains, so Marigold can shelter.",
+     "mech": "a wait_weather (drizzle, lake briar, 30)",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": "marigold",
+     "legacy": [
+      "wc_marigold_b"
+     ]
+    },
+    {
+     "obj": "Fetch a dry towel from Grandmother Whiskers for Marigold.",
+     "mech": "B2 fetch (talk_to grandmother_whiskers grants towel)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "marigold",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_briar_3",
+   "reward": "cash · ks_marigold (Swim cap)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "marigold",
+   "note": "",
+   "cash": 50
+  },
+  {
+   "id": "sq_old_gus",
+   "cls": "side",
+   "lake": "briar",
+   "giver": "old_gus",
+   "title": "A Loon for Gus",
+   "tasks": [
+    {
+     "obj": "Record a loon calling on Flathead Alpine at dawn or dusk.",
+     "mech": "C1 sketch (sound loon, lake flathead, windows)",
+     "kind": "SKETCH",
+     "mods": "DX",
+     "npc": "old_gus",
+     "legacy": [
+      "wc_old_gus_b"
+     ]
+    }
+   ],
+   "requires": "mq_briar_2 · Flathead travel",
+   "reward": "cash · ks_old_gus (Ferry bell)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "old_gus",
+   "note": "",
+   "cash": 25
+  },
+  {
+   "id": "sq_kit",
+   "cls": "side",
+   "lake": "cedar",
+   "giver": "kit",
+   "title": "Badge Day",
+   "tasks": [
+    {
+     "obj": "Standard or better line · nightcrawlers · Upper lake flats · 60 active minutes, then check it while Kit watches.",
+     "mech": "a line_check (min_tier std, bait worm, zone cedar:flats, 60)",
+     "kind": "LINE",
+     "mods": "",
+     "npc": "kit",
+     "legacy": [
+      "wc_kit_b"
+     ]
+    },
+    {
+     "obj": "Lead Kit's paddleboat back to Caney Creek landing after it tips (again).",
+     "mech": "C2 lead (path cedar:kit_home)",
+     "kind": "ESCORT",
+     "mods": "",
+     "npc": "kit",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_cedar_2",
+   "reward": "cash · ks_kit (Ranger badge)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "kit",
+   "note": "",
+   "cash": 70
+  },
+  {
+   "id": "sq_patch",
+   "cls": "side",
+   "lake": "cedar",
+   "giver": "patch",
+   "title": "Treasure Tour",
+   "tasks": [
+    {
+     "obj": "Solve Patch's 3 treasure riddles around Cedar Creek.",
+     "mech": "C3 riddle spots (3 hidden waypoints)",
+     "kind": "PUZZLE",
+     "mods": "",
+     "npc": "patch",
+     "legacy": [
+      "wc_patch_b"
+     ]
+    },
+    {
+     "obj": "Help Bot fish the treasure up from the last riddle spot.",
+     "mech": "B3 retrieve (waypoint cedar:patch_treasure)",
+     "kind": "RETRIEVE",
+     "mods": "",
+     "npc": "patch",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_cedar_1",
+   "reward": "cash · ks_patch (Lucky spoon)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "patch",
+   "note": "",
+   "cash": 70
+  },
+  {
+   "id": "sq_mitzi",
+   "cls": "side",
+   "lake": "flathead",
+   "giver": "mitzi",
+   "title": "Two Lakes, One Layer",
+   "tasks": [
+    {
+     "obj": "Use the Thermocline Scanner on Crater Caldera.",
+     "mech": "a tool_use thermo_scanner (lake crater)",
+     "kind": "TOOL",
+     "mods": "BX",
+     "npc": "mitzi",
+     "legacy": [
+      "wc_mitzi_b"
+     ]
+    },
+    {
+     "obj": "Ask Sora whether the caldera's cold layer moves too.",
+     "mech": "a talk_to sora",
+     "kind": "TALK",
+     "mods": "X",
+     "npc": "mitzi",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_flathead_2 · Crater travel",
+   "reward": "cash · ks_mitzi (Rock hammer)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "mitzi",
+   "note": "",
+   "cash": 150
+  },
+  {
+   "id": "sq_bramble",
+   "cls": "side",
+   "lake": "flathead",
+   "giver": "bramble",
+   "title": "Cocoa Science",
+   "tasks": [
+    {
+     "obj": "Fetch a thermos of fog cocoa from Ashby on Crater Caldera.",
+     "mech": "B2 fetch (talk_to ashby grants cocoa_thermos)",
+     "kind": "DELIVER",
+     "mods": "X",
+     "npc": "bramble",
+     "legacy": [
+      "wc_bramble_b"
+     ]
+    }
+   ],
+   "requires": "mq_flathead_3 · Crater travel",
+   "reward": "cash · ks_bramble (Wool mitten)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "bramble",
+   "note": "",
+   "cash": 75
+  },
+  {
+   "id": "sq_fog_names",
+   "cls": "side",
+   "lake": "crater",
+   "giver": "sora",
+   "title": "Fog Names",
+   "tasks": [
+    {
+     "obj": "Wait anchored in any Crater fog for 30 game minutes. It comes in after midnight.",
+     "mech": "a wait_weather (fog, lake crater, 30)",
+     "kind": "OBSERVE",
+     "mods": "W",
+     "npc": null,
+     "legacy": [
+      "host_crater"
+     ]
+    },
+    {
+     "obj": "Sketch the fog for the margin of Sora's chart.",
+     "mech": "C1 sketch (weather fog, lake crater)",
+     "kind": "SKETCH",
+     "mods": "W",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "mq_crater_1",
+   "reward": "cash (repeatable: a new fog name each time, no further cash)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "sora",
+   "note": "",
+   "cash": 210
+  },
+  {
+   "id": "sq_basalt_bea",
+   "cls": "side",
+   "lake": "crater",
+   "giver": "basalt_bea",
+   "title": "A Stone From Every Lake",
+   "tasks": [
+    {
+     "obj": "Help Bot pick up a stone from the rocky shore on Little Briar, Cedar Creek and Flathead Alpine.",
+     "mech": "B3 retrieve (waypoints briar:bea_stone, cedar:bea_stone, flathead:bea_stone)",
+     "kind": "RETRIEVE",
+     "mods": "X",
+     "npc": "basalt_bea",
+     "legacy": [
+      "wc_basalt_bea_b"
+     ]
+    }
+   ],
+   "requires": "mq_crater_3",
+   "reward": "cash · ks_basalt_bea (Pocket stone)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "basalt_bea",
+   "note": "",
+   "cash": 105
+  },
+  {
+   "id": "sq_fumi",
+   "cls": "side",
+   "lake": "crater",
+   "giver": "fumi",
+   "title": "Your Lantern",
+   "tasks": [
+    {
+     "obj": "Show Fumi your favorite fish, so she knows your color.",
+     "mech": "B1 show_fish (any; sets lantern colour)",
+     "kind": "DELIVER",
+     "mods": "",
+     "npc": "fumi",
+     "legacy": [
+      "wc_fumi_b"
+     ]
+    },
+    {
+     "obj": "After 20:00, hang your lantern in Moss gardens.",
+     "mech": "B4 place (waypoint crater:your_lantern, windows)",
+     "kind": "BUILD",
+     "mods": "N",
+     "npc": "fumi",
+     "legacy": [
+      "wc_fumi_a"
+     ]
+    }
+   ],
+   "requires": "mq_crater_2",
+   "reward": "cash · ks_fumi (Paper lantern)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "fumi",
+   "note": "",
+   "cash": 210
+  },
+  {
+   "id": "sq_andi",
+   "cls": "side",
+   "lake": "nebula",
+   "giver": "andi",
+   "title": "Tell Me About Frogs",
+   "tasks": [
+    {
+     "obj": "Record the frogs singing on Little Briar.",
+     "mech": "C1 sketch (sound frog, lake briar)",
+     "kind": "SKETCH",
+     "mods": "X",
+     "npc": "andi",
+     "legacy": [
+      "wc_andi_a"
+     ]
+    }
+   ],
+   "requires": "mq_nebula_3",
+   "reward": "cash · ks_andi (Frog drawing)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "andi",
+   "note": "",
+   "cash": 140
+  },
+  {
+   "id": "sq_twinkle",
+   "cls": "side",
+   "lake": "nebula",
+   "giver": "twinkle",
+   "title": "The Edge-Sitter",
+   "tasks": [
+    {
+     "obj": "After dark, catch an event-horizon goby in Void well on star-dust.",
+     "mech": "a catch_species event_horizon_goby (bait stardust)",
+     "kind": "CATCH-S",
+     "mods": "N",
+     "npc": "twinkle",
+     "legacy": [
+      "wc_twinkle_b"
+     ]
+    },
+    {
+     "obj": "Let it go again at the edge of Void well.",
+     "mech": "B1 release_fish (zone nebula:deep)",
+     "kind": "RELEASE",
+     "mods": "N",
+     "npc": "twinkle",
+     "legacy": []
+    }
+   ],
+   "requires": "mq_nebula_4",
+   "reward": "cash · ks_twinkle (Shepherd's crook)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "twinkle",
+   "note": "",
+   "cash": 280
+  },
+  {
+   "id": "sq_rigel",
+   "cls": "side",
+   "lake": "nebula",
+   "giver": "rigel",
+   "title": "Burst",
+   "tasks": [
+    {
+     "obj": "Catch a supernova salmon from a line that has soaked at least 2 active hours.",
+     "mech": "a catch_species supernova_salmon + B7 min_soak_minutes 120",
+     "kind": "CATCH-S",
+     "mods": "",
+     "npc": "rigel",
+     "legacy": [
+      "wc_rigel_b"
+     ]
+    }
+   ],
+   "requires": "mq_nebula_2",
+   "reward": "cash · ks_rigel (Sail patch)",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "rigel",
+   "note": "",
+   "cash": 140
+  },
+  {
+   "id": "sq_thistle",
+   "cls": "side",
+   "lake": "any",
+   "giver": "thistle",
+   "title": "The Worst Joke on the Lake",
+   "tasks": [
+    {
+     "obj": "Ask 3 cats, on any lakes, for their worst joke. Then find Tinker Thistle on a Saturday.",
+     "mech": "B10 ask_around (any 3 water-cats) · turn-in on Saturday",
+     "kind": "TALK",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    }
+   ],
+   "requires": "",
+   "reward": "a shell paint of your choice",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "thistle",
+   "note": ""
+  },
+  {
+   "id": "sq_pounce",
+   "cls": "side",
+   "lake": "any",
+   "giver": "pounce",
+   "title": "Return to Sender",
+   "tasks": [
+    {
+     "obj": "Work out who the smudged letter is for: a frog stamp, a pecan smell, and very careful handwriting.",
+     "mech": "C3 deduction (choose the addressee; Bot hint ladder; no wrong-answer cost)",
+     "kind": "PUZZLE",
+     "mods": "",
+     "npc": null,
+     "legacy": []
+    },
+    {
+     "obj": "Deliver the letter to Andi at Cosmic Drift Station.",
+     "mech": "B2 deliver → andi",
+     "kind": "DELIVER",
+     "mods": "X",
+     "npc": "andi",
+     "legacy": []
+    }
+   ],
+   "requires": "Nebula travel",
+   "reward": "cash · a Pounce stamp for the Book's inside cover",
+   "unlocks": "",
+   "legacy": [],
+   "turn_in": "pounce",
+   "note": ""
+  }
+ ],
+ "kinds": {
+  "SCOUT": "Scout (Bot looks and reports)",
+  "LINE": "Trotline craft (set / soak / check with conditions)",
+  "CATCH-S": "Catch a specific species",
+  "CATCH-C": "Catch under a condition (place, time, bait, shade)",
+  "RELEASE": "Release on purpose",
+  "DELIVER": "Fetch, carry or show (item, dish or live fish)",
+  "TRADE": "Trade",
+  "RETRIEVE": "Retrieve (Bot fishes a lost thing out)",
+  "BUILD": "Build, repair or place",
+  "FOLLOW": "Follow a moving neighbour",
+  "ESCORT": "Lead / escort a neighbour",
+  "RACE": "Race or pace (race, slow sail, throttle cap)",
+  "TRAVEL": "Travel / explore (distance, places, routes)",
+  "OBSERVE": "Observe / wait (anchored watch, weather wait, witness)",
+  "SKETCH": "Record (Field Sketch of a sight or sound)",
+  "PUZZLE": "Puzzle (riddle spot, deduction)",
+  "COOK": "Cook (dish or recipe bait)",
+  "TOOL": "Use a Bot tool",
+  "NAP": "Nap / settle",
+  "TALK": "Talk (someone other than the giver; story days; ask around)",
+  "EVENT": "Gathering (cookout, concert, the reading)"
+ },
+ "mods": {
+  "N": "night-only",
+  "D": "dawn/dusk window",
+  "W": "weather-gated",
+  "B": "Bot-ability-gated",
+  "X": "cross-lake",
+  "L": "Lake Day bonus line"
+ }
+}
