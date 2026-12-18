@@ -243,6 +243,18 @@ class MultiTaskQuests(Worlds):
             self.assertTrue(_turn_in_reward(h.state, h.content, "mq_briar_1", "willow"))
         self.assertEqual(h.status("mq_briar_1"), "completed")
 
+    def test_a_ready_quest_is_marked_at_the_cat_who_takes_it_in(self):
+        from .questmarks import _ready_marks
+        h = TaskHarness(self, [main("mq_briar_1", "marigold", [nap()], turn_in_npc="willow")])
+        world = self.worlds["briar"]
+        definition = h.content.quests["mq_briar_1"]
+        h.state.npcs = []
+        # Willow isn't out: no mark, and never the landing, whose host doesn't take main quests.
+        self.assertEqual(_ready_marks(h.state, world, h.content, "mq_briar_1", "Quest", definition), [])
+        h.state.npcs = [npc(world, "marigold"), npc(world, "willow")]
+        marks = _ready_marks(h.state, world, h.content, "mq_briar_1", "Quest", definition)
+        self.assertEqual([(m.label, m.kind) for m in marks], [("Willow", "cat")])
+
     def test_a_task_brief_is_said_by_its_cat_and_lines_are_owed_to_their_next_hail(self):
         rows = [main("mq_briar_1", "marigold", [
             nap("briar:lilies", "willow", lines={"brief": "The lilies, please.",
@@ -355,6 +367,22 @@ class FriendshipLedger(Worlds):
         self.assertIn("cats(marigold)", found)
         self.assertIn("expected a befriend line", found)
 
+    def test_a_cat_writes_once_their_last_favor_is_done_in_someone_elses_quest(self):
+        from .dialogue import _letters
+        from .test_quests_v2 import quest
+        rows = [quest("wc_marigold_a", "a", "marigold", "briar", {"type": "catnap"}),
+                quest("wc_marigold_b", "b", "marigold", "briar", {"type": "catnap"}),
+                main("mq_briar_1", "willow", [nap("briar:lilies", "marigold"), nap("briar:rocks")])]
+        cats = [{"id": "marigold", "greetings": {"day": "Hello."}, "letters": ["Dear Skipper. Thank you. Marigold"]}]
+        h = TaskHarness(self, rows, cats)
+        for qid in ("wc_marigold_a", "wc_marigold_b"):
+            h.state.narrative.quest(qid).status = "completed"
+        h.accept("mq_briar_1")
+        self.assertEqual(favors_done(h.state, h.content, "marigold"), (2, 3))
+        h.nap("briar:lilies")  # her last favor; the quest itself is Willow's and still under way
+        self.assertEqual(h.status("mq_briar_1"), "active")
+        self.assertEqual([row["from"] for row in _letters(h.state)], ["marigold"])
+
     def test_the_guardian_gate_still_counts_only_v3_ripples(self):
         from .legendary import LEGENDARY_DATA, _check_gate
         h = self.harness()
@@ -448,6 +476,21 @@ class FactLines(Worlds):
         self.assertEqual(facts.resolve(state, bubble, {"depth_ft": 12.4}), ["Bot: 12 ft down."])
         with patch("fishing.facts.values", return_value={}):
             self.assertEqual(facts.resolve(state, bubble), ["Bot: Deep enough."])
+
+    def test_the_reed_check_reads_the_ends_of_the_line_the_event_names(self):
+        from types import SimpleNamespace
+        world = self.worlds["briar"]
+        state = State.new(world, seed=5)
+        _zone, cx, cz, _r = next(row for row in world.zones if row[0] == "reeds")
+        self.assertEqual(world.zone_at(cx, cz), "reeds")
+        state.x, state.z = world.dock
+        near = SimpleNamespace(line_id="near", x0=state.x, z0=state.z, x1=cx, z1=cz)
+        far = SimpleNamespace(line_id="far", x0=state.x, z0=state.z, x1=state.x + 30.0, z1=state.z)
+        state.lines = [near, far]
+        for event in ("line.set", "line.check"):
+            self.assertTrue(facts.check(state, "line_end_near_reeds", {"type": event, "line_id": "near"}))
+            self.assertFalse(facts.check(state, "line_end_near_reeds", {"type": event, "line_id": "far"}))
+        self.assertFalse(facts.check(state, "line_end_near_reeds", {"type": "line.set", "line_id": "gone"}))
 
     def test_a_task_line_keeps_the_fact_decided_when_the_task_finished(self):
         rows = [main("mq_briar_1", "marigold", [nap("briar:lilies", "willow", lines={"done": [

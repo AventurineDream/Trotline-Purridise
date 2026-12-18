@@ -334,18 +334,24 @@ class QuestManager:
     def _advance(self, state, definition: dict, progress, event: dict | None = None,
                  data: dict | None = None) -> None:
         done = progress.progress.get("step", 0)
+        npc = None
         if "tasks" in definition and type(done) is int and 0 <= done < len(definition["tasks"]):
             finish_task(state, self.content, definition, progress, done, event, data)
+            npc = definition["tasks"][done].get("npc_id")
         index = done + 1
         if index >= len(steps_of(definition)):
             progress.status = "ready"
             state.toast(f"{definition['title']} is ready to turn in.")
-            return
-        owed = progress.progress.get("owed")
-        progress.progress = {"step": index, "data": {}}
-        if owed:
-            progress.progress["owed"] = owed  # lines a cat still has to say carry across tasks
-        self.begin_step(state, definition["id"])
+        else:
+            owed = progress.progress.get("owed")
+            progress.progress = {"step": index, "data": {}}
+            if owed:
+                progress.progress["owed"] = owed  # lines a cat still has to say carry across tasks
+        if isinstance(npc, str):
+            from .dialogue import queue_letter
+            queue_letter(state, self.content, npc)  # now that the task counts as done (B11)
+        if index < len(steps_of(definition)):
+            self.begin_step(state, definition["id"])
 
     def _line_set_matches(self, step: dict, event: dict) -> bool:
         if deployment_id(event.get("line_id")) is None or not _finite_number(event.get("active_game_minute")):
@@ -746,8 +752,8 @@ def grant_keepsake(state, npc_id: str) -> None:
 def finish_task(state, content, definition: dict, progress, index: int, event=None, data=None) -> None:
     """A task is done: pay its reward once, grant its cat's Ripple at their first favor, and have its
     done and after lines said (B6, B11). Bot says his part on the water now; a cat's part waits for
-    their next hail. Facts are decided now, while they are true (05 §0 rule 4)."""
-    from .dialogue import queue_letter
+    their next hail. Facts are decided now, while they are true (05 §0 rule 4). The cat's letter is
+    queued by the caller, once progress shows the task done."""
     task = definition["tasks"][index]
     if "reward" in task and state.narrative.record_task_claim(task["id"]):
         apply_reward(state, task["reward"])
@@ -761,8 +767,6 @@ def finish_task(state, content, definition: dict, progress, index: int, event=No
     owner = npc if isinstance(npc, str) else definition.get("giver_id")
     say_task_line(state, progress, f"{task['id']}.done", lines.get("done"), owner, ctx)
     say_task_line(state, progress, f"{task['id']}.after", lines.get("after"), owner, ctx, at_hail=True)
-    if isinstance(npc, str):
-        queue_letter(state, content, npc)
 
 
 def _bot_bubble(bubble) -> bool:

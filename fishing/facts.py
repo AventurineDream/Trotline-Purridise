@@ -37,10 +37,22 @@ def _near_zone(world, x, z, zone, radius_m) -> bool:
     return False
 
 
+def _line_ends(state, ctx):
+    """The two ends of the line a `line.set` or `line.check` event names, from the set line."""
+    ends = ctx.get("ends")
+    if isinstance(ends, list) and len(ends) == 2:
+        return ends
+    line_id = ctx.get("line_id")
+    for line in getattr(state, "lines", ()) if line_id else ():
+        if getattr(line, "line_id", None) == line_id:
+            return [(line.x0, line.z0), (line.x1, line.z1)]
+    return None
+
+
 def _line_end_near_reeds(state, ctx) -> bool:
     """The line's far end, the one away from the boat, is within 60 m of the reed zone."""
-    world, ends = _world(state, ctx), ctx.get("ends")
-    if world is None or not isinstance(ends, list) or len(ends) != 2:
+    world, ends = _world(state, ctx), _line_ends(state, ctx)
+    if world is None or ends is None:
         return False
     far = max(ends, key=lambda end: math.hypot(end[0] - state.x, end[1] - state.z))
     return _near_zone(world, far[0], far[1], "reeds", REED_EDGE_M)
