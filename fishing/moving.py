@@ -6,15 +6,17 @@ names none) waits at the path's start until hailed, then:
 
 - **follow** and **race**: the cat sets off along the path at CAT_SPEED, a gentle pace below the
   slowest boat's. It stops and waits whenever the Skipper falls more than WAIT_M behind, and
-  says so once. A follow ends when the cat reaches the end; a race ends when the Skipper does,
-  and records who got there first (one cheerful line covers both).
+  says so once, in its own words. A follow ends when the cat reaches the end; a race ends when
+  the Skipper does, and records who got there first (one cheerful line covers both).
 - **lead**: the cat comes along LEAD_GAP_M behind the boat and catches up if left; it says
-  once that it is falling behind. It ends when the cat reaches the path's end.
+  once, in its own words, that it is falling behind. It ends when the cat reaches the path's end.
 
-Nothing fails and no cat leaves. Only the active task's cat moves, at most one on a lake: the
-first such task in quest order. Everything here is runtime (`state.moving`): after travel, a
-quit or a reload the path restarts from its start, and the task's saved data keeps only
-{"begun": true}, so the first hail after a restart says so (bark.follow.restart).
+Nothing fails. A Skipper who sails HOME_M away from a cat under way (and isn't ahead of it on
+the path) leaves it out of sight: the cat goes home to the path's start and waits there, pinned,
+as after travel, a quit or a reload. Only the active task's cat moves, at most one on a lake:
+the first such task in quest order. Everything here is runtime (`state.moving`), and the task's
+saved data keeps only {"begun": true}, so the first hail after a restart says so
+(bark.follow.restart).
 """
 
 from __future__ import annotations
@@ -33,7 +35,9 @@ WAIT_M = 60.0       # the cat waits for a Skipper farther away than this
 RESUME_M = 50.0     # and sets off again once the Skipper is this close (no flicker at 60 m)
 LEAD_GAP_M = 15.0   # on lead, the cat keeps this far behind the boat
 ARRIVE_M = 10.0     # within this of the path's end counts as there
-HOME_M = 150.0      # a finished cat goes home once the boat is this far off (out of sight)
+# Out of sight (past the 170 m the software path draws): a finished cat goes home, and one under
+# way that the Skipper has sailed away from goes back to its path's start (C2).
+HOME_M = 200.0
 TRAIL_M = 24.0      # the ribbon's length on the water, behind the cat along its path
 TRAIL_STEP_M = 2.0  # spacing of the ribbon's points
 # A cat with no boat of their own (Professor Astra-9 keeps to her station) borrows a plain one.
@@ -101,6 +105,10 @@ def tick(state, world, content, dt: float) -> None:
     quest_id, step, data, npc_id = found
     if m is None or m["quest_id"] != quest_id or m["path"] != step["path_id"]:
         m = state.moving = _fresh(quest_id, step, npc_id, world.id)
+    if m["running"] and math.hypot(state.x - m["x"], state.z - m["z"]) > HOME_M and not _ahead(state, m):
+        # Sailed away: out of sight, the cat goes home and waits at the start (C2).
+        state.moving = _fresh(quest_id, step, npc_id, world.id)
+        return
     if m["running"]:
         _advance(state, content, m, dt)
 
@@ -121,8 +129,8 @@ def start(state, content, quest_id: str, data: dict) -> None:
 
 
 def _wait_line(state, content, m: dict) -> None:
-    """The cat's own wait line (the task's `wait`, or fill.wait), and Bot's bark beside it."""
-    from .barks import say, say_line
+    """The cat's own wait line: the task's `wait`, or fill.wait. Bot says nothing beside it."""
+    from .barks import say_line
     from .npcs import cast
     from .quests import current_task
     definition = content.quests.get(m["quest_id"]) or {}
@@ -130,10 +138,6 @@ def _wait_line(state, content, m: dict) -> None:
     own = (task.get("lines") or {}).get("wait")
     line_id, value = (f"{task.get('id')}.wait", own) if own else ("fill.wait", FILLS["fill.wait"])
     say_line(state, line_id, cast().names.get(m["npc"], m["npc"]), value)
-    if m["mode"] in ("follow", "race"):
-        say(state, "bark.follow.behind")
-    elif m["mode"] == "lead":
-        say(state, "bark.lead.behind")
 
 
 def progress_along(points, x: float, z: float) -> tuple[float, float]:
@@ -193,9 +197,7 @@ def _advance(state, content, m: dict, dt: float) -> None:
         if math.hypot(m["x"] - end[0], m["z"] - end[1]) <= ARRIVE_M:
             _finish(state, m)
         return
-    # Ahead means on the way and further along it; anywhere else off the path counts as behind.
-    along, off = progress_along(points, state.x, state.z)
-    ahead = off <= WAIT_M and along > progress_along(points, m["x"], m["z"])[0]
+    ahead = _ahead(state, m)
     if m["mode"] == "race" and math.hypot(state.x - end[0], state.z - end[1]) <= ARRIVE_M:
         m["first"] = m["first"] or "skipper"
         _finish(state, m)
@@ -208,6 +210,13 @@ def _advance(state, content, m: dict, dt: float) -> None:
         m["first"] = m["first"] or "cat"
         if m["mode"] == "follow":
             _finish(state, m)
+
+
+def _ahead(state, m: dict) -> bool:
+    """Whether the Skipper is on the way and further along the path than the cat; anywhere
+    else off the path counts as behind."""
+    along, off = progress_along(m["points"], state.x, state.z)
+    return off <= WAIT_M and along > progress_along(m["points"], m["x"], m["z"])[0]
 
 
 def _waiting(state, content, m: dict, now: bool) -> None:

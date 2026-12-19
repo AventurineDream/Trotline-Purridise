@@ -10,8 +10,9 @@ Bot's hints come small to big, each when the player asks (the Journal's Ask Bot)
 QUIET_S real seconds without progress on the tracked quest's riddle; the first time it comes
 by itself, Bot offers (bark.hint.offer) as he gives it. The last hint marks the spot on the
 chart, or circles the right name in the picker, so asking three times always solves it.
-Every hint given counts in `v2.hints_used[task_id]`, which the Book reads for "Solved without
-help" (ui.book.solved_alone); no reward depends on it. The quiet clock is runtime only.
+Each hint the player asks for counts in `v2.hints_used[task_id]`, which the Book reads for
+"Solved without help" (ui.book.solved_alone); a hint that comes by itself doesn't count (Aven's
+call on #261). No reward depends on it. The quiet clock is runtime only.
 """
 
 from __future__ import annotations
@@ -103,9 +104,10 @@ def _say(state, value, speaker: str = "") -> None:
         state.toast(format_text(shown, state))
 
 
-def hint(state, content, quest_id: str) -> bool:
-    """Bot's next hint on the quest's riddle or deduction. True if a new one was given; once
-    all are given, asking again repeats the last and counts nothing."""
+def hint(state, content, quest_id: str, asked: bool = True) -> bool:
+    """Bot's next hint on the quest's riddle or deduction. True if a new one was given. Only an
+    `asked` one counts in hints_used; once all are given, asking again repeats the last and
+    counts nothing."""
     row = task_of(state, content, quest_id)
     if row is None:
         return False
@@ -116,7 +118,8 @@ def hint(state, content, quest_id: str) -> bool:
         _say(state, rungs[-1][1])
         return False
     data["hint"] = level + 1
-    _count(state, task.get("id", quest_id))
+    if asked:
+        _count(state, task.get("id", quest_id))
     _say(state, rungs[level][1])
     if level + 1 == len(rungs):
         # The last rung: the spot goes on the chart, or the right name is circled.
@@ -200,7 +203,7 @@ def _quiet(state, world, content, dt: float) -> None:
     if data.get("offered") is not True:
         data["offered"] = True
         say(state, "bark.hint.offer", direct=True)
-    hint(state, content, quest_id)
+    hint(state, content, quest_id, asked=False)
 
 
 def found(state, content, quest_id: str, step: dict, data: dict, event: dict) -> bool:

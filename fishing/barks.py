@@ -22,8 +22,8 @@ BARKS = {
     "bark.soak.short": "Bot: That line was not in long enough for this one. The patient fish are still thinking.",
     "bark.gathering.early": "Bot: We are early. Everyone will come at the right time. We can wait here, or come back.",
     # C2 moving neighbors and C3 riddles (M12, M13).
-    "bark.follow.behind": "Bot: Our friend has stopped to wait for us. Shall we catch up?",
-    "bark.lead.behind": "Bot: Our friend is falling behind. A little slower, maybe.",
+    # C0 §1's bark.follow.behind and bark.lead.behind are not said: a waiting cat's own line
+    # is the only one (Aven's call on #261).
     "bark.follow.restart": "Bot: We lost our friend earlier, so they went back to start again. That is all right.",
     "bark.race.start": "Bot: Ready? I am. I was built ready.",
     "bark.hint.offer": "Bot: Would you like a hint? I have small ones and bigger ones.",
