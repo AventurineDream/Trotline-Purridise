@@ -115,8 +115,8 @@ class MovingNeighbors(Worlds):
                 seconds = self.sail(h, qid, lake, mode, npc)
                 self.assertEqual(h.step(qid), 1)
                 self.assertLessEqual(seconds, length(points) / moving.CAT_SPEED + 120.0)
-                if mode == "follow":
-                    self.assertNotIn(FOLLOW_BEHIND, toasts(h))  # the slowest boat keeps up
+                if mode == "follow":  # the slowest boat keeps up: no one waits
+                    self.assertFalse([t for t in toasts(h) if t.endswith(WAIT_FILL)])
                 self.assertTrue(h.state.moving["done"])
                 end = points[-1]
                 if mode != "race":
@@ -174,27 +174,58 @@ class MovingNeighbors(Worlds):
                 owed = [entry["line"] for _qid, entry in owed_lines(h.state, "comet")]
                 self.assertIn("mq_nebula_2.t1.done", owed)  # the one cheerful line, either way
 
-    def test_no_cat_ever_leaves_or_fails(self):
+    def test_no_cat_ever_fails_and_one_sailed_away_from_goes_home(self):
         h = self.harness(move("briar:marigold_swim", "follow", "marigold"),
                          task({"type": "talk_to", "npc_id": "marigold"}, npc="marigold"))
         m = h.state.moving
-        h.state.x, h.state.z = m["points"][0]
+        start, second = m["points"][0], m["points"][1]
+        h.state.x, h.state.z = start
         h.emit(type="npc.hail", npc_id="marigold", lake_id="briar")
         self.tick(h, "briar", 20.0)
         here = (m["x"], m["z"])
-        # The Skipper sails 400 m off for half an hour: Marigold waits, says so once, and stays.
-        h.state.x, h.state.z = m["points"][0][0] - 300.0, m["points"][0][1] - 260.0
+
+        def behind(metres):  # back past the path's start, away from Marigold
+            ux, uz = start[0] - second[0], start[1] - second[1]
+            d = math.hypot(ux, uz)
+            return here[0] + ux / d * metres, here[1] + uz / d * metres
+
+        # In sight, 150 m off for half an hour: Marigold waits and says so once, in her own
+        # words only, and the task stays open.
+        h.state.x, h.state.z = behind(150.0)
         for _ in range(180):
             self.tick(h, "briar", 10.0)
         self.assertIs(h.state.moving, m)
         self.assertEqual((m["x"], m["z"]), here)
         self.assertTrue(m["waiting"])
         self.assertEqual(toasts(h).count(f"Marigold: {WAIT_FILL}"), 1)
-        self.assertEqual(toasts(h).count(FOLLOW_BEHIND), 1)
+        self.assertNotIn(FOLLOW_BEHIND, toasts(h))
         self.assertEqual(h.state.narrative.quests["mq_briar_3"].status, "active")
-        # Back within 50 m, she sets off again and the task completes.
-        h.state.x, h.state.z = here
+        # Sailed out of sight (Aven's call on #261, per C2): she goes home to the path's start
+        # and waits there to be hailed. Nothing fails.
+        h.state.x, h.state.z = behind(moving.HOME_M + 10.0)
+        self.tick(h, "briar", 1.0)
+        m = h.state.moving
+        self.assertEqual((m["x"], m["z"], m["running"]), (*start, False))
+        self.assertEqual(h.state.narrative.quests["mq_briar_3"].status, "active")
+        # Hailed again, Bot says she started over, and the task completes.
+        h.state.x, h.state.z = start
+        h.state.anim += 200.0
+        h.emit(type="npc.hail", npc_id="marigold", lake_id="briar")
+        self.assertIn(RESTART, toasts(h))
         self.assertEqual(self.sail_on(h, "mq_briar_3", "briar"), 1)
+        # A Skipper far ahead on the path hasn't sailed away: Dakota keeps coming.
+        h = self.harness(move("flathead:dakota_crossing", "follow", "dakota"),
+                         task({"type": "talk_to", "npc_id": "dakota"}, npc="dakota"),
+                         qid="mq_flathead_2", lake="flathead", giver="dakota")
+        m = h.state.moving
+        h.state.x, h.state.z = m["points"][0]
+        h.emit(type="npc.hail", npc_id="dakota", lake_id="flathead")
+        h.state.x, h.state.z = m["points"][-1]
+        self.assertGreater(math.hypot(h.state.x - m["x"], h.state.z - m["z"]), moving.HOME_M)
+        self.tick(h, "flathead", 10.0)
+        self.assertIs(h.state.moving, m)
+        self.assertTrue(m["running"])
+        self.assertNotEqual((m["x"], m["z"]), tuple(m["points"][0]))
 
     def sail_on(self, h, qid, lake):
         m = h.state.moving
@@ -256,12 +287,12 @@ class MovingNeighbors(Worlds):
         bx, bz = h.state.x - math.sin(h.state.yaw) * 15.0, h.state.z - math.cos(h.state.yaw) * 15.0
         self.assertLess(math.hypot(m["x"] - bx, m["z"] - bz), 3.0)
         self.assertNotIn(LEAD_BEHIND, toasts(h))
-        # Left far behind, she says so once and catches up; she never stops.
+        # Left far behind, she says so once, in her own words only, and catches up; she never stops.
         for _ in range(120):
             walker.step(h.state, 1.6)
             self.tick(h, "nebula", 1.0)
-        self.assertEqual(toasts(h).count(LEAD_BEHIND), 1)
-        self.assertIn(f"Professor Astra-9: {WAIT_FILL}", toasts(h))
+        self.assertNotIn(LEAD_BEHIND, toasts(h))
+        self.assertEqual(toasts(h).count(f"Professor Astra-9: {WAIT_FILL}"), 1)
         was = (m["x"], m["z"])
         self.tick(h, "nebula", 10.0)
         self.assertNotEqual((m["x"], m["z"]), was)

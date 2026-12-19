@@ -227,13 +227,25 @@ class Riddles(Worlds):
         self.assertEqual(toasts(h), [OFFER, QUILL["hint1"]])
         self.tick(h, dt=riddles.QUIET_S)
         self.assertEqual(toasts(h), [OFFER, QUILL["hint1"], QUILL["hint2"]])  # offered once only
+        # A hint that came by itself isn't counted as used (Aven's call on #261); an asked one is.
+        self.assertEqual(riddles.hints_used(h.state, "mq_cedar_3.t1"), 0)
         # Asking resets the clock; so does a reload (it isn't saved).
         self.tick(h, dt=200.0)
         riddles.hint(h.state, h.content, "mq_cedar_3")
+        self.assertEqual(riddles.hints_used(h.state, "mq_cedar_3.t1"), 1)
         self.tick(h, dt=200.0)
         self.assertEqual(len(toasts(h)), 4)
         self.tick(h, dt=riddles.QUIET_S)  # all three given: nothing more by itself
         self.assertEqual(len(toasts(h)), 4)
+        # Solved after hints that only came by themselves, even the chart's mark: without help.
+        h = self.harness(riddle(["cedar:quill_glint"], "quill", QUILL), talk("dr_alder"))
+        h.state.x, h.state.z = 0.0, 0.0
+        for _ in range(3):
+            self.tick(h, dt=riddles.QUIET_S)
+        self.assertEqual(riddles.marked_spot(*riddles.task_of(h.state, h.content, "mq_cedar_3")[2:]),
+                         "cedar:quill_glint")
+        self.at(h, "cedar:quill_glint")
+        self.assertTrue(riddles.solved_alone(h.state, h.content, "mq_cedar_3"))
         # Away from the riddle's lake, the clock doesn't run.
         h = self.harness(riddle(["cedar:quill_glint"], "quill", QUILL), talk("dr_alder"))
         self.tick(h, "briar", dt=riddles.QUIET_S * 3)
