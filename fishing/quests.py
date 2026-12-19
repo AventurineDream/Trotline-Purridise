@@ -43,6 +43,141 @@ def _window_contains(window, game_minute: float) -> bool:
     return start <= minute < end if start < end else minute >= start or minute < end
 
 
+def _window_minutes(windows, start: float, end: float) -> float:
+    """How many of game minutes [start, end) fall inside any of the clock `windows`, counted once."""
+    if not (_finite_number(start) and _finite_number(end)) or end <= start:
+        return 0.0
+    pieces = []
+    first, last = math.floor((start + CLOCK_START) / 1440) - 1, math.floor((end + CLOCK_START) / 1440) + 1
+    for window in windows:
+        if not isinstance(window, list) or len(window) != 2:
+            continue
+        a, b = window
+        for lo, hi in ([(a, b)] if a < b else [(a, 1440), (0, b)]):
+            for day in range(first, last + 1):
+                base = day * 1440 - CLOCK_START
+                lo_at, hi_at = max(start, base + lo), min(end, base + hi)
+                if hi_at > lo_at:
+                    pieces.append((lo_at, hi_at))
+    total, cursor = 0.0, start
+    for lo, hi in sorted(pieces):
+        lo = max(lo, cursor)
+        if hi > lo:
+            total += hi - lo
+            cursor = hi
+    return total
+
+
+def brought_dish(state, step: dict, quest_id) -> str | None:
+    """B13: the cooked dish aboard for a `bring` (this quest's first), or None."""
+    from .data import DISHES
+    from .satchel import entries
+    rows = sorted((e for e in entries(state) if e["item_id"] in DISHES
+                   and (step["bring"] == "dish_any" or e["item_id"] == step["bring"])),
+                  key=lambda e: e.get("quest_id") != quest_id)
+    return rows[0]["item_id"] if rows else None
+
+
+def gathering_steps(state, content, lake_id: str) -> list:
+    """B13: (quest id, step) for each current task's gathering on `lake_id`, in or out of its window."""
+    out = []
+    for quest_id, definition in content.quests.items():
+        progress = state.narrative.quests.get(quest_id)
+        if "kind" not in definition or progress is None or progress.status != "active":
+            continue
+        step, _data = current_step(definition, progress)
+        if (step is not None and step.get("type") == "attend_event" and step.get("event") == "gathering"
+                and step.get("lake_id") == lake_id):
+            out.append((quest_id, step))
+    return out
+
+
+def gathering_now(state, content, lake_id: str, minute: float) -> list:
+    """B13: the gatherings under way on `lake_id` at game `minute`. They repeat daily until done."""
+    return [(quest_id, step) for quest_id, step in gathering_steps(state, content, lake_id)
+            if _window_contains(step["window"], minute)]
+
+
+def gathering_cats(content, quest_id: str, step: dict) -> list:
+    """B13: who comes to a quest's gathering: its host, giver and every task's cat, in that order."""
+    definition = content.quests[quest_id]
+    who = [step.get("host"), definition.get("giver_id")] + [task.get("npc_id") for task in definition.get("tasks", ())]
+    return list(dict.fromkeys(npc for npc in who if isinstance(npc, str)))
+
+
+def lines_out_met(state, step: dict) -> bool:
+    """B12: no more than `max` lines set on the step's lake. Every set line is on the loaded lake
+    (they come aboard before any tow), and the step never takes one up itself."""
+    on_lake = len(state.lines) if state.lake_id == step["lake_id"] else 0
+    return on_lake <= step.get("max", 0)
+
+
+def _too_fast(state) -> None:
+    from .barks import say
+    say(state, "bark.slow.over")
+
+
+def _ref_lake(step: dict) -> str | None:
+    """The lake of a step's zone, area or waypoint."""
+    for key in ("zone_id", "area_id", "waypoint_id"):
+        if isinstance(step.get(key), str):
+            return step[key].split(":", 1)[0]
+    return step.get("lake_id")
+
+
+def _slow_enough(step: dict, event: dict) -> bool:
+    """B9: a step with `max_speed` counts only at that fraction of the boat's top speed or less."""
+    if "max_speed" not in step:
+        return True
+    fraction = event.get("speed_fraction")
+    return _finite_number(fraction) and fraction <= step["max_speed"] + 1e-6
+
+
+def slow_cap(state, content) -> float | None:
+    """B9: the lowest `max_speed` of an active task's current step, or None."""
+    caps = []
+    for quest_id, definition in content.quests.items():
+        progress = state.narrative.quests.get(quest_id)
+        if "kind" not in definition or progress is None or progress.status != "active":
+            continue
+        step, _data = current_step(definition, progress)
+        if step is not None and _finite_number(step.get("max_speed")):
+            caps.append(step["max_speed"])
+    return min(caps) if caps else None
+
+
+def _observe_here(step: dict, event: dict) -> bool:
+    """B5: the boat is in the step's zone, or inside its area or waypoint (the place's own radius)."""
+    if "zone_id" in step:
+        return event.get("zone_id") == step["zone_id"]
+    ref = step.get("area_id") or step.get("waypoint_id")
+    return isinstance(ref, str) and lakes.in_place(ref, event.get("lake_id"), event.get("x"), event.get("z"))
+
+
+def _observe_minutes(step: dict, event: dict) -> float:
+    """The part of one anchor sample that counts: in the step's weather (a state or a list) and
+    inside its windows. A long sample (a catnap) crosses forecast changes; its spans run in order
+    and end at the sample's `game_minute`."""
+    elapsed, now = event.get("elapsed_game_minutes"), event.get("game_minute")
+    if not (_finite_number(elapsed) and _finite_number(now)) or elapsed <= 0:
+        return 0.0
+    wanted = step.get("weather")
+    wanted = None if wanted is None else {wanted} if isinstance(wanted, str) else set(wanted)
+    spans = event.get("weather_spans")
+    if not isinstance(spans, list) or not spans:
+        spans = [[event.get("weather"), elapsed]]
+    total, cursor = 0.0, now - elapsed
+    for span in spans:
+        if not isinstance(span, list) or len(span) != 2 or not _finite_number(span[1]):
+            continue
+        weather, minutes = span
+        end = cursor + max(0.0, minutes)
+        if wanted is None or weather in wanted:
+            total += _window_minutes(step["windows"], cursor, end) if "windows" in step else end - cursor
+        cursor = end
+    return total
+
+
 class QuestManager:
     """Apply one named game event to every active, validated quest objective."""
 
@@ -303,6 +438,12 @@ class QuestManager:
         types = _STEP_EVENTS.get(event.get("type"))
         if not types:
             return
+        if event.get("type") == "npc.hail" and isinstance(event.get("npc_id"), str):
+            from .satchel import regrant
+            regrant(state, self.content, event["npc_id"])  # B2: a missing item comes back on its giver's hail
+        if event.get("type") == "cook_dish" and isinstance(event.get("dish_id"), str):
+            from .satchel import cooked
+            cooked(state, self.content, event["dish_id"])  # B2: a dish a task wants rides along as a gift
         for quest_id, definition in self.content.quests.items():
             if "kind" not in definition:
                 continue
@@ -313,7 +454,7 @@ class QuestManager:
             step, data = current_step(definition, progress)
             if step is None or step["type"] not in types:
                 continue
-            if getattr(self, "_v2_" + step["type"])(state, step, data, event):
+            if getattr(self, "_v2_" + step["type"])(state, step, data, {**event, "_quest_id": quest_id}):
                 self._advance(state, definition, progress, event, data)
 
     def begin_step(self, state, quest_id: str) -> None:
@@ -327,6 +468,7 @@ class QuestManager:
         if step is None:
             return
         if ((step["type"] == "book_stage" and book_goal_met(state, step))
+                or (step["type"] == "lines_out" and state.lake_id == step["lake_id"] and lines_out_met(state, step))
                 or (step["type"] == "catch_species" and set(step) == {"type", "species_id"}
                     and legendary_recorded(state, step["species_id"]))):
             self._advance(state, definition, progress)
@@ -339,14 +481,19 @@ class QuestManager:
             finish_task(state, self.content, definition, progress, done, event, data)
             npc = definition["tasks"][done].get("npc_id")
         index = done + 1
+        if isinstance((data or {}).get("shown"), str):
+            progress.progress["shown"] = data["shown"]  # B1: the species a cat saw (Fumi's lantern colour)
         if index >= len(steps_of(definition)):
             progress.status = "ready"
             state.toast(f"{definition['title']} is ready to turn in.")
         else:
             owed = progress.progress.get("owed")
+            shown = progress.progress.get("shown")
             progress.progress = {"step": index, "data": {}}
             if owed:
                 progress.progress["owed"] = owed  # lines a cat still has to say carry across tasks
+            if isinstance(shown, str):
+                progress.progress["shown"] = shown
         if isinstance(npc, str):
             from .dialogue import queue_letter
             queue_letter(state, self.content, npc)  # now that the task counts as done (B11)
@@ -365,7 +512,9 @@ class QuestManager:
                 and (("hook_count" not in step) or event.get("hook_count") == step["hook_count"])
                 and (("bait_id" not in step) or self._bait_sections_match(event, step["bait_id"]))
                 and (("set_window" not in step) or _window_contains(step["set_window"], event.get("game_minute")))
-                and (not step.get("in_cold_band") or event.get("in_cold_band") is True))
+                and (not step.get("in_cold_band") or event.get("in_cold_band") is True)
+                and (("depth_ft" not in step) or (_finite_number(event.get("depth_ft"))
+                                                  and step["depth_ft"][0] <= event["depth_ft"] <= step["depth_ft"][1])))
 
     def _v2_line(self, state, step: dict, data: dict, event: dict) -> bool:
         kind = event["type"]
@@ -433,13 +582,69 @@ class QuestManager:
             return False
         if "waypoint_ids" in step:
             # Waypoints are story points; Bot's scouting spot must fall within one.
-            return self._hit_pairs(step, data, step["waypoint_ids"], lambda ref: lakes.in_place(
+            before = list(data.get("hits") or ()) if isinstance(data.get("hits"), list) else []
+            done = self._hit_pairs(step, data, step["waypoint_ids"], lambda ref: lakes.in_place(
                 ref, event.get("lake_id"), event.get("x"), event.get("z")), event.get("game_minute"))
+            if step.get("grants"):
+                self._retrieve(state, step, before, data.get("hits") or [], event.get("_quest_id"))
+            return done
         if "lake_id" in step:
             return self._hit_pairs(step, data, [step["lake_id"]], lambda lake: event.get("lake_id") == lake,
                                    event.get("game_minute"))
         return self._hit_pairs(step, data, [step["zone_id"]], lambda zone: event.get("zone_id") == zone,
                                event.get("game_minute"))
+
+    def _retrieve(self, state, step: dict, before: list, hits: list, quest_id) -> None:
+        """B3: at a retrieve mark counted for the first time, Bot brings the thing up. It goes in the
+        satchel and whatever stood at the mark is gone from the water (`v2.placed`, B4's reverse)."""
+        from . import placing, satchel
+        seen = {str(key).partition(":")[0] for key in before}
+        for key in hits:
+            mark = str(key).partition(":")[0]
+            if key in before or mark in seen:
+                continue
+            seen.add(mark)
+            ref = step["waypoint_ids"][int(mark)]
+            for item_id, n in step["grants"].items():
+                satchel.add(state, self.content, quest_id, item_id, n)
+            placing.take_away(state, ref)
+
+    def _v2_place(self, state, step: dict, data: dict, event: dict) -> bool:
+        """B4: one of the item set at each mark from the satchel, inside the window if one is set."""
+        from . import placing, satchel
+        ref = event.get("waypoint_id")
+        done = data.get("placed")
+        if not isinstance(done, list):
+            done = data["placed"] = []
+        if (event.get("type") != "quest.place" or ref not in step["waypoint_ids"] or ref in done
+                or event.get("item_id") != step["item_id"]):
+            return False
+        windows = step.get("windows")
+        if windows and not any(_window_contains(window, event.get("game_minute")) for window in windows):
+            return False
+        if not satchel.take(state, self.content, {step["item_id"]: 1}, event.get("_quest_id"), quiet=True):
+            return False
+        done.append(ref)
+        # A lantern made after a cat saw your fish takes that fish's colour (B1, Fumi): "item:species".
+        progress = state.narrative.quests.get(event.get("_quest_id"))
+        shown = progress.progress.get("shown") if progress is not None else None
+        placing.put(state, ref, f"{step['item_id']}:{shown}" if isinstance(shown, str) else step["item_id"])
+        return len(done) >= len(step["waypoint_ids"])
+
+    def _v2_show_fish(self, state, step: dict, data: dict, event: dict) -> bool:
+        """B1: the cat saw a livewell fish that fits. It stays aboard unless the step says `give`."""
+        from .handoff import fish_matches
+        index = event.get("well_index")
+        if (event.get("npc_id") != step["npc_id"] or type(index) is not int
+                or not 0 <= index < len(state.well) or not fish_matches(step, state.well[index])):
+            return False
+        data["shown"] = state.well[index].species
+        if step.get("give") is True:
+            state.well.pop(index)
+        return True
+
+    def _v2_release_fish(self, state, step: dict, data: dict, event: dict) -> bool:
+        return event.get("zone_id") == step["zone_id"]
 
     def _v2_visit_zones(self, state, step: dict, data: dict, event: dict) -> bool:
         key, targets = (("waypoint_id", step["waypoint_ids"]) if "waypoint_ids" in step
@@ -455,6 +660,9 @@ class QuestManager:
         if (event.get("type") != _VISIT_EVENT[key] or event.get("movement_cause") != "boat"
                 or event.get("player_controlled") is not True):
             return False
+        if not _slow_enough(step, event):
+            _too_fast(state)
+            return False  # B9: too fast doesn't count, and resets nothing
         # With windows, each window needs its own ordered pass (02 §12.3); a leg counts once.
         windows = step.get("windows") or [None]
         indexes = data.get("sequence_by_window")
@@ -471,6 +679,10 @@ class QuestManager:
 
     def _v2_travel_distance(self, state, step: dict, data: dict, event: dict) -> bool:
         distance = event.get("distance_m")
+        if not _slow_enough(step, event):
+            if event.get("zone_id") == step["zone_id"] and event.get("player_controlled") is True:
+                _too_fast(state)
+            return False  # B9: too fast doesn't count, and resets nothing
         if (event.get("zone_id") != step["zone_id"] or event.get("player_controlled") is not True
                 or event.get("propulsion") not in step.get("propulsion", ("motor", "sail", "oar"))
                 or not _finite_number(distance) or distance <= 0):
@@ -479,6 +691,8 @@ class QuestManager:
         return data["distance_m"] >= step["distance_m"]
 
     def _v2_anchor_idle(self, state, step: dict, data: dict, event: dict) -> bool:
+        if "minutes" in step:
+            return self._observe(state, step, data, event)
         if not (event.get("zone_id") == step["zone_id"] and event.get("anchored") is True
                 and event.get("engine_idle") is True):
             data["continuous_game_minutes"] = 0.0
@@ -486,6 +700,37 @@ class QuestManager:
         data["continuous_game_minutes"] = _amount(data.get("continuous_game_minutes")) + _amount(
             event.get("elapsed_game_minutes"))
         return data["continuous_game_minutes"] >= step["continuous_game_minutes"]
+
+    def _observe(self, state, step: dict, data: dict, event: dict) -> bool:
+        """B5: anchored time at a place, counted inside the step's clock windows and weather.
+        Drifting, a running engine, or leaving the window or the weather pauses the count and
+        never resets it (D9). A beat plays once in the last third of the wait."""
+        here = _observe_here(step, event)
+        if not here and data.get("here") is True and event.get("lake_id") == _ref_lake(step):
+            data["here"] = False  # out of the watch spot: the count pauses and keeps
+            from .barks import say
+            say(state, "bark.observe.drift")
+        if not (event.get("anchored") is True and event.get("engine_idle") is True and here):
+            return False
+        minutes = _observe_minutes(step, event)
+        if minutes <= 0:
+            return False
+        if not data.get("minutes"):
+            from .barks import say
+            say(state, "bark.observe.start")
+        data["here"] = True
+        data["minutes"] = _amount(data.get("minutes")) + minutes
+        if data["minutes"] >= step["minutes"]:
+            return True
+        if "beat" in step and data["minutes"] >= step["minutes"] * 2 / 3:
+            beats = data.get("beats")
+            beats = [name for name in beats if isinstance(name, str)] if isinstance(beats, list) else []
+            if step["beat"] not in beats:
+                from .beats import play
+                if play(state, step["beat"], step):
+                    beats.append(step["beat"])  # the M3 "beat played" key for the done line
+            data["beats"] = beats
+        return False
 
     def _v2_wait_weather(self, state, step: dict, data: dict, event: dict) -> bool:
         lake = event.get("lake_id")
@@ -535,9 +780,17 @@ class QuestManager:
 
     def _v2_catch_species(self, state, step: dict, data: dict, event: dict) -> bool:
         species_id = event.get("species_id")
+        if event.get("type") == "line.set":
+            # B7: a soak is timed from a set seen while the step is open, as line_check's is.
+            if ("min_soak_minutes" in step and deployment_id(event.get("line_id")) is not None
+                    and _finite_number(event.get("active_game_minute"))):
+                sets = data.get("sets") if isinstance(data.get("sets"), dict) else {}
+                sets.setdefault(event["line_id"], event["active_game_minute"])
+                data["sets"] = sets
+            return False
         if event.get("type") == "legendary.witnessed":
             # A legendary's record counts, caught or witnessed; a sighting has no catch details.
-            if step.keys() & {"min_lb", "area_id", "time_band", "bait_id", "in_cold_band"}:
+            if step.keys() & {"min_lb", "area_id", "time_band", "bait_id", "in_cold_band", "min_soak_minutes"}:
                 return False
         else:
             hour = event.get("catch_hour")
@@ -553,6 +806,10 @@ class QuestManager:
                 or ("lake_id" in step and event.get("lake_id") != step["lake_id"])
                 or not _fish_matches(step, species_id, event.get("legendary") is True)):
             return False
+        if "min_soak_minutes" in step and not self._soaked(step, data, event):
+            from .barks import say
+            say(state, "bark.soak.short", direct=True)  # the right fish, hauled too soon
+            return False
         if step.get("distinct"):
             caught = data.get("species")
             caught = [sid for sid in caught if isinstance(sid, str)] if isinstance(caught, list) else []
@@ -563,17 +820,45 @@ class QuestManager:
         data["count"] = int(_amount(data.get("count"))) + 1
         return data["count"] >= step.get("count", 1)
 
+    @staticmethod
+    def _soaked(step: dict, data: dict, event: dict) -> bool:
+        """B7: the fish's line soaked `min_soak_minutes` of active play from its set to the haul."""
+        sets = data.get("sets") if isinstance(data.get("sets"), dict) else {}
+        start, now = sets.get(event.get("line_id")), event.get("active_game_minute")
+        return _finite_number(start) and _finite_number(now) and now - start >= step["min_soak_minutes"]
+
     def _v2_book_stage(self, state, step: dict, data: dict, event: dict) -> bool:
         return book_goal_met(state, step)
 
     def _v2_cook_dish(self, state, step: dict, data: dict, event: dict) -> bool:
         return step.get("any") is True or event.get("dish_id") == step["dish_id"]
 
+    def _v2_lines_out(self, state, step: dict, data: dict, event: dict) -> bool:
+        if event.get("lake_id") != step["lake_id"]:
+            return False
+        if lines_out_met(state, step):
+            return True
+        # Bot mentions the lines still out once, and again only when another goes in; hauling
+        # them is the player's own act (B12 never takes a line up).
+        out = len(state.lines)
+        if out > int(_amount(data.get("told"))):
+            from .barks import say
+            if say(state, "bark.lines_out.remaining"):
+                data["told"] = out
+        elif out < int(_amount(data.get("told"))):
+            data["told"] = out
+        return False
+
+    def _v2_cook_bait(self, state, step: dict, data: dict, event: dict) -> bool:
+        return event.get("bait_id") == step["bait_id"]
+
     def _v2_catnap(self, state, step: dict, data: dict, event: dict) -> bool:
         return "zone_id" not in step or event.get("zone_id") == step["zone_id"]
 
     def _v2_tool_use(self, state, step: dict, data: dict, event: dict) -> bool:
         return (event.get("tool_id") == step["tool_id"]
+                and (("windows" not in step)
+                     or any(_window_contains(window, event.get("game_minute")) for window in step["windows"]))
                 and (("zone_id" not in step) or event.get("zone_id") == step["zone_id"])
                 and (("lake_id" not in step) or event.get("lake_id") == step["lake_id"])
                 and (("shell_id" not in step) or event.get("shell_id") == step["shell_id"]))
@@ -582,7 +867,29 @@ class QuestManager:
         cues = event.get("cues")
         return event.get("zone_id") == step["zone_id"] and type(cues) is int and cues >= step["cues"]
 
+    def _ask_around(self, state, step: dict, data: dict, event: dict) -> bool:
+        """B10: hail the listed cats; with `distinct` each counts once. A newly asked cat's answer
+        is owed to this very hail, so it is what they say."""
+        who = event.get("npc_id")
+        if who not in step["npc_ids"]:
+            return False
+        asked = data.get("asked")
+        asked = [npc for npc in asked if isinstance(npc, str)] if isinstance(asked, list) else []
+        if step.get("distinct") is True and who in asked:
+            return False
+        asked.append(who)
+        data["asked"] = asked
+        quest_id = event.get("_quest_id")
+        progress = state.narrative.quests.get(quest_id)
+        task = current_task(self.content.quests.get(quest_id, {}), progress)
+        answer = (((task or {}).get("lines") or {}).get("ask") or {}).get(who)
+        if answer:
+            say_task_line(state, progress, f"{task['id']}.ask.{who}", answer, who, dict(event), at_hail=True)
+        return len(set(asked) if step.get("distinct") is True else asked) >= step["count"]
+
     def _v2_talk_to(self, state, step: dict, data: dict, event: dict) -> bool:
+        if "npc_ids" in step:
+            return self._ask_around(state, step, data, event)
         if event.get("npc_id") != step["npc_id"] or not _finite_number(event.get("game_minute")):
             return False
         days = data.get("days")
@@ -591,20 +898,50 @@ class QuestManager:
         if day not in days:
             days.append(day)
         data["days"] = days
-        return len(days) >= step.get("distinct_days", 1)
+        if len(days) < step.get("distinct_days", 1):
+            return False
+        # B2: deliver hands the items over (nothing happens until they are all aboard); fetch gives.
+        from . import satchel
+        quest_id = event.get("_quest_id")
+        if "consumes" in step and not satchel.take(state, self.content, step["consumes"], quest_id):
+            return False
+        for item_id, n in (step.get("grants") or {}).items():
+            satchel.add(state, self.content, quest_id, item_id, n)
+        return True
 
     def _v2_attend_event(self, state, step: dict, data: dict, event: dict) -> bool:
-        # Be at that lake's landing during the event and hail its host.
-        return (event.get("host_of") == step["lake_id"] == event.get("lake_id")
-                and event.get("event") == step["event"] and event.get("at_landing") is True)
+        # Be at that lake's landing during the event and hail its host: the lake's host at the
+        # cookout, the gathering's own host in its window (B13).
+        if step["event"] == "gathering":
+            here = (event.get("npc_id") == step["host"] and event.get("lake_id") == step["lake_id"]
+                    and event.get("at_landing") is True and _window_contains(step["window"], event.get("game_minute")))
+        else:
+            here = (event.get("host_of") == step["lake_id"] == event.get("lake_id")
+                    and event.get("event") == step["event"] and event.get("at_landing") is True)
+        if not here:
+            return False
+        if "bring" in step:
+            # B13: one cooked dish leaves the satchel as the host is hailed. Without one, the host
+            # offers the stove once the talk closes (`stove_offer`), and the step waits.
+            from . import satchel
+            dish = brought_dish(state, step, event.get("_quest_id"))
+            if dish is None or not satchel.take(state, self.content, {dish: 1}, event.get("_quest_id")):
+                state.stove_offer = True
+                return False
+        if "beat" in step:
+            # The concert plays as its host is hailed, and its light with it (B13).
+            from .beats import play
+            if play(state, step["beat"], step):
+                data["beats"] = [step["beat"]]
+        return True
 
 
 _STEP_EVENTS = {
-    "line.set": ("line_set", "line_scout", "line_check", "line_scout_check"),
+    "line.set": ("line_set", "line_scout", "line_check", "line_scout_check", "catch_species"),
     "bot.scout_complete": ("line_scout", "line_scout_check", "scout_report"),
     "line.check": ("line_check", "line_scout_check"),
     "fish.enter_livewell": ("fish_livewell",),
-    "anchor.sample": ("anchor_idle", "wait_weather"),
+    "anchor.sample": ("anchor_idle", "wait_weather", "lines_out"),
     "boat.move": ("travel_distance",),
     "zone.enter": ("visit_zones", "visit_sequence"),
     "waypoint.enter": ("visit_zones", "visit_sequence"),
@@ -612,10 +949,14 @@ _STEP_EVENTS = {
     "legendary.witnessed": ("catch_species",),
     "book.stage_up": ("book_stage",),
     "cook_dish": ("cook_dish",),
+    "cook_bait": ("cook_bait",),
     "catnap.complete": ("catnap",),
     "tool.use": ("tool_use",),
     "settle.complete": ("settle",),
     "npc.hail": ("talk_to", "attend_event"),
+    "quest.place": ("place",),
+    "fish.shown": ("show_fish",),
+    "fish.released": ("release_fish",),
 }
 _VISIT_EVENT = {"zone_id": "zone.enter", "waypoint_id": "waypoint.enter"}
 
@@ -756,7 +1097,7 @@ def finish_task(state, content, definition: dict, progress, index: int, event=No
     queued by the caller, once progress shows the task done."""
     task = definition["tasks"][index]
     if "reward" in task and state.narrative.record_task_claim(task["id"]):
-        apply_reward(state, task["reward"])
+        apply_reward(state, task["reward"], quest_id=definition["id"], content=content)
     npc = task.get("npc_id")
     ripple = ripple_of(content, npc) if isinstance(npc, str) else None
     if ripple is not None:
@@ -767,6 +1108,8 @@ def finish_task(state, content, definition: dict, progress, index: int, event=No
     owner = npc if isinstance(npc, str) else definition.get("giver_id")
     say_task_line(state, progress, f"{task['id']}.done", lines.get("done"), owner, ctx)
     say_task_line(state, progress, f"{task['id']}.after", lines.get("after"), owner, ctx, at_hail=True)
+    from .barks import task_done
+    task_done(state, task)
 
 
 def _bot_bubble(bubble) -> bool:
@@ -806,8 +1149,15 @@ def owed_lines(state, npc_id: str) -> list:
 
 
 def line_value(content, line_id: str):
-    """The authored bubbles of "<quest>.t<k>.<stage>"."""
+    """The authored bubbles of "<quest>.t<k>.<stage>", or of "<quest>.t<k>.ask.<cat>" (B10)."""
     task_id, _, stage = line_id.rpartition(".")
+    if task_id.endswith(".ask"):
+        task_id, who = task_id[:-len(".ask")], stage
+        quest_id, _, number = task_id.rpartition(".t")
+        tasks = content.quests.get(quest_id, {}).get("tasks", ())
+        if not number.isdigit() or not 1 <= int(number) <= len(tasks):
+            return None
+        return (((tasks[int(number) - 1].get("lines") or {}).get("ask")) or {}).get(who)
     quest_id, _, number = task_id.rpartition(".t")
     tasks = content.quests.get(quest_id, {}).get("tasks", ())
     if not number.isdigit() or not 1 <= int(number) <= len(tasks):
@@ -868,7 +1218,7 @@ def count_todays_hail(state, content, quest_id: str, npc_id: str) -> None:
     if definition is None or "kind" not in definition or progress is None or progress.status != "active":
         return
     step, data = current_step(definition, progress)
-    if step is None or step["type"] != "talk_to" or step["npc_id"] != npc_id or "distinct_days" not in step:
+    if step is None or step["type"] != "talk_to" or step.get("npc_id") != npc_id or "distinct_days" not in step:
         return
     days = data.get("days")
     days = [day for day in days if type(day) is int] if isinstance(days, list) else []
@@ -1117,13 +1467,15 @@ def accept_quest(state, content, quest_id: str) -> bool:
         progress.progress = {"step": 0, "data": {}}
         gift = definition.get("on_accept")
         if gift and state.narrative.record_accept_claim(quest_id):
-            apply_reward(state, gift)
+            apply_reward(state, gift, quest_id=quest_id, content=content)
         QuestManager(content).begin_step(state, quest_id)
     return True
 
 
-def apply_reward(state, reward: dict) -> None:
-    """Credit every V1.0 reward kind (02 §12.1). The caller has already latched the claim."""
+def apply_reward(state, reward: dict, *, quest_id: str | None = None, content=None) -> None:
+    """Credit every V1.0 reward kind (02 §12.1). The caller has already latched the claim.
+
+    Quest items (B2) go in the satchel for `quest_id`."""
     from .botidentity import grant_shell, grant_tool
     from .data import BAIT_BY_ID
     v2 = state.v2
@@ -1148,3 +1500,10 @@ def apply_reward(state, reward: dict) -> None:
         grant_shell(state, shell_id)
     for tool_id in reward.get("tools", ()):
         grant_tool(state, tool_id)
+    if reward.get("quest_items"):
+        from . import satchel
+        if content is None:
+            from .content import load_content
+            content = load_content()
+        for item_id, count in reward["quest_items"].items():
+            satchel.add(state, content, quest_id, item_id, count)

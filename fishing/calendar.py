@@ -87,6 +87,18 @@ def _fork(seed, purpose):
     return RNG(int.from_bytes(digest[:8], 'big'))
 
 
+def _rotated(seed, lake_id, index, weathers, day):
+    """A reserved slot with several weathers brings each of them within any 3 game days, so an
+    open task waiting for one of them comes round as surely as a legendary's (B5, `02 §3` rule
+    6). Two weathers share each aligned pair of days in a drawn order; three take turns."""
+    if len(weathers) == 2:
+        pair, second = divmod(day, 2)
+        flip = int(_fork(seed, f'reserve:{lake_id}:{index}:{pair}').u01() < 0.5)
+        return weathers[second ^ flip]
+    offset = int(_fork(seed, f'reserve:{lake_id}:{index}').u01() * len(weathers))
+    return weathers[(day + offset) % len(weathers)]
+
+
 @lru_cache(maxsize=32)
 def weekly_plan(seed, lake_id, week):
     """Return 168 deterministic hourly conditions for Sunday-first `week` and `lake_id`.
@@ -102,8 +114,11 @@ def weekly_plan(seed, lake_id, week):
     for day in range(7):
         minute = (week * 7 + day) * DAY_MINUTES
         special = lake_day(lake_id, max(0, minute))
-        reserved = [(row, row.weathers[min(len(row.weathers)-1, int(rng.u01()*len(row.weathers)))])
-                    for row in WEATHER_RESERVATIONS if row.lake == lake_id]
+        reserved = []
+        for index, row in enumerate(row for row in WEATHER_RESERVATIONS if row.lake == lake_id):
+            rng.u01()  # still drawn, so the ordinary weather after it never moves
+            reserved.append((row, row.weathers[0] if len(row.weathers) == 1 else
+                             _rotated(seed, lake_id, index, row.weathers, week * 7 + day)))
         for slot in range(24):
             if slot % 2 == 0:
                 condition = rng.pick({'clear': 3, 'fair': 4, 'overcast': 2, 'drizzle': 1})

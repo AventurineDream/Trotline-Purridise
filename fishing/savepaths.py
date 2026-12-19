@@ -283,6 +283,8 @@ def default_v2(state=None) -> dict:
                   "pending_rewards": [], "scene_states": scene_states},
         "npcs": {"letters": [], "talk_days": {}},
         "keepsakes": [], "ripples_v2": [], "unlocks": [],
+        # B2 and B4: the satchel's quest items, and what has been set at a mark (waypoint -> item).
+        "satchel": [], "placed": {},
         "calendar": {"weather_windows": {}},
         "settings": {
             "mode": "cozy",
@@ -296,6 +298,8 @@ def default_v2(state=None) -> dict:
             "collar_visible": True,
             "third_person": False,
             "hide_hints": False,
+            # B9 Assist: a task that wants a slow boat holds the throttle at its limit.
+            "throttle_assist": False,
             "auto_anchor": False,
             "mouse_look": "normal",
             "units": "imperial",
@@ -374,7 +378,7 @@ def _valid_leaf(value, default, path: str) -> bool:
         return value in UNITS
     if path in ("v2.settings.dyslexia_font", "v2.settings.reduced_motion",
                 "v2.settings.captions", "v2.settings.collar_visible",
-                "v2.settings.third_person", "v2.settings.hide_hints",
+                "v2.settings.third_person", "v2.settings.hide_hints", "v2.settings.throttle_assist",
                 "v2.settings.objective_marker",
                 "v2.profile.collar.visible"):
         return type(value) is bool

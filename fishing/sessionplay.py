@@ -35,7 +35,7 @@ class PlayMixin:
             self._open_kitchen()
             return
         if "c" in keys.pressed:
-            if nearby_npc(self.state) is None and self._toggle_settle():
+            if nearby_npc(self.state) is None and (self._toggle_settle() or self._place()):
                 return
             self._hail()
             return

@@ -11,7 +11,9 @@ doesn't depend on the computer clock or on which lake is loaded.
 
 Postmaster Pounce visits one unlocked lake a day, 08:00–16:00. Tinker Thistle
 moors at the player's lake every Saturday, 10:00–18:00. The Sunday cookout
-gathers a lake's whole cast on its landing piers.
+gathers a lake's whole cast on its landing piers. A quest's gathering (B13) does
+the same for that quest's cats, in its window, while its task is open; like a
+pin, it reads which tasks are open and nothing else.
 """
 
 from dataclasses import dataclass
@@ -106,8 +108,9 @@ def pounce_lake(state, day: int) -> str | None:
 def pinned(state, content) -> frozenset:
     """Cats an accepted quest needs present.
 
-    These are a `talk_to` cat in an active quest's objective or steps, and the giver
-    of a quest waiting to be turned in, which needs its giver present.
+    These are a `talk_to` cat in an active quest's objective or steps (an ask-around's cats
+    still to ask, B10), and the giver of a quest waiting to be turned in, which needs its
+    giver present.
     Story chapter steps are V1.0 quests too, so their current `talk_to` cat pins here.
     A multi-task quest pins its current task's cat, and its turn-in cat once ready (B6).
     """
@@ -122,6 +125,7 @@ def pinned(state, content) -> frozenset:
             index = progress.progress.get("step", 0)
             if type(index) is int and 0 <= index < len(quest["tasks"]):
                 pins.add(quest["tasks"][index].get("npc_id"))
+                pins |= set(_still_to_ask(quest["tasks"][index].get("objective"), progress))
         elif progress.status == "active":
             objective = quest.get("objective")
             steps = objective if isinstance(objective, list) else [objective]
@@ -130,9 +134,24 @@ def pinned(state, content) -> frozenset:
                 index = progress.progress.get("step", 0)
                 steps = steps[index:index + 1] if type(index) is int and index >= 0 else []
             for step in steps:
-                if isinstance(step, dict) and step.get("type") == "talk_to":
+                if isinstance(step, dict) and step.get("type") in ("talk_to", "show_fish"):
                     pins.add(step.get("npc_id"))
     return frozenset(pin for pin in pins if isinstance(pin, str) and pin in cast().names)
+
+
+ASK_PIN_MAX = 6  # an ask-around of a lake's own cats pins them; a longer list is everyone, and the day brings enough
+
+
+def _still_to_ask(step, progress) -> list:
+    """B10: the listed cats an ask-around hasn't asked yet, when they are a lake's handful."""
+    if not isinstance(step, dict) or step.get("type") != "talk_to" or not isinstance(step.get("npc_ids"), list):
+        return []
+    if len(step["npc_ids"]) > ASK_PIN_MAX:
+        return []
+    data = progress.progress.get("data")
+    asked = data.get("asked") if isinstance(data, dict) else None
+    asked = set(asked) if isinstance(asked, list) else set()
+    return [npc for npc in step["npc_ids"] if isinstance(npc, str) and npc not in asked]
 
 
 def pinned_today(seed, lake: str, slot: str, day: int, pins, scheduled) -> list:
@@ -166,6 +185,22 @@ def _band(hour: float, hours) -> bool:
     return calendar.in_hours(hour, *hours)
 
 
+def gathering_group(state, world, content) -> tuple:
+    """B13: who stands on the landing piers for a gathering under way here now, the lake's host
+    first, then each gathering's cats. Travelers keep their own days; () when none is on."""
+    if content is None or world.id not in cast().hosts:
+        return ()
+    from .quests import gathering_cats, gathering_now
+    roster = cast()
+    host = roster.hosts[world.id]
+    out = []
+    for quest_id, step in gathering_now(state, content, world.id, state.game_minutes):
+        for npc_id in gathering_cats(content, quest_id, step):
+            if npc_id in roster.anchors and npc_id not in TRAVELER_MOORINGS and npc_id not in out + [host]:
+                out.append(npc_id)
+    return (host, *out) if out else ()
+
+
 def schedule_key(state, world, content=None):
     """Everything presence depends on: when it changes, the cast is rebuilt."""
     day = max(0, int(state.game_minutes // 1440))
@@ -174,7 +209,8 @@ def schedule_key(state, world, content=None):
     return (world.id, state.narrative.schedule_seed, day, _band(hour, DAY_HOURS), _band(hour, NIGHT_HOURS),
             calendar.cookout_active(state.game_minutes), pins, legacy_day_cat(state, world.id, day),
             _band(hour, POUNCE_HOURS) and pounce_lake(state, day) == world.id,
-            calendar.weekday(state.game_minutes) == SATURDAY and _band(hour, THISTLE_HOURS))
+            calendar.weekday(state.game_minutes) == SATURDAY and _band(hour, THISTLE_HOURS),
+            gathering_group(state, world, content))
 
 
 def present_ids(state, world, content) -> tuple:
@@ -184,11 +220,12 @@ def present_ids(state, world, content) -> tuple:
     if lake not in roster.hosts or not world.anchors:
         # A flat placeholder map has no charted anchors. Never borrow another lake's cast.
         return ()
-    _lake, seed, day, daytime, nighttime, cookout, pins, legacy, pounce, thistle = schedule_key(state, world,
-                                                                                               content)
+    (_lake, seed, day, daytime, nighttime, cookout, pins, legacy, pounce, thistle,
+     gathering) = schedule_key(state, world, content)
     host = roster.hosts[lake]
     if cookout:
-        return (host, *roster.day.get(lake, ()), *roster.night.get(lake, ()))
+        ids = (host, *roster.day.get(lake, ()), *roster.night.get(lake, ()))
+        return ids + tuple(npc_id for npc_id in gathering if npc_id not in ids)
     ids = [host]
     if daytime:
         ids += day_encounters(seed, lake, day)
@@ -202,6 +239,7 @@ def present_ids(state, world, content) -> tuple:
         extra = []
     # A pinned cat takes an extra slot only when the day hasn't already brought them.
     ids += [npc_id for npc_id in extra if npc_id not in ids]
+    ids += [npc_id for npc_id in gathering if npc_id not in ids]  # B13: they come to the gathering
     if pounce:
         ids.append("pounce")
     if thistle:
@@ -234,16 +272,19 @@ def active_npcs(state, world, content):
     roster = cast()
     ids = present_ids(state, world, content)
     cookout = calendar.cookout_active(state.game_minutes)
+    # B13: a gathering's cats stand on the piers in the cookout's layout, host first; the rest of
+    # the lake's cast keeps its own places. At a cookout everyone is on the piers already.
+    piers = ids if cookout else gathering_group(state, world, content)
     actors = []
     for index, npc_id in enumerate(ids):
-        if npc_id in TRAVELER_MOORINGS:
+        if npc_id in piers:
+            # Dock actors have no watercraft collider; each guest stands on a pier at the landing.
+            anchor = _cookout_anchor(world, world.anchors[roster.anchors[roster.hosts[world.id]]], npc_id,
+                                     piers.index(npc_id), len(piers))
+        elif npc_id in TRAVELER_MOORINGS:
             anchor = world.anchors[world.id + ":" + TRAVELER_MOORINGS[npc_id]]
         else:
             anchor = world.anchors[roster.anchors[npc_id]]
-        if cookout:
-            # Dock actors have no watercraft collider; each guest stands on a pier at the landing.
-            anchor = _cookout_anchor(world, world.anchors[roster.anchors[roster.hosts[world.id]]], npc_id, index,
-                                     len(ids))
         row = content.npcs.get(npc_id)
         actors.append(NPC(npc_id, roster.names[npc_id], row["quest_id"] if row else None, anchor,
                           npc_id == roster.hosts[world.id]))

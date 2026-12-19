@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "zone_order": [
     "landing",
     "inlet",
@@ -584,6 +584,119 @@
           "x": -390.0,
           "z": -32.0,
           "r": 25.0
+        },
+        {
+          "id": "crayon_tin",
+          "name": "Crayon tin",
+          "x": 0.0,
+          "z": 180.0,
+          "r": 20.0
+        },
+        {
+          "id": "snag_1",
+          "name": "Snag 1",
+          "x": -60.0,
+          "z": -270.0,
+          "r": 15.0
+        },
+        {
+          "id": "snag_2",
+          "name": "Snag 2",
+          "x": 40.0,
+          "z": -280.0,
+          "r": 15.0
+        },
+        {
+          "id": "snag_3",
+          "name": "Snag 3",
+          "x": 90.0,
+          "z": -280.0,
+          "r": 15.0
+        },
+        {
+          "id": "reed_seep",
+          "name": "Cool spot",
+          "x": -357.6,
+          "z": -38.2,
+          "r": 20.0
+        },
+        {
+          "id": "reed_passage_south",
+          "name": "Reed Passage south",
+          "x": -340.8,
+          "z": -77.0,
+          "r": 20.0
+        },
+        {
+          "id": "reed_passage_north",
+          "name": "Reed Passage north",
+          "x": -327.9,
+          "z": -4.5,
+          "r": 20.0
+        },
+        {
+          "id": "dock_lantern_1",
+          "name": "Dock lantern 1",
+          "x": -420.0,
+          "z": 80.0,
+          "r": 8.0
+        },
+        {
+          "id": "dock_lantern_2",
+          "name": "Dock lantern 2",
+          "x": -410.0,
+          "z": 110.0,
+          "r": 8.0
+        },
+        {
+          "id": "dock_lantern_3",
+          "name": "Dock lantern 3",
+          "x": -420.0,
+          "z": 140.0,
+          "r": 8.0
+        },
+        {
+          "id": "bea_stone",
+          "name": "Rocky shore",
+          "x": -30.0,
+          "z": -280.0,
+          "r": 20.0
+        }
+      ],
+      "paths": [
+        {
+          "id": "marigold_swim",
+          "points": [
+            [
+              -318.8,
+              29.3
+            ],
+            [
+              -324.0,
+              10.0
+            ],
+            [
+              -338.0,
+              -42.0
+            ],
+            [
+              -357.6,
+              -38.2
+            ]
+          ]
+        },
+        {
+          "id": "cinder_home",
+          "points": [
+            [
+              70.0,
+              -20.0
+            ],
+            [
+              -340.0,
+              100.0
+            ]
+          ]
         }
       ]
     },
@@ -841,6 +954,14 @@
           "x": 403.611,
           "z": -1212.677,
           "r": 45.0
+        },
+        {
+          "id": "old_jug_spot",
+          "name": "Old jug spot",
+          "shape": "circle",
+          "x": 299.611,
+          "z": -702.677,
+          "r": 40.0
         }
       ],
       "waypoints": [
@@ -913,6 +1034,142 @@
           "x": 685.611,
           "z": -912.677,
           "r": 20.0
+        },
+        {
+          "id": "doc_route_1",
+          "name": "Doc's landmark 1",
+          "x": 799.611,
+          "z": -902.677,
+          "r": 20.0
+        },
+        {
+          "id": "doc_route_2",
+          "name": "Doc's landmark 2",
+          "x": 499.611,
+          "z": -782.677,
+          "r": 20.0
+        },
+        {
+          "id": "doc_route_3",
+          "name": "Doc's landmark 3",
+          "x": 299.611,
+          "z": -702.677,
+          "r": 20.0
+        },
+        {
+          "id": "practice_buoy_stray",
+          "name": "Stray buoy",
+          "x": 639.611,
+          "z": -1062.677,
+          "r": 20.0
+        },
+        {
+          "id": "quill_glint",
+          "x": 399.611,
+          "z": -1082.677,
+          "r": 20.0,
+          "hidden": true
+        },
+        {
+          "id": "blue_jug",
+          "name": "Blue jug",
+          "x": 349.611,
+          "z": -1182.677,
+          "r": 20.0
+        },
+        {
+          "id": "jug_mark",
+          "name": "Pool edge",
+          "x": 379.611,
+          "z": -1182.677,
+          "r": 20.0
+        },
+        {
+          "id": "patch_riddle_1",
+          "x": 519.611,
+          "z": -472.677,
+          "r": 20.0,
+          "hidden": true
+        },
+        {
+          "id": "patch_riddle_2",
+          "x": 849.611,
+          "z": -822.677,
+          "r": 20.0,
+          "hidden": true
+        },
+        {
+          "id": "patch_riddle_3",
+          "x": 629.611,
+          "z": -962.677,
+          "r": 20.0,
+          "hidden": true
+        },
+        {
+          "id": "patch_treasure",
+          "name": "Treasure spot",
+          "x": 629.611,
+          "z": -962.677,
+          "r": 20.0
+        },
+        {
+          "id": "bea_stone",
+          "name": "Rocky shore",
+          "x": 345.611,
+          "z": -1150.677,
+          "r": 20.0
+        }
+      ],
+      "paths": [
+        {
+          "id": "kit_loop",
+          "points": [
+            [
+              -300.4,
+              497.3
+            ],
+            [
+              -340.4,
+              187.3
+            ],
+            [
+              499.6,
+              -1002.7
+            ],
+            [
+              919.6,
+              -1082.7
+            ],
+            [
+              1009.6,
+              -982.7
+            ]
+          ]
+        },
+        {
+          "id": "kit_home",
+          "points": [
+            [
+              789.6,
+              -872.7
+            ],
+            [
+              769.6,
+              -962.7
+            ],
+            [
+              789.6,
+              -1052.7
+            ],
+            [
+              909.6,
+              -1082.7
+            ],
+            [
+              1009.6,
+              -982.7
+            ]
+          ]
         }
       ]
     },
@@ -1262,7 +1519,37 @@
         ]
       },
       "areas": [],
-      "waypoints": []
+      "waypoints": [
+        {
+          "id": "lens_cap",
+          "name": "Lens cap",
+          "x": -310.0,
+          "z": 320.0,
+          "r": 20.0
+        },
+        {
+          "id": "bea_stone",
+          "name": "Rocky shore",
+          "x": 180.0,
+          "z": -450.0,
+          "r": 20.0
+        }
+      ],
+      "paths": [
+        {
+          "id": "dakota_crossing",
+          "points": [
+            [
+              -430.0,
+              100.0
+            ],
+            [
+              450.0,
+              40.0
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "crater",
@@ -1628,6 +1915,64 @@
           "x": 60.0,
           "z": 252.0,
           "r": 25.0
+        },
+        {
+          "id": "bath_lantern_1",
+          "name": "Bathhouse walk 1",
+          "x": 360.0,
+          "z": -270.0,
+          "r": 10.0
+        },
+        {
+          "id": "bath_lantern_2",
+          "name": "Bathhouse walk 2",
+          "x": 340.0,
+          "z": -300.0,
+          "r": 10.0
+        },
+        {
+          "id": "bath_lantern_3",
+          "name": "Bathhouse walk 3",
+          "x": 310.0,
+          "z": -330.0,
+          "r": 10.0
+        },
+        {
+          "id": "your_lantern",
+          "name": "Lantern spot",
+          "x": -370.0,
+          "z": -120.0,
+          "r": 20.0
+        },
+        {
+          "id": "pumice_float",
+          "name": "Floating pumice",
+          "x": -20.0,
+          "z": -300.0,
+          "r": 20.0
+        }
+      ],
+      "paths": [
+        {
+          "id": "ignis_shallows",
+          "points": [
+            [
+              40.0,
+              -170.0
+            ],
+            [
+              60.0,
+              -20.0
+            ],
+            [
+              120.0,
+              20.0
+            ],
+            [
+              260.0,
+              60.0
+            ]
+          ]
         }
       ]
     },
@@ -2273,7 +2618,91 @@
           "r": 200.0
         }
       ],
-      "waypoints": []
+      "waypoints": [
+        {
+          "id": "three_stars",
+          "x": -170.0,
+          "z": -300.0,
+          "r": 20.0,
+          "hidden": true
+        },
+        {
+          "id": "hum_reed",
+          "name": "Humming reed",
+          "x": -430.0,
+          "z": -90.0,
+          "r": 20.0
+        },
+        {
+          "id": "garden_mooring",
+          "name": "Garden mooring",
+          "x": -250.0,
+          "z": 330.0,
+          "r": 20.0
+        },
+        {
+          "id": "survey_ring_1",
+          "name": "Survey ring 1",
+          "x": 220.0,
+          "z": 520.0,
+          "r": 20.0
+        },
+        {
+          "id": "survey_ring_2",
+          "name": "Survey ring 2",
+          "x": 170.0,
+          "z": 330.0,
+          "r": 20.0
+        },
+        {
+          "id": "survey_ring_3",
+          "name": "Survey ring 3",
+          "x": 440.0,
+          "z": 310.0,
+          "r": 20.0
+        }
+      ],
+      "paths": [
+        {
+          "id": "astra_home",
+          "points": [
+            [
+              -250.0,
+              330.0
+            ],
+            [
+              -400.0,
+              -230.0
+            ]
+          ]
+        },
+        {
+          "id": "comet_stream",
+          "points": [
+            [
+              -540.0,
+              120.0
+            ],
+            [
+              -640.0,
+              200.0
+            ]
+          ]
+        },
+        {
+          "id": "twinkle_home",
+          "points": [
+            [
+              270.0,
+              230.0
+            ],
+            [
+              130.0,
+              -30.0
+            ]
+          ]
+        }
+      ]
     }
   ],
   "zone_fallback_multiplier": 0.07

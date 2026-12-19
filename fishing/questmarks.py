@@ -174,6 +174,9 @@ def _ref_mark(world, ref: str, **fields) -> Mark | None:
     if _lake(ref) != world.id:
         return None
     found = place(ref)
+    if found is not None and found[1].get("hidden"):
+        # A riddle spot (C3) is real but unmarked: the chart doesn't give it away.
+        return None
     if found is not None:
         kind, row = found
         inner = 0.0
@@ -206,11 +209,14 @@ def _step_marks(state, world, content, quest_id, title, step, data, v3) -> list[
         if mark is not None:
             marks.append(mark)
 
-    if kind == "talk_to":
-        point = _cat_point(state, world, step.get("npc_id"))
-        if point is not None:
-            marks.append(Mark(x=point[0], z=point[1], radius=0.0, label=content.name(step["npc_id"]),
-                              kind="cat", **base))
+    if kind in ("talk_to", "show_fish"):
+        asked = data.get("asked") if isinstance(data.get("asked"), list) else []
+        # An ask-around (B10) marks each listed cat here who hasn't been asked yet.
+        for npc_id in [step["npc_id"]] if "npc_id" in step else [n for n in step.get("npc_ids", ()) if n not in asked]:
+            point = _cat_point(state, world, npc_id)
+            if point is not None:
+                marks.append(Mark(x=point[0], z=point[1], radius=0.0, label=content.name(npc_id),
+                                  kind="cat", **base))
         return marks
     if kind == "attend_event":
         if step.get("lake_id") == world.id:
@@ -233,6 +239,12 @@ def _step_marks(state, world, content, quest_id, title, step, data, v3) -> list[
                 nxt = not done
             add(ref, done=done, next=nxt, order=t + 1 if ordered else 0, scout=kind == "scout_report")
         return marks
+    if kind == "place":
+        # B4: each mark to set the item at; a set mark reads as done.
+        done = data.get("placed") if isinstance(data.get("placed"), list) else []
+        for ref in step.get("waypoint_ids", ()):
+            add(ref, done=ref in done, next=ref not in done)
+        return marks
     if kind == "settle":
         add(SETTLE_PLACE)
         return marks
@@ -240,8 +252,8 @@ def _step_marks(state, world, content, quest_id, title, step, data, v3) -> list[
         for ref in step["area_ids"]:
             add(ref)
         return marks
-    if kind in _ZONE_STEPS:
-        ref = step.get("area_id") or step.get("zone_id")
+    if kind in _ZONE_STEPS or kind == "release_fish":
+        ref = step.get("area_id") or step.get("waypoint_id") or step.get("zone_id")
         if ref is not None:
             add(ref, scout=kind == "scout_report")
         for ref in step.get("zone_ids", ()):

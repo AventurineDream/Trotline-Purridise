@@ -242,11 +242,44 @@ class QuestData(Worlds):
                                                                                          "chart:reed_passage"]},
                   cross_lake=["cedar"]),
             quest("host_flathead", "host", "captain_huckleberry", "flathead",
-                  {"type": "cook_dish", "any": True}),
+                  [{"type": "cook_dish", "any": True},
+                   # B2 fetch, deliver and trade (M5).
+                   {"type": "talk_to", "npc_id": "captain_huckleberry", "grants": {"old_basket": 1},
+                    "consumes": {"huckle_pie": 1}}]),
             quest("story_c0_s1", "story", "grandmother_whiskers", "briar",
                   [{"type": "line_set", "zone_id": "briar:open", "tier_id": "std", "hook_count": 12,
                     "bait_id": "worm", "set_window": [360, 720], "in_cold_band": True},
-                   {"type": "scout_report", "lake_id": "briar"}]),
+                   {"type": "scout_report", "lake_id": "briar"},
+                   # B3 retrieve (M7) and B4 place (M8).
+                   {"type": "scout_report", "waypoint_ids": ["briar:crayon_tin"], "grants": {"crayon_tin": 1}},
+                   {"type": "place", "item_id": "birdhouse", "waypoint_ids": ["briar:snag_1"],
+                    "windows": [[1200, 240]]}]),
+            # M10 observe (B5); M11 B7 soak and B8 cooked bait.
+            quest("story_c1_s1", "story", "grandmother_whiskers", "briar",
+                  [{"type": "anchor_idle", "waypoint_id": "briar:snag_1", "minutes": 20, "windows": [[1200, 240]],
+                    "weather": "clear", "beat": "firefly_lane"},
+                   {"type": "anchor_idle", "area_id": "briar:landing_edge", "minutes": 10},
+                   {"type": "catch_species", "any": True, "min_soak_minutes": 30},
+                   {"type": "cook_bait", "bait_id": "lantern_liver"}]),
+            # M11 B9 slow on purpose, B10 several cats, B12 depth.
+            quest("story_c1_s2", "story", "grandmother_whiskers", "briar",
+                  [{"type": "travel_distance", "zone_id": "briar:open", "distance_m": 200, "max_speed": 0.5},
+                   {"type": "visit_sequence", "waypoint_ids": ["briar:reed_edge_1", "briar:reed_edge_2"],
+                    "max_speed": 0.5},
+                   {"type": "talk_to", "npc_ids": ["willow", "marigold"], "count": 2, "distinct": True},
+                   {"type": "line_set", "zone_id": "briar:deep", "tier_id": "std", "depth_ft": [8, 14]}]),
+            # M11 B12 lines out; M10 a tool in a window; M11 B13 a gathering.
+            quest("story_c1_s3", "story", "grandmother_whiskers", "briar",
+                  [{"type": "line_check", "zone_id": "briar:deep", "active_soak_game_minutes": 30,
+                    "depth_ft": [8, 14]},
+                   {"type": "lines_out", "lake_id": "briar", "max": 2},
+                   {"type": "tool_use", "tool_id": "wave_chime", "windows": [[1200, 240]]},
+                   {"type": "attend_event", "lake_id": "briar", "event": "gathering", "place": "briar:landing",
+                    "window": [1200, 1380], "host": "willow", "bring": "dish_any", "beat": "concert_light"}]),
+            # M9 livewell hand-offs (B1).
+            quest("story_c1_s4", "story", "grandmother_whiskers", "briar",
+                  [{"type": "show_fish", "npc_id": "willow", "lake_id": "briar", "group": "panfish", "give": True},
+                   {"type": "release_fish", "zone_id": "briar:open"}]),
         ]
         rows[4]["objective"][3]["zone_id"] = "cedar:rocks"
         cats = [{"id": "marigold", "greetings": {"stranger": "Hello!", "friend": ["Hi again!", "Swim?"],
@@ -271,7 +304,7 @@ class QuestData(Worlds):
                         ("line_scout_check", "area_id"), ("line_scout_check", "tier_id"),
                         ("line_scout_check", "min_tier"), ("line_scout_check", "hook_count"),
                         ("line_scout_check", "bait_id"), ("line_scout_check", "set_window"),
-                        ("line_scout_check", "in_cold_band")}
+                        ("line_scout_check", "in_cold_band"), ("show_fish", "any"), ("show_fish", "species_id")}
         self.assertEqual({(kind, key) for kind, fields in STEP_FIELDS.items() for key in fields}
                          - used - alternatives, set())
 
@@ -289,6 +322,11 @@ class QuestData(Worlds):
             "cook_dish": {"any": True}, "catnap": {}, "tool_use": {"tool_id": "wave_chime"},
             "wait_weather": {"weather": "fog", "lake_id": "briar"}, "settle": {"zone_id": "briar:open", "cues": 3},
             "talk_to": {"npc_id": "willow"}, "attend_event": {"lake_id": "briar", "event": "cookout"},
+            # The expansion's (M8, M9): set an item at a mark; show a cat a fish; let one go.
+            "place": {"item_id": "birdhouse", "waypoint_ids": ["briar:snag_1"]},
+            "show_fish": {"npc_id": "willow", "any": True}, "release_fish": {"zone_id": "briar:open"},
+            # M11: cook a bait at a stove (B8); keep to a number of lines out (B12).
+            "cook_bait": {"bait_id": "lantern_liver"}, "lines_out": {"lake_id": "briar"},
         }
         self.assertEqual(set(examples), set(STEP_FIELDS))
         for kind, fields in examples.items():

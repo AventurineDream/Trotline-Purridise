@@ -287,6 +287,10 @@ class PointerMixin:
         elif action == "treasure":
             if self.state.toggle_treasured(ui.well_i) is None:
                 self.save()
+        elif action == "release":
+            self._release_here()
+        elif action == "show_pick":
+            self._show_pick()
         elif mode == "map":
             actions = {"map_hail": self._hail, "map_anchor": self._anchor,
                        "map_sail": self._sail, "map_tow": self._map_tow, "map_bot": self._bot}
@@ -332,7 +336,7 @@ class PointerMixin:
             ui.mode = ui.kitchen_from if mode == "kitchen" else ui.cook_from
             ui.note = ""
             self.save()
-        elif mode in {"pause", "shop", "setbait", "check", "journal", "well", "map"}:
+        elif mode in {"pause", "shop", "setbait", "check", "journal", "well", "map", "show_fish"}:
             ui.mode = "play"
             if mode in {"shop", "journal"}:
                 self.save()

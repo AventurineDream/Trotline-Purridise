@@ -41,6 +41,8 @@ BLOOM_LEVELS = 5
 CAT_VBO_BYTES = 420_000
 CAT_IBO_BYTES = 90_000
 CAT_BOAT_BYTES = 120_000
+# The save's quest props (B3/B4): about 40 boxes on the busiest lake, 6 faces of 6 vertices each.
+QUEST_PROP_BYTES = 240_000
 
 
 class LakeRenderer(SoftwareRenderer):
@@ -200,6 +202,11 @@ class LakeRenderer(SoftwareRenderer):
         self.terrain = self._terrain()
         self._progress()
         self.camp = self.mesh(self._pack_faces(self.world.faces))
+        # B3/B4: what the save set at the marks, repacked only when that changes (questprops).
+        self.quest_buf = self.own(ctx.buffer(reserve=QUEST_PROP_BYTES,dynamic=True))
+        self.quest_vao = self.mesh_vao(self.quest_buf)
+        self._quest_faces = None
+        self._quest_n = 0
         self.boat_buf = self.own(ctx.buffer(reserve=500000,dynamic=True))
         self.boat_vao = self.mesh_vao(self.boat_buf)
         x0,z0,x1,z1 = self.world.bounds
@@ -705,6 +712,7 @@ class LakeRenderer(SoftwareRenderer):
         self._uniforms(self.mesh_p,state,cam,light,mirror,fb.size)
         self.terrain.render()
         self.camp.render()
+        self._draw_quest_props(state,light)
         self._uniforms(self.tree_p,state,cam,light,mirror,fb.size)
         self.flora_atlas.refresh()
         self.atlas.use(0)
@@ -732,6 +740,17 @@ class LakeRenderer(SoftwareRenderer):
             self._draw_skipper_reflection(state,cam,light,mirror,fb)
         for layer in self.fx:
             layer.draw(state,cam=cam,light=light,mirror=mirror,stage="scene")
+
+    def _draw_quest_props(self, state, light):
+        from .questprops import state_faces
+        faces = state_faces(state,self.world,light)
+        if faces is not self._quest_faces:
+            rows = self._pack_faces(faces)[:QUEST_PROP_BYTES//40]
+            if len(rows):
+                self.quest_buf.write(rows.tobytes())
+            self._quest_faces,self._quest_n = faces,len(rows)
+        if self._quest_n:
+            self.quest_vao.render(vertices=self._quest_n)
 
     def _paw_vertices(self, state, cam):
         """The Skipper's paws in the eye frame, as cockpit triangles (V1-29); none off the eye."""

@@ -1,0 +1,157 @@
+{
+  "schema_version": 2,
+  "items": [
+    {
+      "id": "crayon_tin",
+      "icon": "tin",
+      "name": "Crayon tin",
+      "desc": "Pebble's crayons. Damp. All the greens are short."
+    },
+    {
+      "id": "birdhouse",
+      "icon": "house",
+      "name": "Birdhouse",
+      "desc": "One of Silas's. Built for wrens, or anyone polite."
+    },
+    {
+      "id": "crumb_sack",
+      "icon": "sack",
+      "name": "Crumb sack",
+      "desc": "Biscuit's crumbs. For watching, not for eating."
+    },
+    {
+      "id": "blue_cork",
+      "icon": "cork",
+      "name": "Blue cork",
+      "desc": "From Patch's box of lost things. It smells of Doc's jug."
+    },
+    {
+      "id": "practice_buoy",
+      "icon": "buoy",
+      "name": "Practice buoy",
+      "desc": "Captain Maeve's. The shackle squeaks."
+    },
+    {
+      "id": "mended_buoy",
+      "icon": "buoy",
+      "name": "Mended buoy",
+      "desc": "Sparky's new shackle. It squeaks less. Mostly."
+    },
+    {
+      "id": "lamp_oil",
+      "icon": "can",
+      "name": "Lamp oil",
+      "desc": "Doc's good can, for Señora Luz's lamp."
+    },
+    {
+      "id": "blue_jug",
+      "icon": "jug",
+      "name": "Blue jug",
+      "desc": "Doc's old marker jug. Full of lake."
+    },
+    {
+      "id": "pie_slice",
+      "icon": "slice",
+      "name": "Slice of pie",
+      "desc": "Huckleberry pie, still warm. For Bramble.",
+      "made_from": "huckle_pie"
+    },
+    {
+      "id": "old_basket",
+      "icon": "basket",
+      "name": "Old basket",
+      "desc": "Willa's basket. The lid has the Captain's writing in it."
+    },
+    {
+      "id": "lens_cap",
+      "icon": "cap",
+      "name": "Lens cap",
+      "desc": "Freya's. Very cold."
+    },
+    {
+      "id": "pumice_stone",
+      "icon": "stone",
+      "name": "Pumice stone",
+      "desc": "A stone that floats. Bea will want it."
+    },
+    {
+      "id": "glass_pebble",
+      "icon": "pebble",
+      "name": "Glass pebble",
+      "desc": "Black glass from under the survey marker."
+    },
+    {
+      "id": "moon_spoon",
+      "icon": "spoon",
+      "name": "Moon-milk spoon",
+      "desc": "From the pudding. Selene can grow things from it.",
+      "made_from": "moon_pudding"
+    },
+    {
+      "id": "survey_buoys",
+      "icon": "buoy",
+      "name": "Survey buoys",
+      "desc": "Professor Astra-9's. They hum a little."
+    },
+    {
+      "id": "good_thread",
+      "icon": "thread",
+      "name": "Good thread",
+      "desc": "Grandmother's. It held a pie crust together once."
+    },
+    {
+      "id": "towel",
+      "icon": "towel",
+      "name": "Dry towel",
+      "desc": "From Grandmother's porch, for Marigold."
+    },
+    {
+      "id": "cocoa_thermos",
+      "icon": "thermos",
+      "name": "Cocoa thermos",
+      "desc": "Ashby's fog cocoa. Keeps hot for a week."
+    },
+    {
+      "id": "lake_stone",
+      "icon": "stone",
+      "name": "Lake stone",
+      "desc": "A stone for Basalt Bea's collection."
+    },
+    {
+      "id": "your_lantern",
+      "icon": "lantern",
+      "name": "Your lantern",
+      "desc": "Fumi made it in your color."
+    },
+    {
+      "id": "light_reed",
+      "icon": "reed",
+      "name": "Light-reed",
+      "desc": "It hums. Lyra wants it for a harp string."
+    },
+    {
+      "id": "smudged_letter",
+      "icon": "letter",
+      "name": "Smudged letter",
+      "desc": "A frog stamp, a smell of pecans, no name."
+    },
+    {
+      "id": "paper_lantern",
+      "icon": "lantern",
+      "name": "Paper lantern",
+      "desc": "Fumi's, for the bathhouse walk."
+    },
+    {
+      "id": "dock_lantern",
+      "icon": "lantern",
+      "name": "Dock lantern",
+      "desc": "For the reading at Briar Landing."
+    },
+    {
+      "id": "mooring_line",
+      "icon": "rope",
+      "name": "Mooring line",
+      "desc": "For Selene's garden raft. Orion-Cat's knot goes on it."
+    }
+  ]
+}

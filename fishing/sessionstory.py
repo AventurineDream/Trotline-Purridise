@@ -170,6 +170,74 @@ class StoryMixin:
         else:
             ui.settle_prompt = "{key}  Settle in" if spot else ""
 
+    def _tick_place(self, dt: float) -> None:
+        """B4's place prompt, B1's "Release here" and B9's slow limit, refreshed a few times a second
+        (they walk the open quests)."""
+        self._place_s = getattr(self, "_place_s", 0.0) - dt
+        if self._place_s > 0.0:
+            return
+        self._place_s = 0.25
+        from .handoff import release_here
+        from .placing import prompt, spot
+        self.ui.place_prompt = prompt(spot(self.state, self.world, self._npc_content))
+        self.ui.release_here = release_here(self.state, self.world, self._npc_content)
+        from .quests import slow_cap
+        self.state.slow_cap = slow_cap(self.state, self._npc_content)  # B9: the tortoise and Assist
+        from .barks import gathering_early
+        gathering_early(self.state, self.world, self._npc_content)  # B13: at the landing too soon
+
+    def _open_show(self, npc_id: str) -> None:
+        """B1: the picker of livewell fish the cat would look at."""
+        from .handoff import matching, show_task
+        found = show_task(self.state, self._npc_content, npc_id)
+        rows = matching(self.state, found[1]) if found is not None else []
+        if not rows:
+            from .barks import say
+            say(self.state, "bark.show.none", direct=True)
+            return
+        self.ui.show_npc, self.ui.show_rows, self.ui.show_i = npc_id, rows, 0
+        self.ui.mode = "show_fish"
+
+    def _show_keys(self, keys, dt) -> None:
+        if self._menu_selected(keys) or "c" in keys.pressed:
+            self._show_pick()
+            return
+        self._list_keys(keys, dt, "show_i", len(self.ui.show_rows), "i")
+
+    def _show_pick(self) -> None:
+        """Show the chosen fish; the cat's lines for it follow at once."""
+        from .handoff import show
+        ui = self.ui
+        ui.mode = "play"
+        if not ui.show_rows:
+            return
+        index = ui.show_rows[ui.show_i % len(ui.show_rows)]
+        npc = nearby_npc(self.state)
+        if show(self.state, self._npc_content, ui.show_npc, index):
+            self.save()
+            if npc is not None and npc.id == ui.show_npc:
+                conversation = open_conversation(npc, self.state, self._npc_content, world=self.world)
+                if conversation is not None:
+                    self._show_conversation(conversation)
+
+    def _release_here(self) -> None:
+        """B1: the livewell's "Release here" lets the chosen fish go for an open release task."""
+        from .handoff import release
+        if release(self.state, self.world, self._npc_content, self.ui.well_i):
+            self.ui.well_i = max(0, min(self.ui.well_i, len(self.state.well) - 1))
+            self.save()
+
+    def _place(self) -> bool:
+        """The hail key at a place mark (B4): set the satchel item if its window is open."""
+        from .placing import act
+        before = dict(self.state.v2.get("placed") or {})
+        if not act(self.state, self.world, self._npc_content):
+            return False
+        self._place_s = 0.0
+        if self.state.v2.get("placed") != before:
+            self.save()
+        return True
+
     def _settling_here(self) -> bool:
         """Settling in by the reflection, where needs and naps wait (02 §13.5). A settle paused
         elsewhere holds nothing off."""
@@ -201,7 +269,10 @@ class StoryMixin:
             return
         self.cue("horn")  # the hail horn (V1-38)
         # The hail is an event first, so a talk_to step can make its quest ready.
+        self.state.stove_offer = False
         first = record_hail(self.state, self.world, npc)
+        # B13: a gathering's host hailed with no dish aboard offers the stove once the talk closes.
+        self._stove_after, self.state.stove_offer = self.state.stove_offer, False
         cookout_chat = calendar.chat(self.state, self.world, npc.id, self._npc_content)
         if kitchen.teach(self.state, npc.id) or cookout_chat:
             self.save()
@@ -210,14 +281,22 @@ class StoryMixin:
             # A cat with nothing to say yet (no quest on offer, no greeting) waves.
             if not cookout_chat:
                 self.state.toast(f"{npc.name} waves hello.")
+            self._offer_stove()
             return
         self._show_conversation(conversation)
+
+    def _offer_stove(self) -> None:
+        """B13: the host's stove, for a gathering brought nothing to: the kitchen opens."""
+        if getattr(self, "_stove_after", False):
+            self._stove_after = False
+            self._open_kitchen()
 
     def _close_dialogue(self):
         npc = getattr(self.conversation, "npc_id", None)
         self.conversation = None
         self.ui.conversation = None
         self.ui.mode = self.ui.dialogue_from
+        self._offer_stove()
         # Issue #156: Bot explains time scaling once Grandmother's first
         # conversation has actually closed, never over it.
         if npc == "grandmother_whiskers":
@@ -280,3 +359,5 @@ class StoryMixin:
                 self._close_dialogue()
                 if chat.trip:
                     self._free_trip(chat.trip)
+                if chat.show:
+                    self._open_show(chat.npc_id)

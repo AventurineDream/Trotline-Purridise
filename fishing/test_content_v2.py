@@ -246,7 +246,7 @@ class ContentV2Checks(unittest.TestCase):
             root = Path(temporary)
             package = root / "fishing"
             required_files = (
-                "__init__.py", "content.py", "narrative.py", "data.py",
+                "__init__.py", "content.py", "narrative.py", "data.py", "uistrings.py",
                 "assets/narrative_v1.json",
                 "assets/content_v2/species.json", "assets/content_v2/baits.json",
                 "assets/content_v2/boats.json", "assets/content_v2/lakes.json",
