@@ -62,6 +62,7 @@ from . import calendar
 from .calendar import weather_at
 from .lakes import LAKES, place_contains, waypoints as lake_waypoints
 from .data import weight_string
+from .units import FEET_PER_METRE
 from .narrative import NarrativeState, deployment_id
 from .book import (BOOK_STAGE_TOAST, BOOK_TOAST_SECONDS, LEGENDARY_IDS, SHINY_VALUE_MULTIPLIER,
                    confirm_shiny, lose_shiny,
@@ -709,6 +710,14 @@ class State:
     hauling: bool = field(default=False, repr=False, compare=False)
     # A story scene's staged light (V1-35): {"mist": 0..1, "hour": h}. Not saved.
     stage_light: dict | None = field(default=None, repr=False, compare=False)
+    # The lowest max_speed of an open task's step (B9), refreshed by the session. Not saved.
+    slow_cap: float | None = field(default=None, repr=False, compare=False)
+    # An observe wait's scripted beat on screen (B5, beats.py): {id, lake_id, start, x, z, dx, dz}. Not saved.
+    beat: dict | None = field(default=None, repr=False, compare=False)
+    # B13: a gathering's host was hailed with no dish aboard; the kitchen opens when the talk closes.
+    stove_offer: bool = field(default=False, repr=False, compare=False)
+    # Bot's barks' last times on the animation clock (barks.py); never saved.
+    bark_last: dict = field(default_factory=dict, repr=False, compare=False)
     # A legendary's scene stills the lake under the haul (V1-37), 0..1. Not saved.
     encounter_still: float = field(default=0.0, repr=False, compare=False)
     # Brief visual only; guardian_seen is the persisted encounter latch.
@@ -798,6 +807,16 @@ class State:
                 and weather_at(self)=="snow_mist"):
             base *= SNOW_MIST_CHOP
         return base * comfort.speed_factor(self.v2)
+
+    def speed_fraction(self) -> float:
+        """The boat's speed as a fraction of its top speed now, engine or sail (B9)."""
+        top = max(self.max_speed(), self.boat.sail_speed * comfort.speed_factor(self.v2), 0.1)
+        return abs(self.speed) / top
+
+    def slow_on_purpose(self) -> bool:
+        """B9: the tortoise shows: a slow task is open and the moving boat is within its cap."""
+        return (self.slow_cap is not None and not self.anchored and abs(self.speed) > 0.05
+                and self.speed_fraction() <= self.slow_cap + 1e-6)
 
     @property
     def boat(self):
@@ -1350,6 +1369,9 @@ class State:
         if not idle and abs(throttle_in)>0.01 and self.anchored and self._auto_anchor():
             self.anchored = False
             self.toast("Anchor up.")
+        if (self.slow_cap is not None and self.throttle_setting > self.slow_cap
+                and self.v2.get("settings", {}).get("throttle_assist") is True):
+            self.throttle_setting = self.slow_cap  # B9 Assist: a slow task holds the lever down
         target = 0.0 if self.anchored else self.throttle_setting
         self.throttle += (target - self.throttle) * min(1.0, dt * 2.4)
         # Issue #153: an unignited engine makes no thrust. The lever
@@ -1475,6 +1497,7 @@ class State:
     def _emit_movement_events(self, world: World, x0: float, z0: float,
                               x1: float, z1: float, *, player_controlled: bool,
                               propulsion: str | None) -> None:
+        fraction = self.speed_fraction()  # B9: max_speed steps count only when slow enough
         for point in lake_waypoints(world.id):
             if place_contains(point, x1, z1) and not place_contains(point, x0, z0):
                 self.emit_quest_event({
@@ -1483,6 +1506,7 @@ class State:
                     "game_minute": self.game_minutes,
                     "movement_cause": "boat",
                     "player_controlled": bool(player_controlled),
+                    "speed_fraction": fraction,
                 })
         previous = world.zone_at(x0, z0)
         for zone, distance in _zone_path_segments(world, x0, z0, x1, z1):
@@ -1493,6 +1517,7 @@ class State:
                     "game_minute": self.game_minutes,
                     "movement_cause": "boat",
                     "player_controlled": bool(player_controlled),
+                    "speed_fraction": fraction,
                 })
                 previous = zone
             if player_controlled and propulsion is not None and distance > 0:
@@ -1503,6 +1528,7 @@ class State:
                     "player_controlled": True,
                     "propulsion": propulsion,
                     "game_minute": self.game_minutes,
+                    "speed_fraction": fraction,
                 })
 
     def _emit_livewell_entry(self, catch: Catch, line: SetLine) -> None:
@@ -1530,6 +1556,9 @@ class State:
             "catch_hour": catch.hour, "in_cold_band": (cold is not None and catch.depth_m is not None
                                                        and cold <= catch.depth_m <= cold + bottools.COLD_BAND_M),
             "game_minute": self.game_minutes,
+            # B7: the line's soak at haul (min_soak_minutes) and how deep the fish was (Bot's depth line).
+            "line_id": line.line_id, "active_game_minute": self.narrative.active_play_game_minutes,
+            **({} if catch.depth_m is None else {"depth_ft": round(catch.depth_m * FEET_PER_METRE)}),
         })
 
     def emit_tool_use(self, world: World, tool_id: str, zone: str | None = None) -> None:
@@ -2014,8 +2043,12 @@ class State:
         self.preferred_bait = line.bait
         cold = bottools.cold_layer_m(self.lake_id, hour_of_day(self.game_minutes), weather_at(self))
         set_depth = float(world.depth(mx, mz))
+        # B12: the line's mean section depth, over its hooks, for a step's depth band.
+        hook_points = [line.point_at(i) for i in range(len(line.hooks))]
+        mean_depth = sum(float(world.depth(x, z)) for x, z in hook_points) / max(1, len(hook_points))
         self.emit_quest_event({
             "type": "line.set",
+            "depth_ft": round(mean_depth * FEET_PER_METRE),
             "x": mx, "z": mz,
             "in_cold_band": cold is not None and cold <= set_depth <= cold + bottools.COLD_BAND_M,
             "lake_id": self.lake_id,

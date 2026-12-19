@@ -145,6 +145,8 @@ def cook_bait(state, world, bait_id):
         state.bait[parent] -= 1
     state.v2['pantry'][recipe.ingredient] -= 1
     state.bait[bait_id] = state.bait.get(bait_id, 0) + DOZEN
+    state.emit_quest_event({'type': 'cook_bait', 'bait_id': bait_id,
+                            'lake_id': world.id, 'game_minute': state.game_minutes})  # B8
     return None
 
 

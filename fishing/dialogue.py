@@ -82,9 +82,11 @@ def _claim_and_pay(state, content, quest_id: str) -> bool:
     else:
         if not state.narrative.record_reward_claim(quest_id, state.game_minutes):
             return False
-        apply_reward(state, definition['reward'])
+        apply_reward(state, definition['reward'], quest_id=quest_id, content=content)
         if 'tasks' in definition:
             from .quests import NOTE_CHAPTERS, complete_chapter, turn_in_npc
+            from .satchel import clear_quest
+            clear_quest(state, content, quest_id)  # its items go back to its cats (B2)
             if quest_id in NOTE_CHAPTERS:
                 complete_chapter(state, NOTE_CHAPTERS[quest_id])  # a lake's note ends its chapter (B6)
             for npc_id in {turn_in_npc(definition), definition['giver_id']}:
@@ -357,6 +359,40 @@ def _brief_nodes(nodes, state, content, quest_id, npc_id) -> str | None:
     return _bubble_nodes(nodes, f"{task['id']}:brief", npc_id, texts, quest_id=quest_id)
 
 
+def _show_nodes(nodes, state, content, quest_id, npc_id, greeting_text) -> tuple[str, bool]:
+    """B1: a cat asked to look at a fish. With a matching fish aboard, the brief (or the greeting)
+    ends on "Show fish"; without one, the brief or the generic "Bring one by" fill (C0 §2).
+    Returns (entry, whether the greeting was used)."""
+    from .handoff import SHOW_NONE_LINE, matching, show_task
+    from .uistrings import ui_text
+    step = show_task(state, content, npc_id)[1]
+    entry = _brief_nodes(nodes, state, content, quest_id, npc_id)
+    if not matching(state, step):
+        if entry is None:
+            nodes[f'{npc_id}:show:none'] = _node(f'{npc_id}:show:none', npc_id, SHOW_NONE_LINE, quest_id=quest_id)
+            entry = f'{npc_id}:show:none'
+        return entry, False
+    used = False
+    if entry is None:
+        task_journal = _current_journal(state, content, quest_id)
+        used = greeting_text is not None
+        entry = _bubble_nodes(nodes, f'{npc_id}:show', npc_id, greeting_text if used else task_journal,
+                              quest_id=quest_id)
+    last = entry
+    while nodes[last].get('next') in nodes:
+        last = nodes[last]['next']
+    nodes[last].pop('next', None)
+    nodes[last]['choices'] = [{'id': f'{npc_id}:show_fish', 'quest_id': quest_id, 'action': 'show_fish',
+                               'text': ui_text('ui.hail.show_fish'), 'target': None}]
+    return entry, used
+
+
+def _current_journal(state, content, quest_id) -> str:
+    from .quests import current_task
+    task = current_task(content.quests[quest_id], state.narrative.quests.get(quest_id))
+    return (task or {}).get('journal') or content.quests[quest_id].get('journal', '')
+
+
 def _resolve_quest_facts(nodes, state, content, quest_id) -> None:
     """A quest line with fact bubbles is laid again for this hail, each fact decided now; the
     chain keeps its ids, so every choice still lands on it (M3)."""
@@ -446,8 +482,13 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
                 and turn_in_npc(content.quests[own]) == npc.id):
             quest_id = own  # their own finished errand before the story's reminder (V1-34)
         else:
-            # A multi-task quest turned in to this cat, or a task of theirs under way (B6).
+            # A multi-task quest turned in to this cat, or a task of theirs under way (B6); a
+            # cat asked to look at a fish takes it before their brief (B1).
             focus = task_focus(state, content, npc.id)
+            from .handoff import show_task
+            shown = show_task(state, content, npc.id) if focus is None or focus[1] == 'brief' else None
+            if shown is not None:
+                focus = (shown[0], 'show')
             if focus is not None:
                 quest_id, stage = focus
             else:
@@ -463,6 +504,10 @@ def open_conversation(npc, state, content, *, first: bool = False, world=None):
         entry = quest['dialogue'][status]
         if stage == 'brief':
             entry = _brief_nodes(nodes, state, content, quest_id, npc.id)
+        elif stage == 'show':
+            entry, used = _show_nodes(nodes, state, content, quest_id, npc.id, text)
+            if used:
+                text = None  # the greeting carries the choice; it isn't said twice
         elif status == 'ready' and 'tasks' in quest and turn_in_npc(quest) != npc.id:
             entry = quest['dialogue']['active']  # the giver waits while another cat takes the turn-in
         progress = state.narrative.quests.get(quest_id)
@@ -513,6 +558,8 @@ class Conversation:
     finished_scene: bool = False
     # A free trip the Skipper accepted in a scene, which the session takes once it closes (02 §13).
     trip: str | None = None
+    # B1: "Show fish" was chosen; the session opens the livewell picker for this quest once it closes.
+    show: str | None = None
 
     def in_scene(self, content) -> bool:
         """A story scene is on screen; it can't be left half-read (V1-34)."""
@@ -554,6 +601,8 @@ class Conversation:
                 settle_progress(state)['together'] = True  # Astra-9 watches too (02 §13.5)
             elif action == 'scene' and choice.get('trip'):
                 self.trip = choice['trip']
+            elif action == 'show_fish':
+                self.show = choice['quest_id']
             target = choice['target']
         else:
             target = node['next']

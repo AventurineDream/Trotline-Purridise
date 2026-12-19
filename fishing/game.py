@@ -268,6 +268,7 @@ class Session(StoryMixin,
             return
         self._simulate(keys, dt, driving_presses)
         self._tick_settle(dt)
+        self._tick_place(dt)
         self._play_due_scene()
         self._tick_whale(dt)
         self._tick_stage(dt)
@@ -535,8 +536,12 @@ class Session(StoryMixin,
             self._haul_keys(keys, dt)
         elif mode == "journal":
             self._journal_keys(keys, dt)
+        elif mode == "show_fish":
+            self._show_keys(keys, dt)
         elif mode == "well":
-            if self._menu_selected(keys) or "t" in keys.pressed:
+            if "f" in keys.pressed and self.ui.release_here:
+                self._release_here()
+            elif self._menu_selected(keys) or "t" in keys.pressed:
                 if self.state.toggle_treasured(self.ui.well_i) is None:
                     self.save()
             else:

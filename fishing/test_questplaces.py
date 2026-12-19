@@ -196,12 +196,16 @@ class EveryQuestPlaceIsReal(unittest.TestCase):
     """Something in the water at every waypoint and quest area."""
 
     def test_every_waypoint_and_area_has_a_mark_or_is_open_water_by_design(self):
+        # A thing Bot can take away stands there from the save's props instead (B3), and a few
+        # expansion waypoints stand empty until something is set there (questprops.OPEN_WATER).
         for lake, row in LAKES.items():
             for group in ("waypoints", "areas"):
                 for place_row in row.get(group, ()):
                     ref = f"{lake}:{place_row['id']}"
                     with self.subTest(place=ref):
-                        if group == "waypoints" or ref not in questprops.UNMARKED_AREAS:
+                        if ref in questprops.STANDING or ref in questprops.OPEN_WATER:
+                            self.assertIsNone(questprops.style_for(place_row["id"]), ref)
+                        elif group == "waypoints" or ref not in questprops.UNMARKED_AREAS:
                             self.assertIsNotNone(questprops.style_for(place_row["id"]), ref)
 
     def test_each_mark_stands_at_its_place(self):

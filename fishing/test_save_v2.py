@@ -186,6 +186,8 @@ class SaveV2Checks(unittest.TestCase):
             "mouse_look": "normal",
             "units": "imperial",
             "objective_marker": True,
+            # M11 B9: Assist keeps the throttle at the slow mark on a slow task; off by default.
+            "throttle_assist": False,
             "key_bindings": default_key_bindings(),
         })
         self.assertEqual(defaults["reward_claims"], {

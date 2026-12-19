@@ -516,7 +516,10 @@ class QuestAudit(unittest.TestCase):
                                "tasks": [{"id": "mq_briar_1.t1", "npc_id": "marigold",
                                           "objective": step} for step in steps.values()]}}
 
-    def test_the_shipped_content_passes_but_for_three_old_weather_waits(self):
+    def test_the_shipped_content_passes_but_for_the_old_fog_lift(self):
+        # M10 retired the two Briar dawn waits; the Crater fog lift waits on Aven's pacing call.
+        self.assertEqual(questaudit.KNOWN_GAPS,
+                         {"story_c4_s2.t1: fog then clear on crater has no planner guarantee"})
         self.assertEqual(sorted(questaudit.audit(self.content)), sorted(questaudit.KNOWN_GAPS))
 
     def test_1_places_are_in_water(self):
@@ -529,11 +532,20 @@ class QuestAudit(unittest.TestCase):
         self.assertEqual(found, ["mq_briar_1.t1: briar:nowhere is not a place"])
 
     def test_2_weather_has_a_planner_guarantee(self):
-        fog = {"type": "wait_weather", "weather": "fog", "lake_id": "crater"}
-        self.assertEqual(questaudit.weather_problems(self.quests(a=fog)), [])
-        for step in ({"type": "wait_weather", "weather": "fog", "lake_id": "briar"},
+        # M10: Briar's dawn slot takes turns between mist and drizzle, and Crater stays clear to
+        # 21:00, so these now have a guarantee. Its fog still has no clear hour after it.
+        for step in ({"type": "wait_weather", "weather": "fog", "lake_id": "crater"},
                      {"type": "wait_weather", "weather": "mist", "zone_id": "briar:lilies"},
-                     {"type": "wait_weather", "weather": "fog", "then_weather": "clear", "lake_id": "crater"}):
+                     {"type": "wait_weather", "weather": "drizzle", "lake_id": "briar"},
+                     {"type": "anchor_idle", "waypoint_id": "crater:survey_marker", "minutes": 20,
+                      "windows": [[1200, 0]], "weather": "clear"},
+                     {"type": "anchor_idle", "zone_id": "briar:lilies", "minutes": 20, "weather": ["fog", "mist"]}):
+            self.assertEqual(questaudit.weather_problems(self.quests(a=step)), [], step)
+        for step in ({"type": "wait_weather", "weather": "fog", "lake_id": "briar"},
+                     {"type": "wait_weather", "weather": "fog", "then_weather": "clear", "lake_id": "crater"},
+                     {"type": "wait_weather", "weather": "mist", "then_weather": "clear", "zone_id": "briar:lilies"},
+                     {"type": "anchor_idle", "waypoint_id": "crater:survey_marker", "minutes": 20,
+                      "windows": [[1320, 0]], "weather": "clear"}):
             self.assertEqual(len(questaudit.weather_problems(self.quests(a=step))), 1, step)
 
     def test_3_baits_are_sold_earlier_or_handed_over_first(self):
@@ -617,6 +629,8 @@ class QuestAudit(unittest.TestCase):
                                                     "{BotName}. What a fine, shiny name."])
         self.assertEqual(rows["dlg.pro_01.2"][2], "Bot")
         self.assertEqual(rows["ui.journal.favors"][2:5], ["(UI)", "NEW", "6"])
-        # Every string the game ships today is marked KEPT; only the new UI strings are NEW so far.
+        # Every string the game ships today is marked KEPT; only the new UI strings and Bot's
+        # task barks (C0 §1, M11) are NEW so far.
         self.assertEqual({row[0] for row in rows.values() if row[3] == "NEW"},
-                         {sid for sid in rows if sid.startswith("ui.")})
+                         {sid for sid in rows if sid.startswith(("ui.", "bark."))})
+        self.assertEqual(rows["bark.slow.over"][2:4], ["Bot", "NEW"])

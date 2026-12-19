@@ -20,7 +20,7 @@ CONTENT_PATH = Path(__file__).with_name("assets") / "narrative_v1.json"
 CONTENT_V2_PATH = Path(__file__).with_name("assets") / "content_v2"
 CONTENT_V2_FILES = ("species.json", "baits.json", "boats.json", "lakes.json",
                     "pantry.json", "dishes.json", "calendar.json", "bot.json", "legendaries.json",
-                    "npcs.json", "quests.json", "ripples.json", "keepsakes.json")
+                    "npcs.json", "quests.json", "ripples.json", "keepsakes.json", "quest_items.json")
 BOOK_CONTENT_PATH = CONTENT_V2_PATH / "book.json"
 BAIT_BY_ID = LAKES = LINE_TIERS = SPECIES_BY_ID = ZONE_ORDER = None
 # Loading-card pools in lakes.json (Aven's QA 2026-11-22, items 1 and 13; issue #138).
@@ -104,6 +104,7 @@ class NarrativeContent:
     ripples: dict[str, dict] = field(default_factory=dict)    # V1.0 Ripples by id (V1-32)
     keepsakes: dict[str, dict] = field(default_factory=dict)  # keepsakes by id (V1-32)
     scenes: dict[str, dict] = field(default_factory=dict)     # story scenes by id (V1-34)
+    quest_items: dict[str, dict] = field(default_factory=dict)  # the satchel's items by id (B2)
 
     def name(self, npc_id: str) -> str:
         row = self.cats.get(npc_id) or self.npcs.get(npc_id) or {}
@@ -130,6 +131,7 @@ class GameplayContent:
     ripples: dict[str, dict] = field(default_factory=dict)     # ripples.json (V1-32)
     keepsakes: dict[str, dict] = field(default_factory=dict)   # keepsakes.json (V1-32)
     scenes: dict[str, dict] = field(default_factory=dict)      # quests.json story scenes (V1-34)
+    quest_items: dict[str, dict] = field(default_factory=dict)  # quest_items.json (B2)
 
 
 @dataclass(frozen=True)
@@ -513,6 +515,7 @@ _CAT_POSE_PROPS = {"sit_fish": {"rod"}, "nap_curl": {"none"}, "wave": {"none"}, 
 _HANDCRAFTED_BOATS = {"jon", "rowboat", "sail", "pontoon"}
 _ROUND_ROBIN_DAYS = 3  # every encounter appears at least once in any three game days
 # V1-31: named story and fishing places in lakes.json (06 §5), by lake and kind.
+_N = (1, 2, 3)
 NAMED_PLACES = {
     "briar": {"landing_edge": "area", "reed_edge_1": "waypoint", "reed_edge_2": "waypoint",
               "reed_edge_3": "waypoint"},
@@ -523,6 +526,24 @@ NAMED_PLACES = {
     "crater": {**{f"safe_cove_{i}": "area" for i in (1, 2, 3)}, "survey_marker": "waypoint"},
     "nebula": {"calm_reflection": "area"},
 }
+# The expansion's places and paths (docs/v1/expansion B-MECHANICS §5, M6). Riddle spots are hidden.
+EXPANSION_PLACES = {
+    "briar": {"crayon_tin": "waypoint", **{f"snag_{i}": "waypoint" for i in _N}, "reed_seep": "waypoint",
+              "reed_passage_south": "waypoint", "reed_passage_north": "waypoint",
+              **{f"dock_lantern_{i}": "waypoint" for i in _N}, "bea_stone": "waypoint",
+              "marigold_swim": "path", "cinder_home": "path"},
+    "cedar": {**{f"doc_route_{i}": "waypoint" for i in _N}, "old_jug_spot": "area", "practice_buoy_stray": "waypoint",
+              "quill_glint": "waypoint", "blue_jug": "waypoint", "jug_mark": "waypoint",
+              **{f"patch_riddle_{i}": "waypoint" for i in _N}, "patch_treasure": "waypoint", "bea_stone": "waypoint",
+              "kit_loop": "path", "kit_home": "path"},
+    "flathead": {"lens_cap": "waypoint", "bea_stone": "waypoint", "dakota_crossing": "path"},
+    "crater": {**{f"bath_lantern_{i}": "waypoint" for i in _N}, "your_lantern": "waypoint", "pumice_float": "waypoint",
+               "ignis_shallows": "path"},
+    "nebula": {"three_stars": "waypoint", "hum_reed": "waypoint", "garden_mooring": "waypoint",
+               **{f"survey_ring_{i}": "waypoint" for i in _N}, "astra_home": "path", "comet_stream": "path",
+               "twinkle_home": "path"},
+}
+HIDDEN_PLACES = {"cedar:quill_glint", *(f"cedar:patch_riddle_{i}" for i in _N), "nebula:three_stars"}
 # V1-31 quests (02 §12.3). Fields are closed per type, so a misspelt condition is an error.
 QUEST_KINDS = {"host", "a", "b", "story", "main", "side"}
 # The expansion's multi-task quests (docs/v1/expansion B6): `tasks` in place of `objective`.
@@ -533,7 +554,7 @@ MAX_QUEST_TASKS = 6
 TASK_FIELDS = {"id", "objective", "npc_id", "journal"}
 TASK_OPTIONAL = {"reward", "lines"}
 # A task's own lines (C0 §0.5): the next step, given on hail; its done line; the next hail after.
-TASK_LINE_STAGES = ("brief", "done", "after")
+TASK_LINE_STAGES = ("brief", "done", "after", "ask")  # ask: B10's answer of each listed cat
 # Fact lines (05 §0 rule 4, B M3): a bubble that states a live fact names its check and exactly
 # one fallback, a true twin or `silent` or `report`. The checks are fishing/facts.py's registry.
 FACT_KEYS = frozenset({
@@ -550,27 +571,50 @@ LINE_STEP_FIELDS = {"zone_id", "area_id", "tier_id", "min_tier", "hook_count", "
                     "in_cold_band"}
 STEP_FIELDS = {
     # Bot's 140 m launch range and line_scout_check's report-before-check are the types' own rules.
-    "line_set": LINE_STEP_FIELDS,
+    # B12: depth_ft [min, max] is the line's mean section depth when it was set.
+    "line_set": LINE_STEP_FIELDS | {"depth_ft"},
     "line_scout": LINE_STEP_FIELDS,
-    "line_check": LINE_STEP_FIELDS | {"active_soak_game_minutes"},
+    "line_check": LINE_STEP_FIELDS | {"active_soak_game_minutes", "depth_ft"},
     "line_scout_check": LINE_STEP_FIELDS | {"active_soak_game_minutes"},
-    "anchor_idle": {"zone_id", "continuous_game_minutes"},
-    "scout_report": {"zone_id", "waypoint_ids", "lake_id", "windows"},
+    # B5 observe: `minutes` (from 10) at a zone, area or waypoint, inside windows and weather, with a beat.
+    "anchor_idle": {"zone_id", "area_id", "waypoint_id", "continuous_game_minutes", "minutes", "windows",
+                    "weather", "beat"},
+    "scout_report": {"zone_id", "waypoint_ids", "lake_id", "windows", "grants"},
     "fish_livewell": {"zone_id", "bait_id", "species_id", "entry_window"},
-    "travel_distance": {"zone_id", "distance_m", "propulsion"},
+    "travel_distance": {"zone_id", "distance_m", "propulsion", "max_speed"},
     "visit_zones": {"zone_ids", "waypoint_ids", "windows"},
-    "visit_sequence": {"zone_ids", "waypoint_ids", "windows"},
+    # B9: max_speed is a fraction of the boat's top speed.
+    "visit_sequence": {"zone_ids", "waypoint_ids", "windows", "max_speed"},
     "catch_species": {"species_id", "species_ids", "group", "tag", "any", "count", "distinct", "min_lb",
-                      "zone_id", "area_id", "lake_id", "time_band", "bait_id", "in_cold_band"},
+                      "zone_id", "area_id", "lake_id", "time_band", "bait_id", "in_cold_band", "min_soak_minutes"},
     "book_stage": {"species_ids", "lake_id", "stage", "count"},
     "cook_dish": {"dish_id", "any"},
+    "cook_bait": {"bait_id"},  # B8: a recipe bait cooked at a stove
+    "lines_out": {"lake_id", "max"},  # B12: at most `max` lines (none, by default) set on that lake
     "catnap": {"zone_id"},
-    "tool_use": {"tool_id", "zone_id", "lake_id", "shell_id"},
+    "tool_use": {"tool_id", "zone_id", "lake_id", "shell_id", "windows"},
     "wait_weather": {"weather", "then_weather", "zone_id", "zone_ids", "lake_id", "area_ids", "minutes"},
     "settle": {"zone_id", "cues"},
-    "talk_to": {"npc_id", "distinct_days"},
-    "attend_event": {"lake_id", "event"},
+    # B10: ask around, `count` of the `npc_ids` (each once with `distinct`); each answers in turn.
+    "talk_to": {"npc_id", "distinct_days", "grants", "consumes", "npc_ids", "count", "distinct"},
+    # B13: bring a dish (dish_any or a dish id); a gathering names its place, window and host.
+    "attend_event": {"lake_id", "event", "bring", "place", "window", "host", "beat"},
+    "place": {"item_id", "waypoint_ids", "windows"},
+    # B1: a cat looks at a livewell fish (the catch filters it uses); a fish goes back in a zone.
+    "show_fish": {"npc_id", "species_id", "group", "any", "lake_id", "give"},
+    "release_fish": {"zone_id"},
 }
+# B5: the scripted moments an observe wait plays once in its last third (beats.py draws them).
+OBSERVE_BEATS = ("heron_flight_north", "crumb_drift", "firefly_lane", "spring_steam", "marker_glint",
+                 "reflection_wobble")
+# B4: the interact prompt for each item a `place` step sets at a mark (C0 §4 ui.place.*).
+PLACE_PROMPTS = {"birdhouse": "ui.place.hang_birdhouse", "paper_lantern": "ui.place.hang_lantern",
+                 "dock_lantern": "ui.place.hang_lantern", "your_lantern": "ui.place.hang_lantern",
+                 "mended_buoy": "ui.place.set_buoy", "lamp_oil": "ui.place.refill_lamp",
+                 "blue_jug": "ui.place.set_jug", "crumb_sack": "ui.place.scatter_crumbs",
+                 "mooring_line": "ui.place.tie_mooring"}
+# Outside its window a place prompt says "After dark" (ui.place.after_dark), so a window starts at dusk.
+PLACE_WINDOW_EARLIEST = 18 * 60
 MAX_QUEST_STEPS = 4
 MAX_STORY_PARTS = 5
 LINE_TIER_ORDER = ("std", "prem", "heavy")
@@ -579,7 +623,8 @@ TIME_BANDS = {"dawn", "day", "dusk", "night"}  # data.band_of
 # Mirror weather._WEATHER and book.BOOK_STAGES, which import this module; tests check both.
 WEATHER_STATES = {"clear", "fair", "overcast", "drizzle", "mist", "snow_mist", "fog", "aurora"}
 BOOK_STAGE_ORDER = ("rumor", "identified", "bait_known", "verified", "mastered")
-QUEST_EVENTS = {"cookout"}
+QUEST_EVENTS = {"cookout", "gathering"}  # B13: a gathering is a quest's own, at a landing in a window
+GATHERING_BEATS = ("concert_light",)  # B13: Lyra's concert's light under the water
 QUEST_LINE_STAGES = ("offer", "accept", "decline", "progress", "ready", "ready_wait", "done", "return")
 # A V3 quest's nine nodes (docs/narrative/CONTENT.md), which an `extends` row may recopy (V1-32).
 V3_LINE_STAGES = ("greeting", "offer", "accept", "decline", "progress", "ready", "ready_wait", "completion",
@@ -589,10 +634,15 @@ LINE_PLACEHOLDERS = {"BotName", "Skipper", "lake", "fish", "depth_ft", "zone"}
 GREETING_STATES = ({"stranger", "acquaintance", "friend", "first", "day", "cookout"}
                    | {f"after_ch{n}" for n in range(1, 6)} | {f"weather:{w}" for w in WEATHER_STATES})
 UNLOCK_KINDS = {"travel", "chart", "area", "shop"}
-REWARD_FIELDS = {"cash", "ripple_id", "keepsake_id", "recipes", "dish_cards", "items", "shells", "unlocks", "tools"}
+REWARD_FIELDS = {"cash", "ripple_id", "keepsake_id", "recipes", "dish_cards", "items", "shells", "unlocks", "tools",
+                 "quest_items"}
+# B2: what a quest item looks like in the satchel strip; the UI draws each as a small swatch.
+QUEST_ITEM_ICONS = {"tin", "house", "sack", "cork", "buoy", "can", "jug", "slice", "basket", "cap", "stone",
+                    "pebble", "spoon", "thread", "towel", "thermos", "lantern", "reed", "letter", "rope"}
 _V2_RIPPLES = {f"ripple_{n}" for n in range(11, 45)}
 # A content_v2 file that gained a field since V1.0 carries its own schema version; the rest are 2.
-SCHEMA_VERSIONS = {"ripples.json": 3}  # 3: each Ripple names its cat (npc_id, B11)
+# ripples 3: each Ripple names its cat (npc_id, B11). lakes 3: the expansion's places and paths (M6).
+SCHEMA_VERSIONS = {"ripples.json": 3, "lakes.json": 3}
 _QUEST_REFERENCE_FILES = {"species.json", "baits.json", "lakes.json", "pantry.json", "dishes.json", "bot.json",
                           "legendaries.json", "npcs.json", "ripples.json", "keepsakes.json"}
 _BUBBLE_CHARS = 140
@@ -673,6 +723,7 @@ class _QuestRefs:
     roster: dict
     ripples: dict = field(default_factory=dict)
     keepsakes: dict = field(default_factory=dict)
+    quest_items: dict = field(default_factory=dict)
 
 
 class _ContentV2Validator:
@@ -1160,7 +1211,7 @@ class _ContentV2Validator:
             "zone_ids", "zone_labels", "palette", "placeholder", "unlock_chapter",
             "travel_caption", "loading_quips", "lake_days"}, {"rate_multipliers", "placeholder_depths",
                                                               "environment", "areas", "waypoints",
-                                                              "fish_price_scale"})
+                                                              "paths", "fish_price_scale"})
         self.require_saved_ids(lakes_file, "zones", zones)
         self.require_saved_ids(lakes_file, "lakes", lakes)
         if lakes_file not in self.unavailable_files and not {"briar", "cedar"}.issubset(lakes):
@@ -1520,7 +1571,8 @@ class _ContentV2Validator:
         roster = self.roster(docs, lake_ids if lakes_file not in self.unavailable_files else None,
                              boats if boats_file not in self.unavailable_files else None)
         if lakes_file not in self.unavailable_files:
-            for lake_id, expected in NAMED_PLACES.items():
+            for lake_id in NAMED_PLACES:
+                expected = {**NAMED_PLACES[lake_id], **EXPANSION_PLACES[lake_id]}
                 for place_id, kind in sorted(expected.items()):
                     if lake_id in lakes and places.get(f"{lake_id}:{place_id}", ("",))[0] != kind:
                         self.error(lakes_file, f"lakes({lake_id})", f"missing {kind} {place_id!r} (06 §5)")
@@ -1530,11 +1582,13 @@ class _ContentV2Validator:
             places=places, species=species, legendaries=legendaries, baits=baits, dishes=dishes,
             pantry=pantry, shells=shells, tools=tools, roster=roster)
         refs.ripples, refs.keepsakes = self.keepsakes_and_ripples(docs, roster)
+        refs.quest_items = self.quest_items(docs, dishes)
         quests, quest_cats, extends, scenes = self.quests(docs, refs)
         if self.errors:
             raise ContentError("\n".join(self.errors))
         return GameplayContent(species, baits, boats, lakes, zones, pantry, dishes, legendaries, roster,
-                               places, quests, quest_cats, extends, refs.ripples, refs.keepsakes, scenes)
+                               places, quests, quest_cats, extends, refs.ripples, refs.keepsakes, scenes,
+                               refs.quest_items)
 
     def roster(self, docs, lakes, boats):
         """The 52 cats (51 rows; Pip & Pebble share one): role, lake, boat and appearance."""
@@ -1659,11 +1713,22 @@ class _ContentV2Validator:
                 if kind == "area":
                     required |= {"shape"}
                 optional = {"inner_r"} if kind == "area" and shape == "circle" else set()
+                hidden = kind == "waypoint" and item.get("hidden") is True
+                if kind == "waypoint":
+                    # A riddle spot (C3) is hidden: it has no mark, and so no name, until it's found.
+                    optional = {"hidden"}
+                    if "hidden" in item and item["hidden"] is not True:
+                        self.error(filename, item_where + ".hidden", "expected true")
+                    if hidden:
+                        required -= {"name"}
+                        if "name" in item:
+                            self.error(filename, item_where + ".name", "a hidden riddle spot has no name")
                 for key in sorted(required - item.keys()):
                     self.error(filename, item_where, f"missing required field {key!r}")
                 for key in sorted(item.keys() - required - optional):
                     self.error(filename, item_where, f"unknown field {key!r}")
-                self.text(filename, item_where + ".name", item.get("name"))
+                if not hidden:
+                    self.text(filename, item_where + ".name", item.get("name"))
                 if kind == "area" and not self.enum(filename, item_where + ".shape", shape, {"circle", "polygon"}):
                     continue
                 if shape == "circle":
@@ -1691,6 +1756,44 @@ class _ContentV2Validator:
                     self.error(filename, item_where + ".id", f"duplicate place {pid!r} on {lake}")
                 else:
                     places[f"{lake}:{pid}"] = (kind, item)
+        self.lake_paths(filename, where, lake, row, places)
+
+    def lake_paths(self, filename, where, lake, row, places):
+        """M6: a lake's paths, for moving neighbors (C2): an id and at least two [x, z] points on water."""
+        if "paths" not in row:
+            return
+        rows = row["paths"]
+        if not isinstance(rows, list):
+            self.error(filename, f"{where}.paths", "expected a list")
+            return
+        for index, item in enumerate(rows):
+            item_where = f"{where}.paths[{index}]"
+            if not isinstance(item, dict):
+                self.error(filename, item_where, "expected an object")
+                continue
+            pid = item.get("id")
+            if isinstance(pid, str):
+                item_where += f"({pid})"
+            for key in sorted({"id", "points"} - item.keys()):
+                self.error(filename, item_where, f"missing required field {key!r}")
+            for key in sorted(item.keys() - {"id", "points"}):
+                self.error(filename, item_where, f"unknown field {key!r}")
+            points = item.get("points")
+            if not isinstance(points, list) or len(points) < 2:
+                self.error(filename, item_where + ".points", "expected at least two [x, z] points")
+            else:
+                for i, point in enumerate(points):
+                    if not isinstance(point, list) or len(point) != 2:
+                        self.error(filename, f"{item_where}.points[{i}]", "expected [x, z]")
+                        continue
+                    for value in point:
+                        self.number(filename, f"{item_where}.points[{i}]", value, minimum=-5000, maximum=5000)
+            if not isinstance(pid, str) or not pid.strip() or ":" in pid:
+                self.error(filename, item_where + ".id", "expected a bare path id")
+            elif f"{lake}:{pid}" in places:
+                self.error(filename, item_where + ".id", f"duplicate place {pid!r} on {lake}")
+            else:
+                places[f"{lake}:{pid}"] = ("path", item)
 
     def quests(self, docs, refs):
         """V1-31: quests.json rows (steps, requires, rewards, lines) and each cat's greetings and letters."""
@@ -1786,6 +1889,30 @@ class _ContentV2Validator:
                         stack = []
                         break
                     stack.append((target, path + (target,)))
+
+    def quest_items(self, docs, dishes):
+        """B2: quest_items.json, the satchel's story things. Each has an icon, a name and a one-line
+        description, the UI strings ui.item.<id>.name and .desc (C0 §4). A gift cooked at the stove
+        names its dish (`made_from`)."""
+        from .uistrings import ui_limit
+        filename = "quest_items.json"
+        self.root(docs, filename, {"schema_version", "items"})
+        items = self.table(docs, filename, "items", {"id", "icon", "name", "desc"}, {"made_from"})
+        for iid, row, where in self.rows(filename, "items"):
+            if isinstance(iid, str) and not re.fullmatch(r"[a-z][a-z0-9_]*", iid):
+                self.error(filename, where + ".id", "expected a lowercase item id")
+            elif isinstance(iid, str) and iid in dishes:
+                self.error(filename, where + ".id", "a dish id; a cooked gift is carried by its dish id")
+            self.enum(filename, where + ".icon", row.get("icon"), QUEST_ITEM_ICONS)
+            for key in ("name", "desc"):
+                text = row.get(key)
+                self.text(filename, f"{where}.{key}", text)
+                limit = ui_limit(f"ui.item.{iid}.{key}")
+                if isinstance(text, str) and len(text) > limit:
+                    self.error(filename, f"{where}.{key}", f"{len(text)} characters, over the UI limit of {limit}")
+            if "made_from" in row:
+                self.enum(filename, where + ".made_from", row["made_from"], dishes)
+        return items
 
     def keepsakes_and_ripples(self, docs, roster):
         """V1-32: ripples.json (Ripples 11-44) and keepsakes.json (ks_<cat>), which rewards name."""
@@ -1929,8 +2056,19 @@ class _ContentV2Validator:
                     self.error(filename, task_where + ".lines", "expected brief, done or after")
                     continue
                 for stage, text in lines.items():
-                    if self.enum(filename, task_where + ".lines", stage, TASK_LINE_STAGES):
+                    if not self.enum(filename, task_where + ".lines", stage, TASK_LINE_STAGES):
+                        continue
+                    if stage != "ask":
                         self.bubbles(filename, f"{task_where}.lines.{stage}", text, facts=True)
+                        continue
+                    asked = (task.get("objective") or {}).get("npc_ids")
+                    if not isinstance(text, dict) or not isinstance(asked, list):
+                        self.error(filename, task_where + ".lines.ask", "expected an answer for each of npc_ids")
+                        continue
+                    for who, answer in text.items():
+                        if who not in asked:
+                            self.error(filename, f"{task_where}.lines.ask.{who}", "is not one of npc_ids")
+                        self.bubbles(filename, f"{task_where}.lines.ask.{who}", answer, facts=True)
 
     def ledger_owners(self, filename, rows, cats, refs, given):
         """B11: each V1.0 Ripple names its own cat, and a cat's Keepsake comes from one gift line or,
@@ -2044,6 +2182,8 @@ class _ContentV2Validator:
                 self.quest_zone(filename, f"{where}.zone_ids[{i}]", zone, refs, referenced)
         if "area_id" in step:
             self.quest_place(filename, where + ".area_id", step["area_id"], "area", refs, referenced)
+        if "waypoint_id" in step:
+            self.quest_place(filename, where + ".waypoint_id", step["waypoint_id"], "waypoint", refs, referenced)
         if "area_ids" in step:
             for i, area in enumerate(ids("area_ids")):
                 self.quest_place(filename, f"{where}.area_ids[{i}]", area, "area", refs, referenced)
@@ -2062,6 +2202,8 @@ class _ContentV2Validator:
             self.enum(filename, where + ".bait_id", step["bait_id"], refs.baits)
         for key in ("in_cold_band", "any", "distinct"):
             literal_true(key)
+        if "max_speed" in step:
+            self.number(filename, where + ".max_speed", step["max_speed"], minimum=0.1, maximum=0.9)
 
         if kind in ("line_set", "line_scout", "line_check", "line_scout_check"):
             if not {"zone_id", "area_id"} & step.keys():
@@ -2077,11 +2219,38 @@ class _ContentV2Validator:
                     self.error(filename, where + ".hook_count", "does not match line tier")
             # Without a soak time, any check of the line after the set counts (V1-33).
             positive("active_soak_game_minutes", maximum=1440)
+            if "depth_ft" in step:
+                band = step["depth_ft"]
+                if not (isinstance(band, list) and len(band) == 2
+                        and all(type(v) in (int, float) and math.isfinite(v) and 0 <= v <= 500 for v in band)
+                        and band[0] < band[1]):
+                    self.error(filename, where + ".depth_ft", "expected [min, max] feet, min below max")
         elif kind == "anchor_idle":
-            needs("zone_id", "continuous_game_minutes")
+            one_of("zone_id", "area_id", "waypoint_id")
+            one_of("continuous_game_minutes", "minutes")
             positive("continuous_game_minutes", maximum=1440)
+            observe = sorted(step.keys() & {"area_id", "waypoint_id", "windows", "weather", "beat"})
+            if observe and "minutes" not in step:
+                # B5: only an observe wait (minutes, paused not reset by drifting) has these.
+                self.error(filename, where + "." + observe[0], "an observe wait counts minutes")
+            if "minutes" in step:
+                self.number(filename, where + ".minutes", step["minutes"], integer=True, minimum=10,
+                            maximum=240)
+            if "weather" in step:
+                states = step["weather"] if isinstance(step["weather"], list) else [step["weather"]]
+                if not states or len(set(map(str, states))) != len(states):
+                    self.error(filename, where + ".weather", "expected a weather or unique weathers")
+                for i, weather in enumerate(states):
+                    self.enum(filename, f"{where}.weather[{i}]", weather, WEATHER_STATES)
+            if "beat" in step:
+                self.enum(filename, where + ".beat", step["beat"], OBSERVE_BEATS)
         elif kind == "scout_report":
             one_of("zone_id", "waypoint_ids", "lake_id")
+            if "grants" in step:
+                # B3 retrieve: Bot brings the thing up at each listed mark, once a mark.
+                if "waypoint_ids" not in step:
+                    self.error(filename, where + ".grants", "a retrieve needs waypoint_ids")
+                self.item_counts(filename, where + ".grants", step["grants"], refs.quest_items)
         elif kind == "fish_livewell":
             needs("zone_id", "species_id")
             if "species_id" in step:
@@ -2108,6 +2277,7 @@ class _ContentV2Validator:
                 self.enum(filename, where + ".tag", step["tag"], _SPECIES_TAGS)
             positive("count", integer=True, maximum=50)
             positive("min_lb", maximum=500)
+            positive("min_soak_minutes", integer=True, maximum=1440)
             if "time_band" in step:
                 self.enum(filename, where + ".time_band", step["time_band"], TIME_BANDS)
             if (isinstance(step.get("species_ids"), list) and type(step.get("count")) is int
@@ -2127,6 +2297,14 @@ class _ContentV2Validator:
                             if isinstance(row.get("lakes"), list) and step["lake_id"] in row["lakes"])
             if scope is not None and type(step.get("count")) is int and step["count"] > scope:
                 self.error(filename, where + ".count", f"more entries than the {scope} species in scope")
+        elif kind == "lines_out":
+            needs("lake_id")
+            if "max" in step and not (type(step["max"]) is int and 0 <= step["max"] <= 10):
+                self.error(filename, where + ".max", "expected a whole number of lines from 0 to 10")
+        elif kind == "cook_bait":
+            needs("bait_id")
+            if step.get("bait_id") in refs.baits and "recipe" not in refs.baits[step["bait_id"]]:
+                self.error(filename, where + ".bait_id", "is not a recipe bait")
         elif kind == "cook_dish":
             one_of("dish_id", "any")
             if "dish_id" in step:
@@ -2148,14 +2326,68 @@ class _ContentV2Validator:
             needs("zone_id", "cues")
             positive("cues", integer=True, maximum=3)
         elif kind == "talk_to":
-            needs("npc_id")
-            self.enum(filename, where + ".npc_id", step.get("npc_id"), refs.roster)
+            one_of("npc_id", "npc_ids")
+            if "npc_id" in step:
+                self.enum(filename, where + ".npc_id", step.get("npc_id"), refs.roster)
+            if "npc_ids" in step:
+                asked = [self.enum(filename, f"{where}.npc_ids[{i}]", npc, refs.roster)
+                         for i, npc in enumerate(ids("npc_ids", minimum=2))]
+                needs("count")
+                if "count" in step:
+                    self.number(filename, where + ".count", step["count"], integer=True, minimum=1,
+                                maximum=max(1, len(asked)))
+                for key in sorted(step.keys() & {"distinct_days", "grants", "consumes"}):
+                    self.error(filename, where + "." + key, "an ask-around only asks")
+            elif "count" in step:
+                self.error(filename, where + ".count", "a count needs npc_ids")
             if "distinct_days" in step:
                 self.number(filename, where + ".distinct_days", step["distinct_days"], integer=True,
                             minimum=2, maximum=7)
+            # B2: fetch grants quest items; deliver consumes them, or a dish cooked as a gift; trade does both.
+            for key, pool in (("grants", refs.quest_items), ("consumes", {**refs.quest_items, **refs.dishes})):
+                if key in step:
+                    self.item_counts(filename, f"{where}.{key}", step[key], pool)
         elif kind == "attend_event":
             needs("lake_id", "event")
             self.enum(filename, where + ".event", step.get("event"), QUEST_EVENTS)
+            if "bring" in step and step["bring"] != "dish_any":
+                self.enum(filename, where + ".bring", step["bring"], refs.dishes)
+            gathering = ("place", "window", "host", "beat")
+            if step.get("event") == "gathering":
+                needs("place", "window", "host")
+                if "place" in step and step["place"] != f"{step.get('lake_id')}:landing":
+                    self.error(filename, where + ".place", "a gathering is held at its lake's landing")
+                if "window" in step:
+                    self.clock_window(filename, where + ".window", step["window"])
+                if "host" in step:
+                    self.enum(filename, where + ".host", step["host"], refs.roster)
+                if "beat" in step:
+                    self.enum(filename, where + ".beat", step["beat"], GATHERING_BEATS)
+            else:
+                for key in sorted(step.keys() & set(gathering)):
+                    self.error(filename, where + "." + key, "only a gathering has this")
+        elif kind == "show_fish":
+            needs("npc_id")
+            self.enum(filename, where + ".npc_id", step.get("npc_id"), refs.roster)
+            one_of("species_id", "group", "any")
+            if "species_id" in step:
+                self.enum(filename, where + ".species_id", step["species_id"],
+                          set(refs.species) | set(refs.legendaries))
+            if "group" in step:
+                self.enum(filename, where + ".group", step["group"], _SPECIES_FOODS - {"none"})
+            literal_true("give")
+        elif kind == "release_fish":
+            needs("zone_id")
+        elif kind == "place":
+            # B4: one of the item at each mark, set from the satchel with the interact prompt.
+            needs("item_id", "waypoint_ids")
+            if self.enum(filename, where + ".item_id", step.get("item_id"), refs.quest_items) and (
+                    step["item_id"] not in PLACE_PROMPTS):
+                self.error(filename, where + ".item_id", "has no place prompt (ui.place.*)")
+            for i, window in enumerate(step.get("windows") or ()):
+                if isinstance(window, list) and window and type(window[0]) is int and not (
+                        PLACE_WINDOW_EARLIEST <= window[0] < 1440):
+                    self.error(filename, f"{where}.windows[{i}]", "a place window starts after dark (18:00)")
 
     def quest_reward(self, filename, where, reward, kind, giver, refs, given, qid):
         if not isinstance(reward, dict):
@@ -2195,6 +2427,8 @@ class _ContentV2Validator:
             self.id_list(filename, where + ".dish_cards", reward["dish_cards"], refs.dishes)
         if "items" in reward:
             self.reward_items(filename, where + ".items", reward["items"], refs)
+        if "quest_items" in reward:
+            self.item_counts(filename, where + ".quest_items", reward["quest_items"], refs.quest_items)
         if "shells" in reward:
             self.id_list(filename, where + ".shells", reward["shells"], set(refs.shells) - {"tin"})
         if "tools" in reward:
@@ -2214,6 +2448,16 @@ class _ContentV2Validator:
         if kind == "host":
             for key in sorted(reward.keys() - {"cash"}):
                 self.error(filename, where + "." + key, "host errands pay cash only (02 §12.1)")
+
+    def item_counts(self, filename, where, value, pool):
+        """{item id: count} of quest items (B2), each from `pool`."""
+        if not isinstance(value, dict) or not value:
+            self.error(filename, where, "expected an object of item ids to counts")
+            return
+        for item_id, count in value.items():
+            if item_id not in pool:
+                self.error(filename, f"{where}.{item_id}", f"unknown quest item {item_id!r}")
+            self.number(filename, f"{where}.{item_id}", count, integer=True, minimum=1, maximum=9)
 
     def reward_items(self, filename, where, items, refs):
         if not isinstance(items, dict) or not items:
@@ -2783,6 +3027,7 @@ def merge_quests_v2(content: NarrativeContent, gameplay: GameplayContent) -> Nar
     content.ripples = deepcopy(gameplay.ripples)
     content.keepsakes = deepcopy(gameplay.keepsakes)
     content.scenes = deepcopy(gameplay.scenes)
+    content.quest_items = deepcopy(gameplay.quest_items)
     for qid, row in gameplay.quests.items():
         quest = deepcopy(row)
         if "lines" in row:

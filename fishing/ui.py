@@ -451,7 +451,20 @@ def _task_journal(state, content, quest, progress) -> dict:
             cats.append(npc)
     favors = " · ".join(f"{content.name(npc)} {'%d/%d' % favors_done(state, content, npc)}" for npc in cats)
     return {"checklist": ["✓ " + row["journal"] for row in done], "objective": objective, "progress": text,
-            "favors": f"{ui_text('ui.journal.favors')}: {favors}" if favors else ""}
+            "favors": f"{ui_text('ui.journal.favors')}: {favors}" if favors else "",
+            "satchel": _satchel_strip(state, content, quest["id"]) if progress.status == "active" else []}
+
+
+def _satchel_strip(state, content, quest_id) -> list[str]:
+    """B2: the Satchel strip for an active quest: each item's name and one-line description."""
+    from . import satchel
+    from .uistrings import ui_text
+    rows = []
+    for item_id, count in satchel.quest_items(state, quest_id):
+        item = content.quest_items.get(item_id) or {}
+        label = satchel.name(content, item_id) + (f" ×{count}" if count > 1 else "")
+        rows.append(f"{label} — {item['desc']}" if item.get("desc") else label)
+    return [ui_text("ui.satchel.title")] + (rows or [ui_text("ui.satchel.empty")])
 
 
 def _v2_journal_details(state, content, quest_id: str) -> dict:
@@ -481,8 +494,8 @@ def _v2_journal_details(state, content, quest_id: str) -> dict:
         places = place_progress(quest, progress)
         if places:
             text += f" {places}."
-        if step is not None and step["type"] == "talk_to":
-            needed = step["npc_id"]
+        if step is not None and step["type"] in ("talk_to", "show_fish"):
+            needed = step.get("npc_id")  # an ask-around (B10) names several cats, and none in particular
     elif progress.status == "ready":
         text = "Ready to turn in, to the giver or at the landing."
         needed = quest["giver_id"]
@@ -692,6 +705,14 @@ class UIState:
     # V1-34 Settle In: whether the Skipper is settling, and the HUD's prompt for it.
     settling: bool = False
     settle_prompt: str = ""
+    # B4: the hail key's prompt at a mark where a satchel item can be set ("{key}  Hang the birdhouse").
+    place_prompt: str = ""
+    # B1: a release task is open where the boat is (the livewell's "Release here"), and the
+    # "Show fish" picker: the cat, the livewell indices it lists, and the row in focus.
+    release_here: bool = False
+    show_npc: str = ""
+    show_rows: list = field(default_factory=list)
+    show_i: int = 0
     credits_s: float = 0.0  # real seconds the credits have shown
     # V1-35 staging: the fade and letterbox over a story scene, and how far the credits have risen.
     stage_fx: dict | None = None
@@ -1113,6 +1134,8 @@ class UI:
             self._journal(frame, state, ui)
         elif mode == "well":
             self._well(frame, state, ui)
+        elif mode == "show_fish":
+            self._show_picker(frame, state, ui)
         elif mode == "pause":
             self._pause(frame, state, ui)
         elif mode == "settings":
@@ -1867,8 +1890,13 @@ class UI:
         else:
             power = "ENGINE OFF" if not state.engine_on else "THROTTLE"
         throttle = f"{power}  IDLE" if gear=="IDLE" else f"{power}  {gear} {percent}%"
-        self._text(frame,throttle,rx+16,m+int(111*unit),small,
-                   DIM if gear=="IDLE" else GOLD,False,"sans")
+        used = self._text(frame,throttle,rx+16,m+int(111*unit),small,
+                          DIM if gear=="IDLE" else GOLD,False,"sans")
+        if state.slow_on_purpose():
+            # B9: a tortoise by the throttle while a slow task's distance or buoys count.
+            r = max(4, int(6 * unit))
+            self._shape(frame, "tortoise", rx + 16 + used + r * 2, m + int(111 * unit) + self.cell(small)[1] // 2,
+                        r, GOLD)
         if state.boat_id=="rowboat":
             power = (f"BATTERY  {state.rowboat_battery_kwh:.1f} / {ROWBOAT_BATTERY_KWH:.0f} kWh"
                      if state.rowboat_trolling_motor else "ROW POWER  OARS READY")
@@ -1929,10 +1957,11 @@ class UI:
         if not interactions:
             return
         npc = nearby_npc(state)
-        if npc is None and ui.settle_prompt:
-            # Settle In (V1-34) uses the hail key while no cat is in range.
+        if npc is None and (ui.settle_prompt or ui.place_prompt):
+            # Settle In (V1-34) and setting a quest item at its mark (B4) use the hail key while no
+            # cat is in range.
             hail = "RB" if ui.input_device == "gamepad" else _glyph(bindings["hail"])
-            label = ui.settle_prompt.replace("{key}", hail)
+            label = (ui.settle_prompt or ui.place_prompt).replace("{key}", hail)
             px, py = m, bottom - max(map_h, stat_h + lines_h) - 34 - 8
             self._panel(frame, px, py, self._measure(label, small) + 32, 34)
             self._hud_rects.append((px, py, self._measure(label, small) + 32, 34))
@@ -2592,7 +2621,7 @@ class UI:
                 self._dot(frame, x - 5 + k * 3, y, 1, color)
 
     def _shape(self, frame, shape, x, y, r, rgb):
-        """A small shape (square, cross, disc, diamond, diamond ring, triangle or fish)
+        """A small shape (square, cross, disc, diamond, diamond ring, triangle, fish or tortoise)
         with a dark edge, so it reads on pale and dark chart paper alike."""
         h, w = frame.shape[:2]
         cx, cy = int(x), int(y)
@@ -2616,6 +2645,13 @@ class UI:
                 return body | (tail & ~fork)
             if shape == "triangle":
                 return (yy <= size) & (yy >= -size) & (np.abs(xx) * 2 <= yy + size)
+            if shape == "tortoise":
+                # A domed shell, a head to the right and two stubby legs (B9's slow-task mark).
+                shell = (yy <= size * 0.25) & ((xx / max(1.0, size * 0.8)) ** 2
+                                                + ((yy - size * 0.25) / max(1.0, size * 0.75)) ** 2 <= 1.0)
+                head = (xx - size * 0.9) ** 2 + (yy - size * 0.05) ** 2 <= (size * 0.28) ** 2 + 0.5
+                legs = (yy > size * 0.25) & (yy <= size * 0.6) & (np.abs(np.abs(xx) - size * 0.45) <= size * 0.15 + 0.5)
+                return shell | head | legs
             raise ValueError(shape)
 
         edge, body = mask_for(r + 1), mask_for(r)
@@ -3323,8 +3359,44 @@ class UI:
             label = "Unmark" if rows[ui.well_i].treasured else "Treasure"
             self._pointer_button(frame, ui, label,
                                  (x + pw - m - 194, foot_y - 3, 110, self.cell(small)[1] + 8), "treasure")
+            if ui.release_here:
+                # B1: an open release task here. The set-line key (X on a pad) lets the fish go.
+                from .uistrings import ui_text
+                key = "X" if ui.input_device == "gamepad" else "F"
+                label = f"{key}  {ui_text('ui.livewell.release_here')}"
+                bw, bh = self._measure(label, small, "sans") + 24, self.cell(small)[1] + 8
+                # On its own row above the footer, right-aligned with the buttons below.
+                self._pointer_button(frame, ui, label, (x + pw - m - bw, foot_y - 3 - bh - 6, bw, bh), "release")
         self._pointer_button(frame, ui, "Close", (x + pw - m - 76, foot_y - 3, 76,
                                                  self.cell(small)[1] + 8))
+
+    def _show_picker(self, frame, state, ui: UIState):
+        """B1: the livewell fish a cat would look at (the well's rows, filtered); Enter shows one."""
+        h, w = frame.shape[:2]
+        pw, ph = int(w * 0.48), int(h * 0.5)
+        x, y = (w - pw) // 2, (h - ph) // 2
+        self._panel(frame, x, y, pw, ph, 0.96)
+        head, body, small = (self._size(frame, key) for key in ("head", "body", "small"))
+        m = 16
+        from .uistrings import ui_text
+        self._text(frame, ui_text("ui.hail.show_fish"), x + m, y + 12, head, INK)
+        rows = [i for i in ui.show_rows if 0 <= i < len(state.well)]
+        ui.show_i = _clamp(ui.show_i, max(1, len(rows)))
+        ch = self.cell(body)[1]
+        top = y + 24 + self.cell(head)[1]
+        for n, index in enumerate(rows[:max(1, (ph - (top - y) - 44) // (ch + 2))]):
+            catch = state.well[index]
+            sp = SPECIES_BY_ID.get(catch.species)
+            name = sp.name if sp is not None else catch.species.replace("_", " ").title()
+            label = f"{weight_string(catch.weight)} {name}, {quality_name(catch.quality)}"
+            color = GOLD if n == ui.show_i else INK
+            ry = top + n * (ch + 2)
+            if n == ui.show_i:
+                self._fill(frame, x + 8, ry - 1, pw - 16, ch + 2, (46, 42, 28), 0.85)
+            self._text(frame, self._trim(label, body, pw - m * 2), x + m, ry, body, color, shadow=False)
+            ui.pointer.add((x + 8, ry - 1, pw - 16, ch + 2), "show_pick", "show_i", n)
+        foot_y = y + ph - self.cell(small)[1] - 12
+        self._pointer_button(frame, ui, "Close", (x + pw - m - 76, foot_y - 3, 76, self.cell(small)[1] + 8))
 
     def _pause(self, frame, state, ui: UIState):
         h, w = frame.shape[:2]

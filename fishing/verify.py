@@ -584,6 +584,16 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
     state.light = state.finder = True
     state.well_tier = 2
     state.toasts.clear()
+    # Expansion (E §8): every placed prop on the first lake, beside its standing ones, and the
+    # scripted beats played one after another through the run, the concert light among them.
+    from . import beats, placing
+    from .content import GATHERING_BEATS, OBSERVE_BEATS
+    from .lakes import waypoints as lake_waypoints
+    from .questprops import PLACED
+    marks = [f"{world.id}:{row['id']}" for row in lake_waypoints(world.id)]
+    for ref, item_id in zip(marks, PLACED):
+        placing.put(state, ref, item_id)
+    beat_cycle = OBSERVE_BEATS + GATHERING_BEATS
     panel = UIState(mode="play",has_save=True)
     try:
         graphics_checks(renderer,world)
@@ -604,7 +614,8 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
         coverage = {name:set() for name in ("modes", "lake_boat_pairs", "shop_tabs",
                                            "help_pages", "fish_journal", "quest_journal", "book_tabs",
                                            "dialogue_givers", "dialogue_statuses", "fish_cards",
-                                           "cat_models", "weather_states", "legendary_scenes")}
+                                           "cat_models", "weather_states", "legendary_scenes",
+                                           "beats")}
 
         # Every fish card, legendaries included, painted once outside the frame loop.
         # The haul mesh for each is built too, so the fish memory estimate has real meshes.
@@ -667,6 +678,10 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                 state.game_minutes = weather_plan[lake_id][slot][1]
             state.speed = 1.8
             state.anchored = False
+            if i % 120 == 0:  # a new beat every four seconds, so each is drawn on some lake
+                beat_id = beat_cycle[(i // 120) % len(beat_cycle)]
+                if beats.play(state, beat_id, {}):
+                    coverage["beats"].add(beat_id)
             panel.mode = mode_cycle[(i//20)%len(mode_cycle)]
             # Advance within each mode independently. Coupling selectors to
             # the outer frame block silently skipped half of the old menus.
@@ -745,7 +760,8 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                              "book_tabs":len(BOOK_TABS),
                              "dialogue_givers":len(QUEST_IDS), "dialogue_statuses":4,
                              "fish_cards":len(scope_fish_ids()), "cat_models":cat_models,
-                             "weather_states":len(WEATHER_STATES), "legendary_scenes":1}
+                             "weather_states":len(WEATHER_STATES), "legendary_scenes":1,
+                             "beats":len(beat_cycle)}
         coverage_complete = all(len(coverage[name])==count for name,count in expected_coverage.items())
         if frames>=1200 and not coverage_complete:
             counts = {name:len(values) for name,values in coverage.items()}

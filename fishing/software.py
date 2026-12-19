@@ -339,6 +339,8 @@ class SoftwareRenderer:
 
         self._sprites(cam, state, light)
         self._faces(cam, world.faces, light, boat=False)
+        from .questprops import state_faces
+        self._faces(cam, state_faces(state, world, light), light, boat=False)  # B3/B4: what the save set
         self._actors(cam, state, light)
         self._faces(cam, self._hull_faces(cam, state), light, boat=True)
         if cam.boat is None:

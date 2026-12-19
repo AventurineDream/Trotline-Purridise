@@ -660,6 +660,9 @@ class BookView:
         if detail.get("favors"):
             values["favors"] = detail["favors"]
             first += ("favors",)
+        if detail.get("satchel"):
+            values["satchel"] = "\n".join(detail["satchel"])  # B2: the active quest's Satchel strip
+            first += ("satchel",)
         rest = ("bot", "guardian", "reminder")
         groups = (first + rest,) if compact else (first, rest)
         lines = [[line for key in group for line in self.lines(values[key], width)]

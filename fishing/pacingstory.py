@@ -178,10 +178,15 @@ def estimate(objective, ctx):
         start = (windows[index][0] - 360) % 1440  # clock minutes to minutes after 06:00
         return float((start - ctx["clock"] % 1440) % 1440)
 
-    if kind == "talk_to":
-        place_xy = world_anchor(world, objective.get("npc_id"))
-        if place_xy is not None:
-            ctx["stops"].append(place_xy)
+    if kind == "release_fish":
+        return there_and_back(objective.get("zone_id")), MENU_S, 0.0, 0.0
+    if kind in ("talk_to", "show_fish"):
+        # An ask-around (B10) stops at as many of its cats as it counts.
+        who = [objective.get("npc_id")] if "npc_id" in objective else list(objective.get("npc_ids") or ())
+        for npc_id in who[:int(objective.get("count", 1))]:
+            place_xy = world_anchor(world, npc_id)
+            if place_xy is not None:
+                ctx["stops"].append(place_xy)
         return 0.0, 0.0, 0.0, max(0, int(objective.get("distinct_days", 1)) - 1) * 1440.0
     if kind == "line_set":
         return there_and_back(objective.get("area_id") or f"{lake}:landing"), MENU_S, 0.0, 0.0
@@ -201,7 +206,16 @@ def estimate(objective, ctx):
         there_and_back(objective.get("zone_id"))
         return float(objective.get("distance_m", 200)) / speed, 0.0, 0.0, 0.0
     if kind == "anchor_idle":
-        return there_and_back(objective.get("zone_id")), 0.0, float(objective.get("continuous_game_minutes", 60)), 0.0
+        ref = objective.get("zone_id") or objective.get("area_id") or objective.get("waypoint_id")
+        if "minutes" not in objective:
+            return there_and_back(ref), 0.0, float(objective.get("continuous_game_minutes", 60)), 0.0
+        # B5 observe: wait for the window, then for the weather, then sit the minutes out.
+        wait = window_wait(objective.get("windows"), 0)
+        weather = objective.get("weather")
+        if weather is not None:
+            states = weather if isinstance(weather, list) else [weather]
+            wait = max(wait, min(_weather_wait(ctx["weather_seed"], lake, ctx["clock"], state) for state in states))
+        return there_and_back(ref), 0.0, float(objective["minutes"]), wait
     if kind == "catnap":
         return there_and_back(objective.get("zone_id") or f"{lake}:landing"), 3.0, 120.0, 0.0
     if kind in ("catch_species", "fish_livewell"):
@@ -222,10 +236,17 @@ def estimate(objective, ctx):
         count = int(objective.get("count", 1))
         per_day = max(0.5, ctx["new_species_per_day"])
         return 0.0, 0.0, 0.0, 1440.0 * max(0.0, count - ctx["identified"]) / per_day
-    if kind in ("cook_dish", "tool_use"):
+    if kind in ("cook_dish", "cook_bait", "tool_use", "lines_out"):
         return 0.0, 2 * MENU_S, 0.0, 0.0
     if kind == "attend_event":
-        return 0.0, 30.0, 0.0, 1440.0 * 3.5  # a cookout comes round once a week
+        cook = 2 * MENU_S if "bring" in objective else 0.0  # B13: a dish to cook and carry
+        if objective.get("event") == "gathering":
+            return 0.0, 30.0 + cook, 0.0, window_wait([objective["window"]], 0)  # daily, in its window
+        return 0.0, 30.0 + cook, 0.0, 1440.0 * 3.5  # a cookout comes round once a week
+    if kind == "place":
+        # B4: a stop at each mark and a key press there; a window waits for dark.
+        refs = objective.get("waypoint_ids") or []
+        return through(refs), 5.0 * len(refs), 0.0, window_wait(objective.get("windows"), 0)
     if kind == "settle":
         return 0.0, 45.0 + 40.0, 0.0, 0.0
     return 0.0, 30.0, 0.0, 0.0

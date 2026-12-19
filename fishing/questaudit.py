@@ -5,7 +5,7 @@ only shows across rows, or needs the lakes' geometry, so it is never run at impo
 it, and so does `python -m fishing.content`.
 
 - **No soft-locks.** Every task can be finished from any save, at any boat, within 3 game days:
-  1. every waypoint and area a step names is in water;
+  1. every waypoint, area and path a step names is in water;
   2. every `weather` a step waits for has a planner guarantee (a daily reservation);
   3. every bait a step needs is granted earlier in the quest, or sold (or cooked from what is
      sold) at that lake or an earlier one;
@@ -57,7 +57,7 @@ def _tasks(qid, definition):
 
 
 def _step_lake(step, default):
-    for key in ("lake_id", "zone_id", "area_id"):
+    for key in ("lake_id", "zone_id", "area_id", "waypoint_id"):
         value = step.get(key)
         if isinstance(value, str):
             return value.partition(":")[0]
@@ -94,47 +94,81 @@ def _samples(row):
 def _in_water(world, kind, row):
     if kind == "waypoint":
         return bool(world.depth(row["x"], row["z"]) > 0)
+    if kind == "path":
+        return all(world.navigable(x, z) for x, z in path_samples(row))
     return any(bool(world.depth(x, z) > 0) for x, z in _samples(row))
 
 
-def water_problems(quests, place=None, world=None) -> list[str]:
-    """Check 1: every waypoint and area a step names exists and is in water."""
+def path_samples(row, step=4.0):
+    """Points along every segment of a path, `step` metres apart, ends included (C2)."""
+    out = []
+    points = row["points"]
+    for (x0, z0), (x1, z1) in zip(points, points[1:]):
+        n = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / step))
+        out += [(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) for i in range(n)]
+    return out + [tuple(points[-1])]
+
+
+def water_problems(quests, place=None, world=None, path=None) -> list[str]:
+    """Check 1: every waypoint, area and path a step names exists and is in water; a path's
+    every segment stays on water the boat can sail (B §4, C2)."""
     if place is None:
         from .lakes import place
+    if path is None:
+        from .lakes import path
     world = world or _world
     problems = []
     for qid, definition in quests.items():
         for task_id, task in _tasks(qid, definition):
             for step in _steps(task.get("objective")):
                 refs = list(step.get("waypoint_ids") or []) + list(step.get("area_ids") or [])
-                refs += [step["area_id"]] if "area_id" in step else []
+                refs += [step[key] for key in ("area_id", "waypoint_id") if key in step]
                 for ref in refs:
                     found = place(ref)
                     if found is None:
                         problems.append(f"{task_id}: {ref} is not a place")
                     elif not _in_water(world(ref.partition(":")[0]), *found):
                         problems.append(f"{task_id}: {ref} is not in water")
+                if "path_id" in step:
+                    ref = step["path_id"]
+                    row = path(ref)
+                    if row is None:
+                        problems.append(f"{task_id}: {ref} is not a path")
+                    elif not _in_water(world(ref.partition(":")[0]), "path", row):
+                        problems.append(f"{task_id}: {ref} leaves open water")
     return problems
 
 
 # --- 2. Weather has a planner guarantee ---------------------------------------------------------
 
-def _guaranteed(reservations, lake, weather, then=None):
-    """A daily reservation on `lake` that is always `weather`; with `then`, one that is always
-    `then` starting the hour it ends, so the change itself comes every day."""
+def _clock_minutes(start, end) -> set:
+    """The clock minutes of a window [start, end), which may run past midnight."""
+    return set(range(start, end)) if start < end else set(range(start, 1440)) | set(range(0, end))
+
+
+def _guaranteed(reservations, lake, weather, then=None, windows=None):
+    """A daily reservation on `lake` that brings `weather` within any 3 game days (a slot of up
+    to three weathers takes turns, calendar._rotated) and, with `windows`, inside one of them;
+    with `then`, one that is always `then` starting the hour it ends, so the change itself
+    comes every day."""
+    wanted = set().union(*(_clock_minutes(*window) for window in windows)) if windows else None
     for row in reservations:
-        if row.lake != lake or tuple(row.weathers) != (weather,):
+        if row.lake != lake or weather not in row.weathers or len(row.weathers) > 3:
+            continue
+        if wanted is not None and not wanted & _clock_minutes(row.start_hour * 60, row.end_hour * 60 % 1440 or 1440):
             continue
         if then is None:
             return True
-        if any(other.lake == lake and tuple(other.weathers) == (then,)
-               and other.start_hour % 24 == row.end_hour % 24 for other in reservations):
+        if len(row.weathers) == 1 and any(other.lake == lake and tuple(other.weathers) == (then,)
+                                          and other.start_hour % 24 == row.end_hour % 24 for other in reservations):
             return True
     return False
 
 
 def weather_problems(quests, reservations=None) -> list[str]:
-    """Check 2: every weather a step waits for comes round within 3 game days, whatever the seed."""
+    """Check 2: every weather a step waits for comes round within 3 game days, whatever the seed:
+    a wait for a weather, or for one weather turning to another, and an observe step's weather
+    inside its windows (B5)."""
     if reservations is None:
         from .data import WEATHER_RESERVATIONS as reservations
     problems = []
@@ -144,8 +178,12 @@ def weather_problems(quests, reservations=None) -> list[str]:
                 if "weather" not in step:
                     continue
                 lake = _step_lake(step, definition.get("lake_id"))
-                if not _guaranteed(reservations, lake, step["weather"], step.get("then_weather")):
-                    change = step["weather"] + (f" then {step['then_weather']}" if "then_weather" in step else "")
+                states = step["weather"] if isinstance(step["weather"], list) else [step["weather"]]
+                windows = step.get("windows") if step.get("type") == "anchor_idle" else None
+                if not any(_guaranteed(reservations, lake, state, step.get("then_weather"), windows)
+                           for state in states):
+                    change = " or ".join(map(str, states)) + (
+                        f" then {step['then_weather']}" if "then_weather" in step else "")
                     problems.append(f"{task_id}: {change} on {lake} has no planner guarantee")
     return problems
 
@@ -181,9 +219,10 @@ def _rewards(definition):
     return rewards + [task.get("reward") or {} for _task_id, task in _tasks(definition.get("id"), definition)]
 
 
-def item_problems(quests, cats, baits=None, recipes=None, pantry=None) -> list[str]:
+def item_problems(quests, cats, baits=None, recipes=None, pantry=None, items=None) -> list[str]:
     """Check 3: a step's bait is sold (or cooked from what is sold) at that lake or an earlier one,
-    or the quest hands it over before the step."""
+    or the quest hands it over before the step. A quest item (B2) a step hands over or places is
+    granted earlier in the same quest, or cooked at the stove when it's wanted."""
     if baits is None:
         from .data import BAIT_BY_ID as baits
     if recipes is None:
@@ -224,6 +263,41 @@ def item_problems(quests, cats, baits=None, recipes=None, pantry=None) -> list[s
             reward = task.get("reward") or {}
             granted |= set(reward.get("items") or {})
             known |= set(reward.get("recipes") or ())
+        problems += _quest_item_problems(qid, definition, items or {})
+    return problems
+
+
+def _step_items(step) -> tuple[dict, dict]:
+    """(what a step takes from the satchel, what it puts in) by item id (B2, B3, B4)."""
+    takes, gives = {}, dict(step.get("grants") or {})
+    if step.get("type") == "scout_report":
+        # A retrieve brings its grants up at each mark (B3).
+        marks = len(step.get("waypoint_ids") or ())
+        gives = {item_id: n * marks for item_id, n in gives.items()}
+    if step.get("type") == "talk_to":
+        takes = dict(step.get("consumes") or {})
+    elif step.get("type") == "place" and isinstance(step.get("item_id"), str):
+        takes = {step["item_id"]: len(step.get("waypoint_ids") or ())}
+    return takes, gives
+
+
+def _quest_item_problems(qid, definition, items) -> list[str]:
+    from .data import DISHES
+    cooked = set(DISHES) | {iid for iid, row in items.items() if row.get("made_from")}
+    have = dict((definition.get("on_accept") or {}).get("quest_items") or {})
+    problems = []
+    for task_id, task in _tasks(qid, definition):
+        for step in _steps(task.get("objective")):
+            takes, gives = _step_items(step)
+            for item_id, n in takes.items():
+                if item_id not in cooked and have.get(item_id, 0) < n:
+                    problems.append(f"{task_id}: hands over {n} {item_id} before the quest gives "
+                                    f"{have.get(item_id, 0)}")
+                have[item_id] = max(0, have.get(item_id, 0) - n)
+            for item_id, n in gives.items():
+                have[item_id] = have.get(item_id, 0) + n
+        for item_id, n in ((task.get("reward") or {}).get("quest_items") or {}).items():
+            have[item_id] = have.get(item_id, 0) + n
     return problems
 
 
@@ -241,8 +315,9 @@ def cast_problems(quests, cats) -> list[str]:
         for task_id, task in _tasks(qid, definition):
             if "tasks" in definition:
                 pins.append((task_id, task.get("npc_id")))
-            pins += [(task_id, step.get("npc_id")) for step in _steps(task.get("objective"))
-                     if step.get("type") == "talk_to"]
+            pins += [(task_id, npc_id) for step in _steps(task.get("objective"))
+                     if step.get("type") in ("talk_to", "show_fish")
+                     for npc_id in [step.get("npc_id")] + list(step.get("npc_ids") or ())]
         for where, npc_id in pins:
             if npc_id is None:
                 continue
@@ -287,11 +362,11 @@ def gift_problems(content) -> list[str]:
     return problems
 
 
-# Shipped before the expansion and retired by it (PR 5): Willow's mist and Marigold's drizzle on
-# Little Briar, and the fog lift that mq_crater_5.t1 absorbs once M10 extends the planner.
+# Problems the shipped content may still have, printed and not failed. M10 retired Willow's mist
+# and Marigold's drizzle (Briar's dawn slot now takes turns). The Crater fog lift stays open: a
+# daily clear hour at 04:00 would guarantee it, but takes chapter 4 under its 02 §1 band (Aven's
+# call; mq_crater_5.t1 replaces this step in PR 5).
 KNOWN_GAPS = frozenset({
-    "wc_willow_b.t1: mist on briar has no planner guarantee",
-    "wc_marigold_b.t1: drizzle on briar has no planner guarantee",
     "story_c4_s2.t1: fog then clear on crater has no planner guarantee",
 })
 
@@ -302,7 +377,8 @@ def audit(content=None) -> list[str]:
         from .content import load_content
         content = load_content()
     return (water_problems(content.quests) + weather_problems(content.quests)
-            + item_problems(content.quests, content.cats) + cast_problems(content.quests, content.cats)
+            + item_problems(content.quests, content.cats, items=getattr(content, "quest_items", {}))
+            + cast_problems(content.quests, content.cats)
             + gift_problems(content))
 
 
@@ -373,7 +449,10 @@ def strings(docs=None, content=None) -> list[dict]:
         for k, task in enumerate(row.get("tasks") or (), 1):
             who = name(task.get("npc_id") or giver)
             for stage in TASK_LINE_STAGES:
-                if stage in (task.get("lines") or {}):
+                if stage == "ask" and isinstance((task.get("lines") or {}).get("ask"), dict):
+                    for cat, answer in task["lines"]["ask"].items():  # B10: each listed cat's own answer
+                        node(f"{qid}.t{k}.ask.{cat}", answer, name(cat))
+                elif stage in (task.get("lines") or {}):
                     node(f"{qid}.t{k}.{stage}", task["lines"][stage], who)
             rows.append({"id": f"obj.{qid}.t{k}", "node": None, "file": "quests.json",
                          "speaker": "(journal)", "text": task.get("journal")})
@@ -399,9 +478,17 @@ def strings(docs=None, content=None) -> list[dict]:
                          "speaker": name(cat), "text": letter})
     for row in docs.get("scenes", []):
         node(row.get("id"), row.get("lines"), name(row.get("speaker_id")))
+    from .barks import BARKS
+    for string_id, text in BARKS.items():  # Bot's generic barks (C0 §1)
+        rows.append({"id": string_id, "node": None, "file": "barks.py", "speaker": "Bot",
+                     "text": text.removeprefix("Bot: ")})
     from .uistrings import UI_STRINGS
     for string_id, text in UI_STRINGS.items():
         rows.append({"id": string_id, "node": None, "file": "uistrings.py", "speaker": "(UI)", "text": text})
+    for item_id, item in getattr(content, "quest_items", {}).items():  # B2: a name and a description each
+        for key in ("name", "desc"):
+            rows.append({"id": f"ui.item.{item_id}.{key}", "node": None, "file": "quest_items.json",
+                         "speaker": "(UI)", "text": item.get(key)})
     for row in rows:
         text = row["text"] if isinstance(row["text"], str) else ""
         row["chars"] = len(text)

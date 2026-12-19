@@ -92,6 +92,17 @@ def place(ref: str) -> tuple[str, dict] | None:
     return None
 
 
+def path(ref: str) -> dict | None:
+    """A named path from lakes.json, by its "<lake>:<id>" reference (C2, M6): {id, points}."""
+    if not isinstance(ref, str):
+        return None
+    lake_id, _, path_id = ref.partition(":")
+    for row in (LAKES.get(lake_id) or {}).get("paths", ()):
+        if row["id"] == path_id:
+            return row
+    return None
+
+
 def waypoints(lake_id: str) -> tuple[dict, ...]:
     return tuple((LAKES.get(lake_id) or {}).get("waypoints", ()))
 
