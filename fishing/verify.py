@@ -230,6 +230,19 @@ def _stress_lines():
 # lake is a block of frames, and every boat gets a slice of its block.
 LAKE_ORDER = ("briar", "cedar", "flathead", "crater", "nebula")
 LEGENDARY_SCENE = "old_lantern"  # the legendary encounter the benchmark draws (V1-37)
+# A-QUEST-MAP's nine moving neighbors (C2, PR 3): (path, mode, cat). Each lake's block shares
+# its frames among that lake's runs, one cat out at a time, as in play.
+MOVING_RUNS = (
+    ("briar:marigold_swim", "follow", "marigold"),
+    ("briar:cinder_home", "lead", "master_cinder"),
+    ("cedar:kit_loop", "follow", "kit"),
+    ("cedar:kit_home", "lead", "kit"),
+    ("flathead:dakota_crossing", "follow", "dakota"),
+    ("crater:ignis_shallows", "follow", "ignis"),
+    ("nebula:astra_home", "lead", "astra_9"),
+    ("nebula:comet_stream", "race", "comet"),
+    ("nebula:twinkle_home", "lead", "twinkle"),
+)
 WEATHER_SPAN_HOURS = 168 * 12  # twelve forecast weeks; each lake reaches its weathers well inside this
 
 # 06 §7 budgets in MB, one per table row the benchmark estimates.
@@ -615,7 +628,8 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                                            "help_pages", "fish_journal", "quest_journal", "book_tabs",
                                            "dialogue_givers", "dialogue_statuses", "fish_cards",
                                            "cat_models", "weather_states", "legendary_scenes",
-                                           "beats")}
+                                           "beats", "moving")}
+        from . import moving
 
         # Every fish card, legendaries included, painted once outside the frame loop.
         # The haul mesh for each is built too, so the fish memory estimate has real meshes.
@@ -649,7 +663,22 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                 renderer = Renderer(world,render_width,render_height,software=software,
                                     output_size=(1440, 810))
                 ui = UI(text,world)
+            # A moving neighbor under way (C2): its boat posed where the run has it, its ribbon
+            # on the water. A run starts far enough along for the whole ribbon.
+            runs = [row for row in MOVING_RUNS if row[0].partition(":")[0] == world.id]
+            if runs:
+                path_id, move_mode, mover_id = runs[min(len(runs) - 1, (i % block) * len(runs) // block)]
+                run = state.moving if isinstance(state.moving, dict) else None
+                if run is None or run["path"] != path_id:
+                    run = moving._fresh("benchmark", {"path_id": path_id, "mode": move_mode}, mover_id, world.id)
+                    run["running"] = True
+                    moving._step_along(run, moving.TRAIL_M + 6.0)
+                    state.moving = run
+                    state.npcs = active_npcs(state, world, npc_content)
             t0 = time.perf_counter()
+            if runs and not moving._step_along(run, moving.CAT_SPEED / 30):
+                if moving.ribbon_points(state) and any(n.id == mover_id and n.moving for n in state.npcs):
+                    coverage["moving"].add(path_id)
             state.anim = i/30
             if world.id=="cedar":
                 spots = [row for row in world.zones if row[0] in ("deep","lilies","inlet","cypress")]
@@ -761,7 +790,7 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                              "dialogue_givers":len(QUEST_IDS), "dialogue_statuses":4,
                              "fish_cards":len(scope_fish_ids()), "cat_models":cat_models,
                              "weather_states":len(WEATHER_STATES), "legendary_scenes":1,
-                             "beats":len(beat_cycle)}
+                             "beats":len(beat_cycle), "moving":len(MOVING_RUNS)}
         coverage_complete = all(len(coverage[name])==count for name,count in expected_coverage.items())
         if frames>=1200 and not coverage_complete:
             counts = {name:len(values) for name,values in coverage.items()}

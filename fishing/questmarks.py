@@ -142,9 +142,11 @@ def _nearest_in_zone(world, zone, x, z, step=6.0) -> tuple[float, float] | None:
 
 
 def _cat_point(state, world, npc_id):
+    from .moving import npc_xy
     for npc in getattr(state, "npcs", ()):
         if npc.id == npc_id and npc.anchor.lake_id == world.id:
-            return float(npc.anchor.x), float(npc.anchor.z)
+            x, z = npc_xy(state, npc)  # C2: a moving cat where its boat is now
+            return float(x), float(z)
     return None
 
 
@@ -169,16 +171,20 @@ def _sequence_index(step: dict, data: dict, v3: bool) -> int:
     return len(targets)
 
 
-def _ref_mark(world, ref: str, **fields) -> Mark | None:
-    """A mark for a waypoint, area or zone reference on `world`, or None if it is elsewhere."""
+def _ref_mark(world, ref: str, reveal: str | None = None, **fields) -> Mark | None:
+    """A mark for a waypoint, area or zone reference on `world`, or None if it is elsewhere.
+
+    `reveal` is the label for a hidden riddle spot Bot has marked (C3, hint 3)."""
     if _lake(ref) != world.id:
         return None
     found = place(ref)
-    if found is not None and found[1].get("hidden"):
+    if found is not None and found[1].get("hidden") and reveal is None:
         # A riddle spot (C3) is real but unmarked: the chart doesn't give it away.
         return None
     if found is not None:
         kind, row = found
+        if reveal is not None:
+            row = {**row, "name": reveal}
         inner = 0.0
         if "x" in row:
             x, z = float(row["x"]), float(row["z"])
@@ -238,6 +244,29 @@ def _step_marks(state, world, content, quest_id, title, step, data, v3) -> list[
                 done = _hit(data, t, step.get("windows"))
                 nxt = not done
             add(ref, done=done, next=nxt, order=t + 1 if ordered else 0, scout=kind == "scout_report")
+        return marks
+    if kind == "move_with":
+        # C2: the cat to hail at the path's start, and to keep with on the way.
+        m = state.moving if isinstance(getattr(state, "moving", None), dict) else None
+        if m is not None and m.get("quest_id") == quest_id and not m.get("done"):
+            if m.get("running") and m.get("mode") == "lead":
+                # On lead the cat comes along behind: the way to go is the path's end.
+                from .moving import ARRIVE_M
+                x, z = m["points"][-1]
+                marks.append(Mark(x=float(x), z=float(z), radius=ARRIVE_M, label=title, kind="waypoint",
+                                  next=True, **base))
+                return marks
+            point = _cat_point(state, world, m["npc"])
+            if point is not None:
+                marks.append(Mark(x=point[0], z=point[1], radius=0.0, label=content.name(m["npc"]),
+                                  kind="cat", **base))
+        return marks
+    if kind == "riddle":
+        # C3: the spot being looked for goes on the chart only once Bot's last hint marks it.
+        from .riddles import marked_spot
+        ref = marked_spot(step, data)
+        if ref is not None:
+            add(ref, reveal=title, next=True)
         return marks
     if kind == "place":
         # B4: each mark to set the item at; a set mark reads as done.

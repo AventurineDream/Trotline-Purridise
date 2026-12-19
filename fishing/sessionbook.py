@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from .book import (BOOK_SPECIES_IDS, BOOK_TITLE_STATES, legendary_page, remember_rumor,
                    take_dream_clue)
-from .bookview import BOOK_TABS, ENTRY_IDS, move_selection, tracker_species, turn_page
+from .bookview import BOOK_TABS, ENTRY_IDS, move_selection, puzzle_quest, tracker_species, turn_page
 from .quests import scene_state
 from .story import due_scene
 
@@ -95,6 +95,13 @@ class BookMixin:
             self.ui.mode = "play"
             self.save()
             return
+        puzzle = puzzle_quest(self.state, self.ui, self._npc_content)
+        if puzzle is not None and "f" in keys.pressed:
+            self._ask_bot(puzzle[0])
+            return
+        if puzzle is not None and puzzle[1] == "deduction" and "c" in keys.pressed:
+            self._open_deduce(puzzle[0])
+            return
         if "f" in keys.pressed:
             self._toggle_book_tracker()
             return
@@ -113,6 +120,46 @@ class BookMixin:
             move_selection(self.state, self.ui, self._npc_content, 1)
         if self._menu_selected(keys):
             turn_page(self.state, self.ui, viewport)
+
+    def _ask_bot(self, quest_id: str) -> None:
+        """C3: the Journal's Ask Bot: his next hint on the quest's riddle or deduction."""
+        from .riddles import hint
+        if hint(self.state, self._npc_content, quest_id):
+            self.save()
+
+    def _open_deduce(self, quest_id: str) -> None:
+        """C3: the picker for a deduction (Pounce's letter): three cats, and Choose."""
+        self.ui.deduce_quest, self.ui.deduce_i, self.ui.deduce_note = quest_id, 0, ""
+        self.ui.mode = "deduce"
+
+    def _deduce_keys(self, keys, dt) -> None:
+        if "esc" in keys.pressed:
+            self.ui.mode = "journal"
+            return
+        if self._menu_selected(keys) or "c" in keys.pressed:
+            self._deduce_pick()
+            return
+        if keys.tap("up", dt):
+            self.ui.deduce_i = (self.ui.deduce_i - 1) % 3
+        if keys.tap("down", dt):
+            self.ui.deduce_i = (self.ui.deduce_i + 1) % 3
+
+    def _deduce_pick(self) -> None:
+        """Pick the cat in focus. The right one solves it, and play resumes with Bot's line; a
+        wrong one shows its clue in the picker, which stays open, and changes nothing else."""
+        from .riddles import pick, task_of, wrong_text
+        ui = self.ui
+        row = task_of(self.state, self._npc_content, ui.deduce_quest)
+        if row is None:
+            ui.mode = "journal"
+            return
+        cats = row[2]["npc_ids"]
+        who = cats[ui.deduce_i % len(cats)]
+        if pick(self.state, self._npc_content, ui.deduce_quest, who):
+            ui.mode, ui.deduce_note = "play", ""
+            self.save()
+        else:
+            ui.deduce_note = wrong_text(self.state, self._npc_content, ui.deduce_quest, who)
 
     def _toggle_book_tracker(self):
         sid = tracker_species(self.state, self.ui)

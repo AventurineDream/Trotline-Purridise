@@ -280,6 +280,11 @@ class QuestData(Worlds):
             quest("story_c1_s4", "story", "grandmother_whiskers", "briar",
                   [{"type": "show_fish", "npc_id": "willow", "lake_id": "briar", "group": "panfish", "give": True},
                    {"type": "release_fish", "zone_id": "briar:open"}]),
+            # M12 moving neighbors (C2); M13 riddle spots and a deduction among three cats (C3).
+            quest("story_c2_s1", "story", "kit", "cedar",
+                  [{"type": "move_with", "mode": "follow", "path_id": "cedar:kit_home", "windows": [[360, 1200]]},
+                   {"type": "riddle", "waypoint_ids": ["cedar:patch_riddle_1", "cedar:patch_riddle_2"]},
+                   {"type": "deduction", "npc_ids": ["andi", "belle_pecan", "pip_pebble"], "answer": "andi"}]),
         ]
         rows[4]["objective"][3]["zone_id"] = "cedar:rocks"
         cats = [{"id": "marigold", "greetings": {"stranger": "Hello!", "friend": ["Hi again!", "Swim?"],
@@ -327,15 +332,21 @@ class QuestData(Worlds):
             "show_fish": {"npc_id": "willow", "any": True}, "release_fish": {"zone_id": "briar:open"},
             # M11: cook a bait at a stove (B8); keep to a number of lines out (B12).
             "cook_bait": {"bait_id": "lantern_liver"}, "lines_out": {"lake_id": "briar"},
+            # M12: come along a path with a cat (C2); M13: a riddle spot, a deduction (C3).
+            "move_with": {"mode": "lead", "path_id": "briar:marigold_swim"},
+            "riddle": {"waypoint_ids": ["cedar:patch_riddle_1"]},
+            "deduction": {"npc_ids": ["andi", "belle_pecan", "pip_pebble"], "answer": "belle_pecan"},
         }
         self.assertEqual(set(examples), set(STEP_FIELDS))
         for kind, fields in examples.items():
             step = {"type": kind, **fields}
+            # The only riddle spots are on Cedar.
+            reach = {"cross_lake": ["cedar"]} if kind == "riddle" else {}
             with self.subTest(kind=kind):
-                self.assertEqual(errors([quest("wc_marigold_a", "a", "marigold", "briar", step)]), [])
+                self.assertEqual(errors([quest("wc_marigold_a", "a", "marigold", "briar", step, **reach)]), [])
                 # A misspelling, a V3-only literal and another type's field are all rejected.
                 for extra in ("zone", "scout_range_lt_m", "distance_m" if kind != "travel_distance" else "cues"):
-                    found = errors([quest("wc_marigold_a", "a", "marigold", "briar", {**step, extra: 1})])
+                    found = errors([quest("wc_marigold_a", "a", "marigold", "briar", {**step, extra: 1}, **reach)])
                     self.assertTrue(any(f"unknown field {extra!r} for {kind}" in line for line in found), found)
         for extra in ("after", "extends", "pins"):
             found = errors([quest("wc_marigold_a", "a", "marigold", "briar", examples["catnap"] | {"type": "catnap"},

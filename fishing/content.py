@@ -554,7 +554,21 @@ MAX_QUEST_TASKS = 6
 TASK_FIELDS = {"id", "objective", "npc_id", "journal"}
 TASK_OPTIONAL = {"reward", "lines"}
 # A task's own lines (C0 §0.5): the next step, given on hail; its done line; the next hail after.
-TASK_LINE_STAGES = ("brief", "done", "after", "ask")  # ask: B10's answer of each listed cat
+TASK_LINE_STAGES = ("brief", "done", "after", "ask",  # ask: B10's answer of each listed cat
+                    "wait",  # C2: a moving cat waiting for the Skipper
+                    "hint1", "hint2", "hint3", "found",  # C3: Bot's hint ladder; the spot found
+                    "spots",  # C3: several riddles in one task, each {riddle, hint1, hint2?}
+                    "wrong")  # C3: a deduction's line for each wrong pick
+# C2: a moving neighbor sets off along a lakes.json path (follow), comes along behind the boat
+# (lead) or races alongside (race).
+MOVE_MODES = ("follow", "lead", "race")
+# A wait line is a moving cat's (C2), or a slow-sail cat's while the boat is over the speed (B9).
+TASK_LINE_OWNERS = {"wait": ("move_with", "travel_distance", "visit_sequence"), "hint1": ("riddle", "deduction"), "hint2": ("riddle", "deduction"),
+                    "hint3": ("riddle", "deduction"), "found": ("riddle",), "spots": ("riddle",),
+                    "wrong": ("deduction",)}
+RIDDLE_SPOT_KEYS = ("riddle", "hint1", "hint2")
+MAX_RIDDLE_SPOTS = 3
+DEDUCTION_CHOICES = 3
 # Fact lines (05 §0 rule 4, B M3): a bubble that states a live fact names its check and exactly
 # one fallback, a true twin or `silent` or `report`. The checks are fishing/facts.py's registry.
 FACT_KEYS = frozenset({
@@ -603,6 +617,11 @@ STEP_FIELDS = {
     # B1: a cat looks at a livewell fish (the catch filters it uses); a fish goes back in a zone.
     "show_fish": {"npc_id", "species_id", "group", "any", "lake_id", "give"},
     "release_fish": {"zone_id"},
+    # C2: a moving neighbor along a path; the task's cat (or the giver) is the one who moves.
+    "move_with": {"mode", "path_id", "windows"},
+    # C3: hidden riddle spots, found in order within 30 m; and a deduction among three cats.
+    "riddle": {"waypoint_ids"},
+    "deduction": {"npc_ids", "answer"},
 }
 # B5: the scripted moments an observe wait plays once in its last third (beats.py draws them).
 OBSERVE_BEATS = ("heron_flight_north", "crumb_drift", "firefly_lane", "spring_steam", "marker_glint",
@@ -2055,8 +2074,22 @@ class _ContentV2Validator:
                 if not isinstance(lines, dict) or not lines:
                     self.error(filename, task_where + ".lines", "expected brief, done or after")
                     continue
+                objective = task.get("objective") if isinstance(task.get("objective"), dict) else {}
                 for stage, text in lines.items():
                     if not self.enum(filename, task_where + ".lines", stage, TASK_LINE_STAGES):
+                        continue
+                    if stage in TASK_LINE_OWNERS and objective.get("type") not in TASK_LINE_OWNERS[stage]:
+                        self.error(filename, f"{task_where}.lines.{stage}",
+                                   "only a " + " or ".join(TASK_LINE_OWNERS[stage]) + " task has this")
+                        continue
+                    if stage == "wait" and objective.get("type") != "move_with" and "max_speed" not in objective:
+                        self.error(filename, task_where + ".lines.wait", "only a moving or slow (max_speed) task has this")
+                        continue
+                    if stage == "spots":
+                        self.riddle_spots(filename, task_where + ".lines.spots", text, objective)
+                        continue
+                    if stage == "wrong":
+                        self.wrong_picks(filename, task_where + ".lines.wrong", text, objective)
                         continue
                     if stage != "ask":
                         self.bubbles(filename, f"{task_where}.lines.{stage}", text, facts=True)
@@ -2069,6 +2102,32 @@ class _ContentV2Validator:
                         if who not in asked:
                             self.error(filename, f"{task_where}.lines.ask.{who}", "is not one of npc_ids")
                         self.bubbles(filename, f"{task_where}.lines.ask.{who}", answer, facts=True)
+
+    def riddle_spots(self, filename, where, spots, objective):
+        """C3: a task of several riddles gives each its own riddle line and one or two hints; the
+        third hint, which marks the chart, is the task's shared `hint3`."""
+        count = len(objective.get("waypoint_ids") or ()) if isinstance(objective.get("waypoint_ids"), list) else 0
+        if not isinstance(spots, list) or len(spots) != count or count < 2:
+            self.error(filename, where, "expected one entry for each riddle spot, for two or more")
+            return
+        for i, spot in enumerate(spots):
+            if not isinstance(spot, dict) or not {"riddle", "hint1"} <= spot.keys():
+                self.error(filename, f"{where}[{i}]", "expected riddle and hint1 (and hint2)")
+                continue
+            for key in sorted(spot.keys() - set(RIDDLE_SPOT_KEYS)):
+                self.error(filename, f"{where}[{i}]", f"unknown field {key!r}")
+            for key in RIDDLE_SPOT_KEYS:
+                if key in spot:
+                    self.bubbles(filename, f"{where}[{i}].{key}", spot[key])
+
+    def wrong_picks(self, filename, where, picks, objective):
+        """C3: a deduction's wrong pick gets only its own line: one for each cat but the answer."""
+        wrong = set(objective.get("npc_ids") or ()) - {objective.get("answer")}
+        if not isinstance(picks, dict) or set(picks) != wrong:
+            self.error(filename, where, "expected a line for each wrong pick")
+            return
+        for npc, text in picks.items():
+            self.bubbles(filename, f"{where}.{npc}", text)
 
     def ledger_owners(self, filename, rows, cats, refs, given):
         """B11: each V1.0 Ripple names its own cat, and a cat's Keepsake comes from one gift line or,
@@ -2378,6 +2437,30 @@ class _ContentV2Validator:
             literal_true("give")
         elif kind == "release_fish":
             needs("zone_id")
+        elif kind == "move_with":
+            needs("mode", "path_id")
+            self.enum(filename, where + ".mode", step.get("mode"), MOVE_MODES)
+            if "path_id" in step:
+                self.quest_place(filename, where + ".path_id", step["path_id"], "path", refs, referenced)
+        elif kind == "riddle":
+            needs("waypoint_ids")
+            spots = step.get("waypoint_ids")
+            if isinstance(spots, list):
+                if len(spots) > MAX_RIDDLE_SPOTS:
+                    self.error(filename, where + ".waypoint_ids", f"expected at most {MAX_RIDDLE_SPOTS} riddle spots")
+                for i, point in enumerate(spots):
+                    row = refs.places.get(point) if isinstance(point, str) else None
+                    if row is not None and row[0] == "waypoint" and row[1].get("hidden") is not True:
+                        self.error(filename, f"{where}.waypoint_ids[{i}]", "a riddle spot is a hidden waypoint")
+        elif kind == "deduction":
+            needs("npc_ids", "answer")
+            choices = ids("npc_ids") if "npc_ids" in step else []
+            if choices and len(choices) != DEDUCTION_CHOICES:
+                self.error(filename, where + ".npc_ids", f"expected {DEDUCTION_CHOICES} cats to choose from")
+            for i, npc in enumerate(choices):
+                self.enum(filename, f"{where}.npc_ids[{i}]", npc, refs.roster)
+            if "answer" in step and step["answer"] not in choices:
+                self.error(filename, where + ".answer", "is not one of npc_ids")
         elif kind == "place":
             # B4: one of the item at each mark, set from the satchel with the interact prompt.
             needs("item_id", "waypoint_ids")

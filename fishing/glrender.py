@@ -338,22 +338,27 @@ class LakeRenderer(SoftwareRenderer):
         slot.update(actor=actor, npc_id=actor.npc_id, ranges=ranges)
         if not extras:
             return
+        self._upload_boat(slot,actor)
+        # The impostor fills its atlas layer, feet on the bottom edge.
+        sprite,width_m,height_m,base_m = impostor(actor.npc_id)
+        self.flora_atlas.write_sprite(slot["layer"],sprite)
+        slot["impostor"] = (width_m,height_m,base_m)
+
+    def _upload_boat(self, slot, actor):
         boat = self._pack_faces(actor.boat_faces) if actor.boat_faces else np.zeros((0,10),np.float32)
         if boat.nbytes > CAT_BOAT_BYTES:
             raise RuntimeError(f"boat for {actor.npc_id} exceeds its GPU slot")
         if len(boat):
             slot["boat_vbo"].write(boat.tobytes())
-        slot.update(boat_vertices=len(boat))
-        # The impostor fills its atlas layer, feet on the bottom edge.
-        sprite,width_m,height_m,base_m = impostor(actor.npc_id)
-        self.flora_atlas.write_sprite(slot["layer"],sprite)
-        slot["impostor"] = (width_m,height_m,base_m)
+        slot.update(boat_vertices=len(boat),pose_serial=actor.pose_serial)
 
     def _prepare_actors(self, state, cam):
         """Pick each present cat's slot, LOD and animation for this frame, and the Skipper's off the eye."""
         from .catmesh import LOD0
         from .actors import lod_for, pose_state, roster
         actors = self.actor_cache.sync(getattr(state,"npcs",()) or (), roster())
+        from .moving import pose_actors
+        pose_actors(state,actors)  # C2: the moving neighbor where its run has it this frame
         reduced = bool(state.v2.get("settings",{}).get("reduced_motion",False)) if isinstance(state.v2,dict) else False
         draws, impostors = [], []
         # Slots follow the placed actor, not the cat: a cat moved to a new anchor
@@ -367,6 +372,8 @@ class LakeRenderer(SoftwareRenderer):
             if slot is None:
                 slot = next(s for s in self.actor_slots if s["actor"] is None)
                 self._upload_actor(slot,actor)
+            elif actor.local_faces is not None and slot.get("pose_serial") != actor.pose_serial:
+                self._upload_boat(slot,actor)  # C2: a moving boat goes up again where it is now
             distance = math.hypot(actor.x-cam.eye[0],actor.z-cam.eye[2])
             lod = lod_for(distance)
             if lod is None:

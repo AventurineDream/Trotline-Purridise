@@ -476,6 +476,7 @@ def _v2_journal_details(state, content, quest_id: str) -> dict:
     steps = steps_of(quest)
     needed = None
     if "tasks" in quest:
+        from .riddles import journal_note, solved_alone
         giver = content.cats.get(quest["giver_id"], {})
         card = _task_journal(state, content, quest, progress)
         return {
@@ -484,8 +485,10 @@ def _v2_journal_details(state, content, quest_id: str) -> dict:
             "giver": f"{content.name(quest['giver_id'])} · {LAKES.get(giver.get('lake_id'), {}).get('name', '')}",
             **card,
             "prerequisites": "none",
-            "bot_notes": [], "latest_bot_note": None,
+            # C3: an open riddle's last hint, or the riddle itself, re-readable here.
+            "bot_notes": [], "latest_bot_note": journal_note(state, content, quest_id),
             "guardian_status": "",
+            "solved_alone": solved_alone(state, content, quest_id),  # C3: no hint on its riddles
         }
     if progress.status == "active":
         step, _data = current_step(quest, progress)
@@ -713,6 +716,11 @@ class UIState:
     show_npc: str = ""
     show_rows: list = field(default_factory=list)
     show_i: int = 0
+    # C3: the deduction picker (ui.deduce.title): its quest, the cat in focus, and the clue
+    # line a wrong pick got, shown in the picker.
+    deduce_quest: str = ""
+    deduce_i: int = 0
+    deduce_note: str = ""
     credits_s: float = 0.0  # real seconds the credits have shown
     # V1-35 staging: the fade and letterbox over a story scene, and how far the credits have risen.
     stage_fx: dict | None = None
@@ -1085,6 +1093,8 @@ class UI:
                 # Over the lake, under the HUD: the tracked quest's next places (06 objective marker).
                 from .objectivemarker import draw as draw_objectives
                 draw_objectives(self, frame, state, self.world, self.narrative_content, camera)
+                from .moving import draw_keep_up
+                draw_keep_up(self, frame, state, camera)  # C2: the way to a moving neighbor off screen
             self._caption_floor = self._hud(frame, state, ui)
             if ui.stage_fx and "sketch" in ui.stage_fx:
                 # A "Draw it" scene read early: the drawing finishes while the staging plays out.
@@ -1136,6 +1146,9 @@ class UI:
             self._well(frame, state, ui)
         elif mode == "show_fish":
             self._show_picker(frame, state, ui)
+        elif mode == "deduce":
+            self._journal(frame, state, ui)
+            self._deduce_picker(frame, state, ui)
         elif mode == "pause":
             self._pause(frame, state, ui)
         elif mode == "settings":
@@ -3397,6 +3410,59 @@ class UI:
             ui.pointer.add((x + 8, ry - 1, pw - 16, ch + 2), "show_pick", "show_i", n)
         foot_y = y + ph - self.cell(small)[1] - 12
         self._pointer_button(frame, ui, "Close", (x + pw - m - 76, foot_y - 3, 76, self.cell(small)[1] + 8))
+
+    def _deduce_picker(self, frame, state, ui: UIState):
+        """C3: who Pounce's letter is for. Three cats; Bot's last hint circles the right one, and
+        a wrong pick's clue shows under them."""
+        from .riddles import circled, task_of
+        from .uistrings import ui_text
+        row = task_of(state, self.narrative_content, ui.deduce_quest)
+        if row is None:
+            return
+        cats = row[2]["npc_ids"]
+        ring = circled(row[2], row[3])
+        h, w = frame.shape[:2]
+        pw, ph = int(w * 0.44), int(h * 0.5)
+        x, y = (w - pw) // 2, (h - ph) // 2
+        self._panel(frame, x, y, pw, ph, 0.96)
+        head, body, small = (self._size(frame, key) for key in ("head", "body", "small"))
+        m = 16
+        self._text(frame, ui_text("ui.deduce.title"), x + m, y + 12, head, INK)
+        ui.deduce_i %= len(cats)
+        ch = self.cell(body)[1]
+        top = y + 28 + self.cell(head)[1]
+        for n, npc_id in enumerate(cats):
+            ry = top + n * (ch + 14)
+            if n == ui.deduce_i:
+                self._fill(frame, x + 8, ry - 4, pw - 16, ch + 8, (46, 42, 28), 0.85)
+            name = self.narrative_content.name(npc_id)
+            self._text(frame, name, x + m + 8, ry, body, GOLD if n == ui.deduce_i else INK, shadow=False)
+            if npc_id == ring:
+                # Bot's circle round the name: a ring of dots, as the chart marks a place.
+                tw = self._measure(name, body)
+                cx, cy = x + m + 8 + tw / 2, ry + ch / 2
+                for k in range(3):
+                    self._ellipse(frame, cx, cy, tw / 2 + 10 + k * 0.6, ch / 2 + 5 + k * 0.6, GOLD)
+            ui.pointer.add((x + 8, ry - 4, pw - 16, ch + 8), "deduce_focus", "deduce_i", n)
+        if ui.deduce_note:
+            ny = top + len(cats) * (ch + 14) + 6
+            self._draw_journal_text(frame, ui.deduce_note, x + m, ny, pw - m * 2, small, INK, max_lines=4,
+                                    bottom=y + ph - self.cell(small)[1] - 24)
+        foot_y = y + ph - self.cell(small)[1] - 12
+        bh = self.cell(small)[1] + 8
+        self._pointer_button(frame, ui, ui_text("ui.deduce.choose"), (x + pw - m - 76 - 8 - 96, foot_y - 3, 96, bh),
+                             "deduce_pick", selected=True)
+        self._pointer_button(frame, ui, "Close", (x + pw - m - 76, foot_y - 3, 76, bh))
+
+    def _ellipse(self, frame, cx, cy, rx, ry, rgb):
+        """A dotted ellipse outline: the circle Bot draws round a name (C3, hint 3)."""
+        h, w = frame.shape[:2]
+        count = max(24, int((rx + ry) * 2.2))
+        angles = np.arange(count) * (2 * np.pi / count)
+        xs = np.rint(cx + np.cos(angles) * rx).astype(np.intp)
+        ys = np.rint(cy + np.sin(angles) * ry).astype(np.intp)
+        keep = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
+        frame[ys[keep], xs[keep]] = np.array(rgb, np.uint8)
 
     def _pause(self, frame, state, ui: UIState):
         h, w = frame.shape[:2]

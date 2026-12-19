@@ -452,6 +452,15 @@ def strings(docs=None, content=None) -> list[dict]:
                 if stage == "ask" and isinstance((task.get("lines") or {}).get("ask"), dict):
                     for cat, answer in task["lines"]["ask"].items():  # B10: each listed cat's own answer
                         node(f"{qid}.t{k}.ask.{cat}", answer, name(cat))
+                elif stage == "spots" and isinstance((task.get("lines") or {}).get("spots"), list):
+                    for i, spot in enumerate(task["lines"]["spots"], 1):  # C3: each riddle and its hints
+                        for key in ("riddle", "hint1", "hint2"):
+                            if isinstance(spot, dict) and key in spot:
+                                node(f"{qid}.t{k}.r{i}" + ("" if key == "riddle" else f".{key}"), spot[key], who)
+                elif stage == "wrong" and isinstance((task.get("lines") or {}).get("wrong"), dict):
+                    for cat, line in task["lines"]["wrong"].items():  # C3: a deduction's wrong pick
+                        # The script names the node by the cat's first name: wrong_belle, wrong_pip.
+                        node(f"{qid}.t{k}.wrong_{cat.split('_')[0]}", line, who)
                 elif stage in (task.get("lines") or {}):
                     node(f"{qid}.t{k}.{stage}", task["lines"][stage], who)
             rows.append({"id": f"obj.{qid}.t{k}", "node": None, "file": "quests.json",
@@ -478,10 +487,12 @@ def strings(docs=None, content=None) -> list[dict]:
                          "speaker": name(cat), "text": letter})
     for row in docs.get("scenes", []):
         node(row.get("id"), row.get("lines"), name(row.get("speaker_id")))
-    from .barks import BARKS
+    from .barks import BARKS, FILLS
     for string_id, text in BARKS.items():  # Bot's generic barks (C0 §1)
         rows.append({"id": string_id, "node": None, "file": "barks.py", "speaker": "Bot",
                      "text": text.removeprefix("Bot: ")})
+    for string_id, text in FILLS.items():  # the generic fills a neighbor says (C0 §2)
+        rows.append({"id": string_id, "node": None, "file": "barks.py", "speaker": "Neighbor", "text": text})
     from .uistrings import UI_STRINGS
     for string_id, text in UI_STRINGS.items():
         rows.append({"id": string_id, "node": None, "file": "uistrings.py", "speaker": "(UI)", "text": text})
