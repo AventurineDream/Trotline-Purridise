@@ -144,6 +144,8 @@ class SoftwareRenderer:
         from .actors import LOD1_RANGE, pose_state, roster
         from .catmesh import LOD0, LOD1, paint
         actors = self.actor_cache.sync(getattr(state, "npcs", ()) or (), roster())
+        from .moving import pose_actors
+        pose_actors(state, actors)  # C2: the moving neighbor where its run has it this frame
         live = {(actor.npc_id, lod) for actor in actors for lod in (LOD0, LOD1)}
         for key in [key for key in self._actor_paint if key not in live]:
             del self._actor_paint[key]

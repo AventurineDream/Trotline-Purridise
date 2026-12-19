@@ -37,8 +37,9 @@ def speaking_line(text: str, npc_id: str) -> tuple[str, str]:
 def nearby_npc(state):
     if abs(state.speed) >= HAIL_SPEED_MPS:
         return None
-    eligible = [(math.hypot(state.x - n.anchor.x, state.z - n.anchor.z), n.id, n)
-                for n in state.npcs if n.anchor.lake_id == state.lake_id]
+    from .moving import npc_xy
+    eligible = [(math.hypot(state.x - npc_xy(state, n)[0], state.z - npc_xy(state, n)[1]), n.id, n)
+                for n in state.npcs if n.anchor.lake_id == state.lake_id]  # C2: a moving cat where it is
     eligible = [row for row in eligible if row[0] <= HAIL_RANGE_M]
     return min(eligible, default=(0, '', None))[-1]
 

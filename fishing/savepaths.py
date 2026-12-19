@@ -285,6 +285,9 @@ def default_v2(state=None) -> dict:
         "keepsakes": [], "ripples_v2": [], "unlocks": [],
         # B2 and B4: the satchel's quest items, and what has been set at a mark (waypoint -> item).
         "satchel": [], "placed": {},
+        # C3: Bot's hints given on each riddle or deduction task (task id -> n), for the Book's
+        # "Solved without help". No reward depends on it.
+        "hints_used": {},
         "calendar": {"weather_windows": {}},
         "settings": {
             "mode": "cozy",

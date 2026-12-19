@@ -87,7 +87,22 @@ def tracker_species(state, ui):
     return sid if tracker_unlocked(state.journal, sid) else None
 
 
-def book_controls(layout, state=None, ui=None):
+def puzzle_quest(state, ui, content):
+    """C3: (quest id, step type) when the Story page shows a quest whose open task is a riddle or
+    a deduction; it has the Ask Bot button (and a deduction its picker). Else None."""
+    if content is None or ui.journal_page != 3 or ui.book_ceremony:
+        return None
+    from .riddles import task_of
+    from .ui import journal_quest_ids
+    quests = journal_quest_ids(state, content)
+    if not quests:
+        return None
+    quest_id = quests[ui.journal_quest_i % len(quests)]
+    row = task_of(state, content, quest_id)
+    return (quest_id, row[2]["type"]) if row is not None else None
+
+
+def book_controls(layout, state=None, ui=None, content=None):
     """Return visible named control rectangles in UI pixels for ``layout``.
 
     Optional ``state`` and ``ui`` expose only the selected entry's available
@@ -111,6 +126,12 @@ def book_controls(layout, state=None, ui=None):
         if (items and items[ui.book_collection_i % len(items)][0] != "witnessed"
                 and model is not None and "trophy_rail" in model.traits):
             controls["rail"] = (layout.x + layout.w - 352, layout.y + layout.h - 70, 152, 34)
+    puzzle = puzzle_quest(state, ui, content) if state is not None and ui is not None else None
+    if puzzle is not None:
+        x, y, w, _h = layout.content
+        controls["ask_bot"] = (x + w - 152, y, 152, 34)
+        if puzzle[1] == "deduction":
+            controls["deduce"] = (x + w - 372, y, 212, 34)
     return controls
 
 
@@ -253,7 +274,7 @@ class BookView:
         """Bind the UI painter, RGB pixel frame, game state and native menu focus."""
         self.u, self.frame, self.state, self.ui = owner, frame, state, ui
         self.layout = book_layout(frame.shape[1], frame.shape[0])
-        self.controls = book_controls(self.layout, state, ui)
+        self.controls = book_controls(self.layout, state, ui, getattr(owner, "narrative_content", None))
         self.small = owner._size(frame, "small")
         self.body = owner._size(frame, "body")
         self.head = owner._size(frame, "head")
@@ -416,7 +437,8 @@ class BookView:
             if self.ui.book_ceremony and name not in {"close", "turn"}:
                 continue
             action = {"previous": "book_previous", "next": "book_next", "turn": "book_turn",
-                      "tracker": "book_tracker", "rail": "book_tracker", "close": "back"}[name]
+                      "tracker": "book_tracker", "rail": "book_tracker", "close": "back",
+                      "ask_bot": "book_ask_bot", "deduce": "book_deduce"}[name]
             if self.ui.book_ceremony and name == "turn":
                 action = "activate"
             self.ui.pointer.add(rect, action)
@@ -431,6 +453,14 @@ class BookView:
                 elif name == "rail":
                     item = trophy_items(self.state)[self.ui.book_collection_i][:2]
                     label = "Take down" if item in self.state.rail_trophies() else "Hang on rail"
+                elif name in ("ask_bot", "deduce"):
+                    # C3: Ask Bot (the set-line key, X on a pad); a deduction's picker (the hail key).
+                    from .uistrings import ui_text
+                    bindings = self.state.v2["settings"]["key_bindings"]
+                    pad = self.ui.input_device == "gamepad"
+                    key = ("X" if pad else bindings["set_line"].upper()) if name == "ask_bot" else (
+                        "RB" if pad else bindings["hail"].upper())
+                    label = key + " · " + ui_text("ui.journal.ask_bot" if name == "ask_bot" else "ui.deduce.title")
                 else:
                     label = "Continue" if self.ui.book_ceremony else {"previous": "‹", "turn": "Turn", "next": "›"}[name]
                 size = self.small
@@ -657,6 +687,10 @@ class BookView:
         if detail.get("checklist"):
             values["checklist"] = "\n".join(detail["checklist"])
             first = first[:4] + ("checklist",) + first[4:]
+        if detail.get("solved_alone"):
+            from .uistrings import ui_text
+            values["solved"] = ui_text("ui.book.solved_alone")  # C3: its riddles, without a hint
+            first = first[:3] + ("solved",) + first[3:]
         if detail.get("favors"):
             values["favors"] = detail["favors"]
             first += ("favors",)

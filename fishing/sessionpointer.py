@@ -291,6 +291,18 @@ class PointerMixin:
             self._release_here()
         elif action == "show_pick":
             self._show_pick()
+        elif action == "book_ask_bot" or action == "book_deduce":
+            # C3: the Story page's Ask Bot, and a deduction's picker.
+            from .bookview import puzzle_quest
+            puzzle = puzzle_quest(self.state, ui, self._npc_content)
+            if puzzle is not None and action == "book_ask_bot":
+                self._ask_bot(puzzle[0])
+            elif puzzle is not None and puzzle[1] == "deduction":
+                self._open_deduce(puzzle[0])
+        elif action == "deduce_focus":
+            ui.deduce_i = value
+        elif action == "deduce_pick":
+            self._deduce_pick()
         elif mode == "map":
             actions = {"map_hail": self._hail, "map_anchor": self._anchor,
                        "map_sail": self._sail, "map_tow": self._map_tow, "map_bot": self._bot}
@@ -336,6 +348,8 @@ class PointerMixin:
             ui.mode = ui.kitchen_from if mode == "kitchen" else ui.cook_from
             ui.note = ""
             self.save()
+        elif mode == "deduce":
+            ui.mode = "journal"
         elif mode in {"pause", "shop", "setbait", "check", "journal", "well", "map", "show_fish"}:
             ui.mode = "play"
             if mode in {"shop", "journal"}:

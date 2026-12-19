@@ -59,6 +59,11 @@ class Actor:
     seed: float = 0.0
     meshes: dict = field(default_factory=dict)
     appearance: dict | None = None  # a look outside the roster (the Skipper's); None reads npc_id's
+    # C2: a moving neighbor's boat at the origin facing +z, and the seat offset, so pose_to can
+    # move boat and cat each frame; pose_serial counts the moves, for the GPU's copy of the boat.
+    local_faces: list | None = None
+    seat_offset: tuple | None = None
+    pose_serial: int = 0
 
     def mesh(self, lod: int) -> catmesh.CatMesh:
         """This actor's rig at `lod`, built once and kept (counted in `nbytes`)."""
@@ -79,6 +84,23 @@ class Actor:
         up = np.array([0.0, 1.0, 0.0], np.float32)
         basis = np.stack([right, up, forward])
         return points @ basis + np.array([self.x, self.y, self.z], np.float32)
+
+    def pose_to(self, x: float, z: float, yaw: float) -> None:
+        """C2: move a moving neighbor's boat to (x, z), bow along `yaw`, with the cat in its seat."""
+        if self.local_faces is None or self.seat_offset is None:
+            return
+        if (x, z, yaw) == getattr(self, "_pose", None):
+            return
+        from .world import Face
+        c, s = math.cos(yaw), math.sin(yaw)
+        basis = np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]], np.float32)
+        origin = np.array([x, 0.0, z], np.float32)
+        self.boat_faces = [Face((f.pts @ basis + origin).astype(np.float32), (f.normal @ basis).astype(np.float32),
+                                f.color, "world", f.emissive) for f in self.local_faces]
+        sx, sz = self.seat_offset
+        self.x, self.z, self.yaw = float(x + c * sx + s * sz), float(z - s * sx + c * sz), float(yaw)
+        self._pose = (x, z, yaw)
+        self.pose_serial += 1
 
     def nbytes(self) -> int:
         boat = sum(f.pts.nbytes + 24 for f in self.boat_faces)
@@ -134,6 +156,8 @@ def place(npc, world, roster) -> Actor:
     row = roster[npc.id]
     seed = _seed(npc.id)
     anchor = npc.anchor
+    if getattr(npc, "moving", False):
+        return _moving(npc, row, seed)
     if row["role"] == "host" or anchor.kind == "dock" or row["boat"] is None:
         spot = _pier_spot(world, anchor)
         if spot is not None:
@@ -154,6 +178,21 @@ def place(npc, world, roster) -> Actor:
     z = anchor.z - s * sx + c * sz
     return Actor(npc.id, npc.name, float(x), float(model.eye_height + sy), float(z), yaw, row["boat"],
                  dict(row.get("boat_paint") or {}), faces, seed)
+
+
+def _moving(npc, row, seed) -> Actor:
+    """C2: a neighbor out on a path, in their own boat (or a borrowed one), placed at the start."""
+    from .boat import BOATS
+    from .boatfamilies import npc_faces, seat
+    from .moving import FALLBACK_BOAT
+    boat_id = row["boat"] or FALLBACK_BOAT
+    model = BOATS[boat_id]
+    paint = dict(row.get("boat_paint") or {}) if row["boat"] else {}
+    sx, sy, sz = seat(model, (row.get("appearance") or {}).get("pose", "sit_fish"))
+    actor = Actor(npc.id, npc.name, npc.anchor.x, float(model.eye_height + sy), npc.anchor.z, 0.0, boat_id, paint,
+                  [], seed, local_faces=npc_faces(boat_id, 0.0, 0.0, 0.0, paint), seat_offset=(sx, sz))
+    actor.pose_to(npc.anchor.x, npc.anchor.z, 0.0)
+    return actor
 
 
 class ActorCache:

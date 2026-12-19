@@ -34,6 +34,8 @@ def context(state, ui):
                    repr(state.v2.get("pantry", {})))
     elif ui.mode == "setbait":
         content = repr((state.held, state.bait))
+    elif ui.mode == "deduce":
+        content = (getattr(ui, "deduce_quest", ""), getattr(ui, "deduce_note", ""), repr(state.narrative))
     elif ui.mode in ("well", "show_fish"):
         content = (repr(state.well), tuple(getattr(ui, "show_rows", ())), getattr(ui, "release_here", False))
     elif ui.mode == "journal":

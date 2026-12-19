@@ -127,6 +127,8 @@ def faces(state, world, light=None):
     light = lighting_at(state.game_minutes+state.minute_acc, state) if light is None else light
     from .beats import faces as beat_faces
     out = beat_faces(state, world)  # an observe wait's scripted moment (B5)
+    from .moving import ribbon_faces
+    out.extend(ribbon_faces(state))  # a moving neighbor's ribbon on the water (C2)
     if world.nebula:
         from .finale import faces as finale_faces
         return out + _star_motes(state, world, []) + finale_faces(state, world)  # Settle In (V1-35)

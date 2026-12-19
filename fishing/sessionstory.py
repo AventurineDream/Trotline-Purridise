@@ -186,6 +186,17 @@ class StoryMixin:
         from .barks import gathering_early
         gathering_early(self.state, self.world, self._npc_content)  # B13: at the landing too soon
 
+    def _tick_moving(self, dt: float) -> None:
+        """C2: the moving neighbor's run goes on while the lake is in play, and holds otherwise."""
+        from . import moving
+        moving.tick(self.state, self.world, self._npc_content, dt if self.ui.mode == "play" else 0.0)
+
+    def _tick_riddles(self, dt: float) -> None:
+        """C3: riddles are told and found, and the quiet clock runs, while the lake is in play."""
+        if self.ui.mode == "play":
+            from . import riddles
+            riddles.tick(self.state, self.world, self._npc_content, dt)
+
     def _open_show(self, npc_id: str) -> None:
         """B1: the picker of livewell fish the cat would look at."""
         from .handoff import matching, show_task

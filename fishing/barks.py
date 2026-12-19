@@ -21,6 +21,18 @@ BARKS = {
     "bark.cook_bait.done": "Bot: Bait is ready. It smells like a plan.",
     "bark.soak.short": "Bot: That line was not in long enough for this one. The patient fish are still thinking.",
     "bark.gathering.early": "Bot: We are early. Everyone will come at the right time. We can wait here, or come back.",
+    # C2 moving neighbors and C3 riddles (M12, M13).
+    "bark.follow.behind": "Bot: Our friend has stopped to wait for us. Shall we catch up?",
+    "bark.lead.behind": "Bot: Our friend is falling behind. A little slower, maybe.",
+    "bark.follow.restart": "Bot: We lost our friend earlier, so they went back to start again. That is all right.",
+    "bark.race.start": "Bot: Ready? I am. I was built ready.",
+    "bark.hint.offer": "Bot: Would you like a hint? I have small ones and bigger ones.",
+    "bark.hint.found": "Bot: There is something here. I think this is the place.",
+}
+
+# C0 §2: generic fills a neighbor says when their task has no line of its own.
+FILLS = {
+    "fill.wait": "I'll wait here! Take your time.",  # a moving cat waiting (C2)
 }
 
 QUIET_S = 20.0  # 05 §5: Bot's notes at most once per 20 real seconds
@@ -52,6 +64,25 @@ def say(state, bark_id: str, *, direct: bool = False) -> bool:
         return False
     last[""] = last[bark_id] = now
     state.toast(format_text(text, state))
+    return True
+
+
+def say_line(state, line_id: str, speaker: str, value) -> bool:
+    """A cat's own task line in place of a bark (C0 §0.5): each bubble as "<speaker>: <text>".
+    The 20-second rule is Bot's own, but the same line still waits REPEAT_S before it comes
+    again, so a condition that holds frame after frame never nags. True if it was said."""
+    from . import facts
+    from .botidentity import format_text
+    last = _clock(state)
+    now = float(state.anim)
+    if now - last.get(line_id, -1e9) < REPEAT_S:
+        return False
+    texts = facts.resolve(state, value) if value else []
+    if not texts:
+        return False
+    last[line_id] = now
+    for text in texts:
+        state.toast(format_text(f"{speaker}: {text}", state))
     return True
 
 

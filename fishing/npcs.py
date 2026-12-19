@@ -23,7 +23,7 @@ from types import MappingProxyType
 
 from .anchors import Anchor
 from .data import hour_of_day
-from . import calendar
+from . import calendar, moving
 from .narrative import DAY_NPCS
 
 DAY_ENCOUNTERS = 3
@@ -44,6 +44,7 @@ class NPC:
     quest_id: str | None  # the V3 quest this cat gives in dialogue, if any
     anchor: Anchor
     permanent: bool
+    moving: bool = False  # C2: out on a path in their boat (moving.py), whatever their role
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,10 @@ def pinned(state, content) -> frozenset:
         elif progress.status == "active" and "tasks" in quest:
             index = progress.progress.get("step", 0)
             if type(index) is int and 0 <= index < len(quest["tasks"]):
-                pins.add(quest["tasks"][index].get("npc_id"))
+                task = quest["tasks"][index]
+                pins.add(task.get("npc_id"))
+                if (task.get("objective") or {}).get("type") == "move_with" and not task.get("npc_id"):
+                    pins.add(quest.get("giver_id"))  # C2: the giver moves when the task names no cat
                 pins |= set(_still_to_ask(quest["tasks"][index].get("objective"), progress))
         elif progress.status == "active":
             objective = quest.get("objective")
@@ -210,7 +214,7 @@ def schedule_key(state, world, content=None):
             calendar.cookout_active(state.game_minutes), pins, legacy_day_cat(state, world.id, day),
             _band(hour, POUNCE_HOURS) and pounce_lake(state, day) == world.id,
             calendar.weekday(state.game_minutes) == SATURDAY and _band(hour, THISTLE_HOURS),
-            gathering_group(state, world, content))
+            gathering_group(state, world, content), moving.key(state))
 
 
 def present_ids(state, world, content) -> tuple:
@@ -221,11 +225,13 @@ def present_ids(state, world, content) -> tuple:
         # A flat placeholder map has no charted anchors. Never borrow another lake's cast.
         return ()
     (_lake, seed, day, daytime, nighttime, cookout, pins, legacy, pounce, thistle,
-     gathering) = schedule_key(state, world, content)
+     gathering, out) = schedule_key(state, world, content)
     host = roster.hosts[lake]
+    # C2: a cat out on a path here is present, day or night, whatever their own slot.
+    mover = [out[0]] if out is not None and out[1].partition(":")[0] == lake else []
     if cookout:
         ids = (host, *roster.day.get(lake, ()), *roster.night.get(lake, ()))
-        return ids + tuple(npc_id for npc_id in gathering if npc_id not in ids)
+        return ids + tuple(npc_id for npc_id in (*gathering, *mover) if npc_id not in ids)
     ids = [host]
     if daytime:
         ids += day_encounters(seed, lake, day)
@@ -240,6 +246,7 @@ def present_ids(state, world, content) -> tuple:
     # A pinned cat takes an extra slot only when the day hasn't already brought them.
     ids += [npc_id for npc_id in extra if npc_id not in ids]
     ids += [npc_id for npc_id in gathering if npc_id not in ids]  # B13: they come to the gathering
+    ids += [npc_id for npc_id in mover if npc_id not in ids]
     if pounce:
         ids.append("pounce")
     if thistle:
@@ -275,9 +282,13 @@ def active_npcs(state, world, content):
     # B13: a gathering's cats stand on the piers in the cookout's layout, host first; the rest of
     # the lake's cast keeps its own places. At a cookout everyone is on the piers already.
     piers = ids if cookout else gathering_group(state, world, content)
+    # C2: a cat out on a path has its boat placed at the path's start; moving.py moves it.
+    out = moving.anchor(state, world)
     actors = []
     for index, npc_id in enumerate(ids):
-        if npc_id in piers:
+        if out is not None and npc_id == out[0]:
+            anchor = out[1]
+        elif npc_id in piers:
             # Dock actors have no watercraft collider; each guest stands on a pier at the landing.
             anchor = _cookout_anchor(world, world.anchors[roster.anchors[roster.hosts[world.id]]], npc_id,
                                      piers.index(npc_id), len(piers))
@@ -287,7 +298,7 @@ def active_npcs(state, world, content):
             anchor = world.anchors[roster.anchors[npc_id]]
         row = content.npcs.get(npc_id)
         actors.append(NPC(npc_id, roster.names[npc_id], row["quest_id"] if row else None, anchor,
-                          npc_id == roster.hosts[world.id]))
+                          npc_id == roster.hosts[world.id], out is not None and npc_id == out[0]))
     return tuple(actors)
 
 

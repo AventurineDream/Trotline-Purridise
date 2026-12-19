@@ -629,8 +629,9 @@ class QuestAudit(unittest.TestCase):
                                                     "{BotName}. What a fine, shiny name."])
         self.assertEqual(rows["dlg.pro_01.2"][2], "Bot")
         self.assertEqual(rows["ui.journal.favors"][2:5], ["(UI)", "NEW", "6"])
-        # Every string the game ships today is marked KEPT; only the new UI strings and Bot's
-        # task barks (C0 §1, M11) are NEW so far.
+        # Every string the game ships today is marked KEPT; only the new UI strings, Bot's task
+        # barks (C0 §1, M11, M12) and the neighbors' fill lines (M12) are NEW so far.
         self.assertEqual({row[0] for row in rows.values() if row[3] == "NEW"},
-                         {sid for sid in rows if sid.startswith(("ui.", "bark."))})
+                         {sid for sid in rows if sid.startswith(("ui.", "bark.", "fill."))})
         self.assertEqual(rows["bark.slow.over"][2:4], ["Bot", "NEW"])
+        self.assertEqual(rows["fill.wait"][2:5], ["Neighbor", "NEW", "31"])

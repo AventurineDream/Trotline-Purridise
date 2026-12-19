@@ -718,6 +718,12 @@ class State:
     stove_offer: bool = field(default=False, repr=False, compare=False)
     # Bot's barks' last times on the animation clock (barks.py); never saved.
     bark_last: dict = field(default_factory=dict, repr=False, compare=False)
+    # C2: the moving neighbor's run on this lake (moving.py): where the cat is, and whether it
+    # has set off, is waiting or is done. Never saved: a reload starts the path over.
+    moving: dict | None = field(default=None, repr=False, compare=False)
+    # C3: how long the tracked riddle has gone without a find or a hint (riddles.py), in real
+    # seconds. Never saved: a reload starts the quiet clock over.
+    riddle_quiet: dict | None = field(default=None, repr=False, compare=False)
     # A legendary's scene stills the lake under the haul (V1-37), 0..1. Not saved.
     encounter_still: float = field(default=0.0, repr=False, compare=False)
     # Brief visual only; guardian_seen is the persisted encounter latch.

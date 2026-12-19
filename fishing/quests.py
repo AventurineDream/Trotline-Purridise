@@ -112,9 +112,19 @@ def lines_out_met(state, step: dict) -> bool:
     return on_lake <= step.get("max", 0)
 
 
-def _too_fast(state) -> None:
-    from .barks import say
-    say(state, "bark.slow.over")
+def _too_fast(state, content, event: dict) -> None:
+    """B9: the task cat's own wait line when it has one (Rigel's), else Bot's bark."""
+    from .barks import say, say_line
+    from .npcs import cast
+    quest_id = event.get("_quest_id")
+    definition = content.quests.get(quest_id) or {}
+    task = current_task(definition, state.narrative.quests.get(quest_id)) or {}
+    wait = (task.get("lines") or {}).get("wait")
+    who = task.get("npc_id") or definition.get("giver_id")
+    if wait and isinstance(who, str):
+        say_line(state, f"{task.get('id')}.wait", cast().names.get(who, who), wait)
+    else:
+        say(state, "bark.slow.over")
 
 
 def _ref_lake(step: dict) -> str | None:
@@ -646,6 +656,37 @@ class QuestManager:
     def _v2_release_fish(self, state, step: dict, data: dict, event: dict) -> bool:
         return event.get("zone_id") == step["zone_id"]
 
+    def _v2_riddle(self, state, step: dict, data: dict, event: dict) -> bool:
+        """C3: the boat came within 30 m of the hidden spot being looked for (riddles.tick)."""
+        from . import riddles
+        quest_id = event.get("_quest_id")
+        if event.get("quest_id", quest_id) != quest_id:
+            return False
+        return riddles.found(state, self.content, quest_id, step, data, event)
+
+    def _v2_deduction(self, state, step: dict, data: dict, event: dict) -> bool:
+        """C3: a cat picked for Pounce's letter. Only the right one counts; a wrong pick changes nothing."""
+        from . import riddles
+        quest_id = event.get("_quest_id")
+        if event.get("quest_id", quest_id) != quest_id:
+            return False
+        return riddles.picked(state, self.content, quest_id, step, event)
+
+    def _v2_move_with(self, state, step: dict, data: dict, event: dict) -> bool:
+        """C2: hailing the moving cat sets it off; the step is done when the run arrives."""
+        from . import moving
+        quest_id = event.get("_quest_id")
+        if event.get("type") == "npc.hail":
+            definition = self.content.quests.get(quest_id) or {}
+            if event.get("npc_id") == moving.mover(definition, state.narrative.quests.get(quest_id)):
+                moving.start(state, self.content, quest_id, data)
+            return False
+        if event.get("path_id") != step["path_id"]:
+            return False
+        if event.get("first") in ("cat", "skipper"):
+            data["first"] = event["first"]  # a race's "you finished" moment: who got there first
+        return True
+
     def _v2_visit_zones(self, state, step: dict, data: dict, event: dict) -> bool:
         key, targets = (("waypoint_id", step["waypoint_ids"]) if "waypoint_ids" in step
                         else ("zone_id", step["zone_ids"]))
@@ -661,7 +702,7 @@ class QuestManager:
                 or event.get("player_controlled") is not True):
             return False
         if not _slow_enough(step, event):
-            _too_fast(state)
+            _too_fast(state, self.content, event)
             return False  # B9: too fast doesn't count, and resets nothing
         # With windows, each window needs its own ordered pass (02 §12.3); a leg counts once.
         windows = step.get("windows") or [None]
@@ -681,7 +722,7 @@ class QuestManager:
         distance = event.get("distance_m")
         if not _slow_enough(step, event):
             if event.get("zone_id") == step["zone_id"] and event.get("player_controlled") is True:
-                _too_fast(state)
+                _too_fast(state, self.content, event)
             return False  # B9: too fast doesn't count, and resets nothing
         if (event.get("zone_id") != step["zone_id"] or event.get("player_controlled") is not True
                 or event.get("propulsion") not in step.get("propulsion", ("motor", "sail", "oar"))
@@ -953,7 +994,10 @@ _STEP_EVENTS = {
     "catnap.complete": ("catnap",),
     "tool.use": ("tool_use",),
     "settle.complete": ("settle",),
-    "npc.hail": ("talk_to", "attend_event"),
+    "npc.hail": ("talk_to", "attend_event", "move_with"),
+    "move.arrived": ("move_with",),
+    "riddle.found": ("riddle",),
+    "deduction.pick": ("deduction",),
     "quest.place": ("place",),
     "fish.shown": ("show_fish",),
     "fish.released": ("release_fish",),
