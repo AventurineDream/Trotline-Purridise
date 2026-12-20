@@ -350,6 +350,29 @@ class Sketching(Worlds):
         self.wait(h, "cedar", 600.0)
         self.assertEqual(toasts(h).count(FINISH), 1)  # once
 
+    def test_a_sighting_cut_short_by_a_quit_still_leaves_its_drawing(self):
+        from .guardian import in_sight
+        from .legendary import record_witnessed
+        from .sim import State
+        h = self.harness(talk("quill"), qid="sq_quill", lake="cedar", giver="quill")
+        world = self.worlds["cedar"]
+        h.state.narrative.guardian_seen = True  # as guardian.maybe_start_sighting leaves it
+        h.state.guardian_sighting_pending = True
+        record_witnessed(h.state, "whiskered_guardian", world)
+        self.wait(h, "cedar", 0.5)
+        self.assertNotIn("whiskered_guardian", h.state.v2["sketches"])  # still in sight
+        with tempfile.TemporaryDirectory() as folder:  # saved and quit in the middle of it
+            path = Path(folder) / "save.json"
+            h.state.save(path)
+            h.state = State.load(path, world)
+        h.state._quest_event_handler = h.manager.handle_event
+        self.assertFalse(in_sight(h.state))  # the sighting never comes again
+        self.wait(h, "cedar", 0.5)
+        row = h.state.v2["sketches"]["whiskered_guardian"]
+        self.assertEqual((row["lake"], row["gap"], row["asked"]), ("cedar", True, False))
+        self.wait(h, "cedar", sketches.ASK_AFTER_S + 30.0)
+        self.assertEqual(toasts(h).count(FINISH), 1)
+
     def test_an_unanswered_ask_leaves_the_gap_and_never_comes_again(self):
         h = self.harness(talk("quill"), qid="sq_quill", lake="cedar", giver="quill")
         sketches.record(h.state, "whiskered_guardian", "cedar", gap=True)

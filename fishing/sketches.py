@@ -239,6 +239,18 @@ def scene_drawn(state, subject: str) -> None:
         record(state, subject, state.lake_id, ctx={"weather": weather_at(state)})
 
 
+def _witnessed_on(state, subject: str):
+    """The lake of a witness subject's saved first-hand record (`legendary.record_witnessed`),
+    or None if it has none."""
+    page = (state.v2.get("legendaries") or {}).get(subject) if isinstance(state.v2, dict) else None
+    records = page.get("records") if isinstance(page, dict) else None
+    for row in records if isinstance(records, list) else ():
+        if isinstance(row, dict) and row.get("witnessed"):
+            lake = row.get("lake_id")
+            return lake if lake in SKETCH_LAKES[subject] else SKETCH_LAKES[subject][0]
+    return None
+
+
 def offer(state):
     """The subject the pencil would draw now, or None."""
     run = getattr(state, "sketch", None)
@@ -392,9 +404,17 @@ def _check(state, world, content, run) -> list:
     d = run.get("drawing")
     drawing_now = d["subject"] if isinstance(d, dict) and d.get("done_at") is None else None
     for subject in WITNESS:
-        # A witness scene that ended without its sketch: the drawing is on its page anyway.
-        if subject in before and subject not in here and subject != drawing_now and subject not in book:
+        # A witness scene that ended without its sketch: the drawing is on its page anyway. The
+        # scene's saved record stands in for having watched it end, so a sighting cut short by
+        # a quit (its runtime state gone, and never shown again) still leaves its drawing.
+        if subject in here or subject == drawing_now or subject in book:
+            continue
+        if subject in before:
             record(state, subject, world.id, ctx=ctx, variant=None, gap=True)
+        else:
+            seen = _witnessed_on(state, subject)
+            if seen is not None:
+                record(state, subject, seen, ctx={"weather": ctx["weather"]}, variant=None, gap=True)
     tasks = open_tasks(state, content)
     for _qid, _task, step, _data in tasks:
         if step["subject_id"] in WITNESS and step["subject_id"] in book:
