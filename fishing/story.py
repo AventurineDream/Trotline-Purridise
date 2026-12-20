@@ -136,7 +136,7 @@ def scene_conversation(state, content, scene_id: str):
                     node["choices"] = [
                         {"id": f"scene:{sid}:choice:{j}", "text": choice["text"], "action": "scene",
                          "target": f"scene:{choice['next']}" if choice["next"] is not None else None,
-                         **{key: choice[key] for key in ("knot", "together", "trip") if key in choice}}
+                         **{key: choice[key] for key in ("knot", "together", "trip", "sketch") if key in choice}}
                         for j, choice in enumerate(row["choices"])]
                 else:
                     node["next"] = f"scene:{row['next']}" if row.get("next") is not None else None

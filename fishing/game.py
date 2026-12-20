@@ -271,6 +271,7 @@ class Session(StoryMixin,
         self._tick_place(dt)
         self._tick_moving(dt)
         self._tick_riddles(dt)
+        self._tick_sketch(dt)
         self._play_due_scene()
         self._tick_whale(dt)
         self._tick_stage(dt)

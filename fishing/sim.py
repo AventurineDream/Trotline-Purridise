@@ -724,6 +724,9 @@ class State:
     # C3: how long the tracked riddle has gone without a find or a hint (riddles.py), in real
     # seconds. Never saved: a reload starts the quiet clock over.
     riddle_quiet: dict | None = field(default=None, repr=False, compare=False)
+    # C1: the sketchbook on this lake (sketches.py): what is here, the pencil's offer, the drawing
+    # under way, and the sounds heard. Never saved; the drawings are `v2.sketches`.
+    sketch: dict | None = field(default=None, repr=False, compare=False)
     # A legendary's scene stills the lake under the haul (V1-37), 0..1. Not saved.
     encounter_still: float = field(default=0.0, repr=False, compare=False)
     # Brief visual only; guardian_seen is the persisted encounter latch.

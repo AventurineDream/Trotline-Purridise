@@ -13,6 +13,7 @@ from . import comfort, mouselook, units
 from .gamepad import (ACTION_ALIASES, ACTION_SYMBOLS, KEY_NAMES, default_key_bindings,
                       set_key_binding)
 from .ui import SETTINGS_KEYBOARD_CONTROLS_ROW, SETTINGS_REWARDS_ROW, SETTINGS_ROW_COUNT, pause_options
+from .uistrings import ui_text
 
 
 class SettingsMixin:
@@ -51,6 +52,9 @@ class SettingsMixin:
             elif choice in ("Turn the engine off", "Turn the engine on"):
                 self.ui.mode = "play"
                 self._engine()
+            elif choice == ui_text("ui.controls.sketch"):
+                self.ui.mode = "play"  # C1: a pad's way to the Sketch key
+                self._sketch()
             elif choice == "Call a tow":
                 # A tow moves the world, so it runs from play; a refusal stays in the menu.
                 self.ui.mode = "play"

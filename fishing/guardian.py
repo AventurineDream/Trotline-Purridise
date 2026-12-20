@@ -56,6 +56,11 @@ def _progress(state) -> float | None:
     return age / SIGHTING_SECONDS
 
 
+def in_sight(state) -> bool:
+    """The Guardian is there now: its sighting is waiting to be drawn or under way (C1)."""
+    return bool(getattr(state, "guardian_sighting_pending", False)) or _progress(state) is not None
+
+
 def _sighting_center(frame: np.ndarray, camera) -> tuple[float, float] | None:
     height, width = frame.shape[:2]
     if camera is None:

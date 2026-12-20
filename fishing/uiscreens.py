@@ -98,6 +98,16 @@ def screens(ui, world, dyslexia_font, text_size=LARGEST_TEXT):
     add("saves rename", base, UIState(mode="saves", slots=slots, slot_renaming=True,
                                      slot_name_buf="Captain Marmalade", slot_name_fresh=True))
     add("play", base, UIState(mode="play"))
+    # C1: the pencil when Bot could draw what is there, and a sound drawn halfway with its caption.
+    from . import sketches
+    pencil = settled_state(world, 52, dyslexia_font, text_size)
+    sketches._run(pencil)["offer"] = "frog"
+    add("play sketch pencil", pencil, UIState(mode="play"))
+    sketching = settled_state(world, 53, dyslexia_font, text_size)
+    sketches._run(sketching)["drawing"] = {"subject": "frog", "lake": sketching.lake_id, "variant": None,
+                                           "t": sketches.DRAW_S / 2, "ctx": {}, "finish": False, "start": 0.0,
+                                           "done_at": None}
+    add("play sketching a sound", sketching, UIState(mode="play"))
     add("map", base, UIState(mode="map"))
     add("dialogue", base, UIState(
         mode="dialogue",
@@ -184,6 +194,16 @@ def screens(ui, world, dyslexia_font, text_size=LARGEST_TEXT):
     for entry in range(len(ENTRY_IDS)):
         add(f"book entry {entry + 1}", caught, UIState(
             mode="journal", journal_page=1, book_entry_i=entry, book_detail_page=0))
+    # C1: each lake's Field Notes page, empty and with every subject that lake has drawn.
+    from .bookview import FIELD_NOTE_LAKES
+    from .content import SKETCH_LAKES
+    drawn = settled_state(world, 51, dyslexia_font, text_size)
+    drawn.v2["sketches"] = {subject: {"lake": lakes[0], "game_day": 1} for subject, lakes in SKETCH_LAKES.items()}
+    drawn.v2["sketches"]["whiskered_guardian"].update(gap=True, asked=False)
+    for k, lake in enumerate(FIELD_NOTE_LAKES):
+        panel = dict(mode="journal", journal_page=1, book_entry_i=len(ENTRY_IDS) + k, book_detail_page=0)
+        add(f"field notes {lake} empty", caught, UIState(**panel))
+        add(f"field notes {lake}", drawn, UIState(**panel))
     add("species detail next page", caught, UIState(mode="journal", journal_page=1,
                                                     book_entry_i=0, book_detail_page=1))
     add("species detail on the Fish tab", caught, UIState(mode="journal", journal_page=0,

@@ -28,7 +28,7 @@ ZONE_MARK_RADIUS = 0.0
 # Steps whose place is a single zone, and the key that names it.
 _ZONE_STEPS = ("catch_species", "fish_livewell", "line_check", "line_scout", "line_scout_check",
                "anchor_idle", "catnap", "travel_distance", "tool_use", "settle", "scout_report",
-               "wait_weather", "line_set")
+               "wait_weather", "line_set", "sketch")
 # Settle In counts within this place, not anywhere in its zone (story.settle_near).
 SETTLE_PLACE = "nebula:calm_reflection"
 

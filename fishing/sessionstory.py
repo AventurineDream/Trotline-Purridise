@@ -191,6 +191,14 @@ class StoryMixin:
         from . import moving
         moving.tick(self.state, self.world, self._npc_content, dt if self.ui.mode == "play" else 0.0)
 
+    def _tick_sketch(self, dt: float) -> None:
+        """C1: the drawing runs on and the subjects are checked at 2 Hz while the lake is in play;
+        a call the scheduler wants (an open sound task's, the drum's) plays as a cue."""
+        from . import sketches
+        for kind in sketches.tick(self.state, self.world, self._npc_content, dt,
+                                  playing=self.ui.mode == "play"):
+            self.cue(kind)
+
     def _tick_riddles(self, dt: float) -> None:
         """C3: riddles are told and found, and the quiet clock runs, while the lake is in play."""
         if self.ui.mode == "play":

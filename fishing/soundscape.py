@@ -8,7 +8,8 @@ in `cuesynth`, the beds in `audiosynth`), so the tests and the benchmark can hea
   heard that can't be read. Bot's shell chimes keep the shell's own caption (`bot.json`).
 - **Buses.** Each sound plays on one of V1-06's mixer buses (`bus`): music, ambience or SFX,
   all under master. M mutes them all.
-- **Lake ambience** (`AMBIENCE`). Briar and Cedar keep their loons, gulls and frogs.
+- **Lake ambience** (`AMBIENCE`). Briar and Cedar keep their loons, gulls and frogs. A
+  freshwater drum grunts under the boat in Cedar's Southern basin at dusk (`PLACE_CALLS`).
   - Flathead: wind in the larches, loons, and ice ticking at the shore on cold hours.
   - Crater: a deep hush, with bubbling springs and ravens by day; crickets and frogs
     sound at night.
@@ -31,6 +32,7 @@ import numpy as np
 from . import songs
 from .cuesynth import build_cue
 from .music import resident_bytes
+from .uistrings import ui_text
 
 SR = 22050
 AUDIO_BUDGET_BYTES = 150 * 1024 ** 2   # 06 §7: audio synthesis buffers + music
@@ -71,6 +73,8 @@ AMBIENCE_CAPTIONS = {
     "spring": "A hot spring bubbles.",
     "raven": "A raven croaks.",
     "choir": "A soft choir hums in the stars.",
+    # Expansion C1: the freshwater drum's grunt, a new sound with a new string (C0 §4).
+    "drum_grunt": ui_text("ui.sound.drum"),
 }
 # One caption per song start, generated from the catalogue so each title lives in one place.
 # `MUSIC_CUE` is the trigger that starts the next piece (dawn, dusk, staged story moments); it
@@ -89,6 +93,9 @@ AMBIENCE = {
     "crater": ("spring", "raven"),
     "nebula": ("twinkle", "choir", "whale_song"),
 }
+# Calls the game schedules itself, because they belong to a place on the lake and not the whole
+# lake (`sketches.due_sounds`): the drum grunts in Cedar's Southern basin at dusk (C1).
+PLACE_CALLS = {"drum_grunt": ("cedar", "deep", (17.0, 20.5))}
 
 
 def bus(kind: str) -> str:

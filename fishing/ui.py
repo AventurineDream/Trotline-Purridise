@@ -60,6 +60,7 @@ from .data import weight_string
 from .weather import wind_at
 from . import comfort, detail, fieldguide, mouselook, pointer, skipperlook
 from .units import depth as depth_text, label as units_label, state_units, units as units_of
+from .uistrings import ui_text
 
 INK = (238, 233, 216)
 DIM = (169, 183, 175)
@@ -211,6 +212,7 @@ KEY_ACTION_LABELS = {
     "select": "Select",
     "camera_view": "Camera: first or third person",
     "hide_hints": "Hide control hints",
+    "sketch": ui_text("ui.controls.sketch"),
 }
 
 _ZONE_LABELS = {
@@ -952,6 +954,11 @@ def pause_options(state) -> list[str]:
     # Issue #153: pad players reach ignition here (V has no pad button).
     if getattr(boat, "fuelled", False):
         items.append("Turn the engine off" if getattr(state, "engine_on", True) else "Turn the engine on")
+    # C1: a pad has no Sketch button; Bot draws from here while the pencil is up (or stops).
+    from .sketches import drawing, offer
+    sketch = drawing(state)
+    if offer(state) is not None or (sketch is not None and not sketch["done"]):
+        items.append(ui_text("ui.controls.sketch"))
     scale = getattr(state, "time_scale", 1)
     items += ["Call a tow", f"Time {scale}x", "Settings", "Help", "Main menu", "Quit"]
     return items
@@ -1096,6 +1103,7 @@ class UI:
                 from .moving import draw_keep_up
                 draw_keep_up(self, frame, state, camera)  # C2: the way to a moving neighbor off screen
             self._caption_floor = self._hud(frame, state, ui)
+            self._field_sketch(frame, state)
             if ui.stage_fx and "sketch" in ui.stage_fx:
                 # A "Draw it" scene read early: the drawing finishes while the staging plays out.
                 self._sketch(frame, ui.stage_fx["sketch"])
@@ -1244,21 +1252,56 @@ class UI:
         frame[y:y + side, x:x + side] = image
         return x, y, side
 
-    def _sketch(self, frame, progress: float):
-        """The Skipper's drawing of the Star-Whale on a page of the book, stroke by stroke (V1-35)."""
-        from .finale import sketch_strokes
+    def _sketch(self, frame, progress: float, strokes=None, caption: str = "", avoid=()):
+        """A drawing on a page of the book, stroke by stroke: the Skipper's Star-Whale (V1-35), or
+        one of Bot's Field Sketches (C1) with a sound's caption under it. With `avoid` (the HUD's
+        panels) the page sits in the right-hand column between them, a little smaller if it must."""
+        from .finale import SKETCH
         h, w = frame.shape[:2]
         pw, ph = int(w * 0.30), int(h * 0.27)
         x, y = w - pw - int(w * 0.04), int(h * 0.15)
+        column = [r for r in avoid if r[0] + r[2] > w * 0.6]
+        if column:
+            right = max(rx + rw for rx, _ry, rw, _rh in column)
+            gap = max(8, int(h / 72))
+            y = max([y] + [ry + rh + gap for _rx, ry, _rw, rh in column if ry < h * 0.4])
+            room = min([ry for _rx, ry, _rw, _rh in column if ry >= y] + [h]) - gap - y
+            if room < ph:
+                scale = max(0.5, room / ph)
+                pw, ph = int(pw * scale), int(ph * scale)
+            x = right - pw
+            if hasattr(self, "_hud_rects"):
+                self._hud_rects.append((x, y, pw, ph))  # a toast drops below the page, not over it
         page = np.array([236, 226, 200], np.float32)
         frame[y:y + ph, x:x + pw] = (frame[y:y + ph, x:x + pw] * 0.12 + page * 0.88).astype(frame.dtype)
         pad = int(pw * 0.07)
-        bw, bh = pw - pad * 2, ph - pad * 2
-        width = max(2, int(h / 240))
-        for stroke in sketch_strokes(progress):
+        size = self._size(frame, "small")
+        line = self.cell(size)[1] + 4 if caption else 0
+        bw, bh = pw - pad * 2, ph - pad * 2 - line
+        self._pencil(frame, SKETCH if strokes is None else strokes, progress, x + pad, y + pad, bw, bh)
+        if caption:
+            self._text(frame, self._trim(caption, size, pw - pad * 2), x + pad, y + ph - pad // 2 - line,
+                       size, (58, 56, 64), False, "sans")
+
+    def _field_sketch(self, frame, state):
+        """C1: Bot's drawing under way, on its page; Reduced Motion shows it whole at once."""
+        from .sketches import drawing
+        sketch = drawing(state)
+        if sketch is None:
+            return
+        from .sketchart import art
+        from .soundscape import caption
+        reduced = bool(state.v2.get("settings", {}).get("reduced_motion", False))
+        self._sketch(frame, 1.0 if reduced else sketch["progress"], art(sketch["subject"], sketch["variant"]),
+                     caption(sketch["subject"]) if sketch["sound"] else "", getattr(self, "_hud_rects", ()))
+
+    def _pencil(self, frame, strokes, progress: float, x, y, w, h):
+        """Pencil strokes from a unit box into (x, y, w, h), drawn up to `progress` (0..1)."""
+        from .sketchart import drawn
+        width = max(2, int(frame.shape[0] / 240))
+        for stroke in drawn(strokes, progress):
             for (ax, ay), (bx, by) in zip(stroke, stroke[1:]):
-                self._haul_segment(frame, x + pad + ax * bw, y + pad + ay * bh, x + pad + bx * bw,
-                                   y + pad + by * bh, (58, 56, 64), width)
+                self._haul_segment(frame, x + ax * w, y + ay * h, x + bx * w, y + by * h, (58, 56, 64), width)
 
     def _dialogue(self, frame, state, ui):
         chat = ui.conversation
@@ -1979,6 +2022,21 @@ class UI:
             self._panel(frame, px, py, self._measure(label, small) + 32, 34)
             self._hud_rects.append((px, py, self._measure(label, small) + 32, 34))
             self._text(frame, label, px+16, py+7, small, INK, False, "sans")
+        from .sketches import drawing as sketch_drawing, offer as sketch_offer
+        if sketch_offer(state) is not None and sketch_drawing(state) is None:
+            # C1: the pencil, while there is something here Bot could draw; above another prompt.
+            key = "Start" if ui.input_device == "gamepad" else _glyph(bindings["sketch"])
+            label = f"{key}  {ui_text('ui.sketch.prompt')}"
+            px = m
+            py = bottom - max(map_h, stat_h + lines_h) - 34 - 8
+            if npc is not None or ui.settle_prompt or ui.place_prompt:
+                py -= 42
+            pw = self._measure(label, small) + 56
+            self._panel(frame, px, py, pw, 34)
+            self._hud_rects.append((px, py, pw, 34))
+            self._haul_segment(frame, px + 13, py + 25, px + 26, py + 10, GOLD, 5)  # a pencil
+            self._haul_segment(frame, px + 9, py + 29, px + 13, py + 25, INK, 2)
+            self._text(frame, label, px+38, py+7, small, INK, False, "sans")
         if npc is not None:
             hail = "RB" if ui.input_device == "gamepad" else _glyph(bindings["hail"])
             label = f"{hail}  Hail {npc.name}"
@@ -4401,7 +4459,7 @@ _KEYBOARD_ROWS = (
         (("Call a tow", ("tow",)), ("Bot out/back", ("bot",))),
         (("Bot's chime", ("bot_tool",)), ("Hail, talk", ("hail",))),
         (("Engine", ("engine",)), ("Camera view", ("camera_view",))),
-        (("Hide hints", ("hide_hints",)), None),
+        (("Hide hints", ("hide_hints",)), (ui_text("ui.controls.sketch"), ("sketch",))),
     )),
     ("KEYBOARD: THE REST", (
         (("Time scale", ("time_scale",)), ("Catnap", ("catnap",))),

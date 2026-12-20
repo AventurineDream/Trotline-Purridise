@@ -3000,7 +3000,8 @@
       "choices": [
         {
           "text": "Draw it",
-          "next": "story_c5_drawn"
+          "next": "story_c5_drawn",
+          "sketch": "star_whale"
         }
       ]
     },

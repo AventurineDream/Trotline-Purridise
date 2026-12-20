@@ -1,7 +1,9 @@
 """The expansion's visuals. PR 2: quest props standing and placed, the scripted beats, Lyra's
 concert light and the tortoise by the throttle. PR 3: a neighbor out on a path with the ribbon
 (follow and lead) and the keep-up arrow; a riddle spot marked on the chart, the Journal's Ask Bot
-and the deduction picker with the right name circled.
+and the deduction picker with the right name circled. PR 4: the pencil when Bot could draw what is
+there, a drawing halfway and done, the survey marker drawn in fog, and the Book's Field Notes pages
+(the UI matrix also has each page empty and full, from uiscreens).
 
 python -m fishing --shots shots/expansion --expansion [--software]
 """
@@ -135,6 +137,7 @@ def shots(dest, *, software=False):
     state.throttle_setting = state.throttle = 0.4
     capture("hud-tortoise", state, world)
     _pr3(world_for, capture, fresh, loaded)
+    _pr4(world_for, capture, fresh, loaded)
     loaded["renderer"].close()
     print(f"wrote {len(written)} shots to {out}")
     return written
@@ -218,3 +221,63 @@ def _pr3(world_for, capture, fresh, loaded):
     panel.journal_quest_i = journal_quest_ids(state, content).index("sq_pounce")
     panel.deduce_note = riddles.wrong_text(state, content, "sq_pounce", "belle_pecan")
     capture("deduce-picker", state, world, panel)
+
+
+def _pr4(world_for, capture, fresh, loaded):
+    """C1 (M14): Field Sketches at Caldera Rim Dock, and the Field Notes pages they fill."""
+    from unittest.mock import patch
+
+    from . import sketches
+    from .bookview import ENTRY_IDS, FIELD_NOTE_LAKES
+    from .content import load_content
+    content = load_content()
+
+    def foggy_morning(world):
+        """The first morning in the forecast with Crater in fog, so the lake looks as drawn."""
+        from .calendar import weather_at
+        from .data import hour_of_day
+        state = fresh(world, DAY)
+        for minute in range(0, 28 * 1440, 30):
+            state.game_minutes = minute
+            if weather_at(state) == "fog" and 6.5 <= hour_of_day(minute) < 17:
+                return minute
+        return DAY
+
+    def at_dock(weather):
+        world = world_for("crater")
+        state = fresh(world, foggy_morning(world) if weather == "fog" else DAY)
+        marker = _ref_xz(sketches.MARKER_REF)
+        state.x, state.z = world.dock
+        state.yaw, state.look = math.atan2(marker[0] - state.x, marker[1] - state.z), -0.06
+        with patch("fishing.calendar.weather_at", return_value=weather):
+            sketches.tick(state, world, content, 0.6, playing=True)
+        state.toasts.clear()
+        return world, state
+
+    def drawing_at(state, world, weather, seconds):
+        with patch("fishing.calendar.weather_at", return_value=weather):
+            sketches.press(state, world, content)
+            sketches.tick(state, world, content, seconds, playing=True)
+        state.toasts.clear()
+
+    # The pencil: the survey marker is in view, and Bot could draw it.
+    world, state = at_dock("clear")
+    capture("sketch-pencil", state, world)
+    drawing_at(state, world, "clear", sketches.DRAW_S / 2)
+    capture("sketch-drawing-half", state, world)
+    world, state = at_dock("clear")
+    drawing_at(state, world, "clear", sketches.DRAW_S)
+    capture("sketch-drawing-done", state, world)
+    # In fog the marker is drawn as Bot saw it: a shape in the fog.
+    world, state = at_dock("fog")
+    drawing_at(state, world, "fog", sketches.DRAW_S)
+    capture("sketch-drawing-fog", state, world)
+    # The Field Notes pages, every subject on the first lake it lives on, the Guardian with a gap.
+    from .content import SKETCH_LAKES
+    state.v2["sketches"] = {subject: {"lake": lakes[0], "game_day": 1} for subject, lakes in SKETCH_LAKES.items()}
+    state.v2["sketches"]["survey_marker"]["variant"] = "fog"
+    state.v2["sketches"]["whiskered_guardian"].update(gap=True, asked=False)
+    state.sketch = None
+    for k, lake in enumerate(FIELD_NOTE_LAKES):
+        capture(f"field-notes-{lake}", state, world,
+                UIState(mode="journal", has_save=True, journal_page=1, book_entry_i=len(ENTRY_IDS) + k))

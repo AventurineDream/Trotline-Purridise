@@ -54,6 +54,8 @@ class SoundMixin:
             showing; otherwise does nothing. Safe between ticks: the run loop calls it after
             each frame's audio update.
         """
+        from .sketches import heard
+        heard(self.state, kind)  # C1: in earshot for a sketch, captioned or not
         settings = self.state.v2.get("settings", {}) if isinstance(self.state.v2, dict) else {}
         if not settings.get("captions", True):
             return
