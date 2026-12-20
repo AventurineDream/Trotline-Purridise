@@ -602,6 +602,9 @@ class Conversation:
                 settle_progress(state)['together'] = True  # Astra-9 watches too (02 §13.5)
             elif action == 'scene' and choice.get('trip'):
                 self.trip = choice['trip']
+            elif action == 'scene' and choice.get('sketch'):
+                from .sketches import scene_drawn
+                scene_drawn(state, choice['sketch'])  # C1: "Draw it" is the scene's sketch prompt
             elif action == 'show_fish':
                 self.show = choice['quest_id']
             target = choice['target']

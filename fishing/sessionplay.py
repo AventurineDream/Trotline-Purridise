@@ -73,6 +73,13 @@ class PlayMixin:
             self._toggle_camera_view()
         if "u" in keys.pressed:
             self._toggle_hints()
+        if "l" in keys.pressed:
+            self._sketch()
+
+    def _sketch(self) -> bool:
+        """C1: Bot draws what the pencil offers, or stops the drawing under way."""
+        from .sketches import press
+        return press(self.state, self.world, self._npc_content)
 
     def _cycle_chart_zoom(self):
         """Step the corner chart to its next CHART_ZOOMS level, back to 1x after the last."""

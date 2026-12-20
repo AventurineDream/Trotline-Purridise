@@ -81,6 +81,7 @@ ACTION_SYMBOLS = {
     "menu_right": "right",
     "select": "return", "alternate_select": "space", "cancel": "esc",
     "camera_view": "p", "hide_hints": "u",
+    "sketch": "l",  # C1 Field Sketches (K is the galley's)
 }
 
 DEFAULT_KEY_BINDINGS = {
@@ -96,6 +97,7 @@ DEFAULT_KEY_BINDINGS = {
     "menu_right": "right",
     "select": "return", "alternate_select": "space", "cancel": "esc",
     "camera_view": "p", "hide_hints": "u",
+    "sketch": "l",  # C1 Field Sketches (K is the galley's)
 }
 
 # These actions share the same canonical game key in different contexts. Keep

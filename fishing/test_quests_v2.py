@@ -285,6 +285,15 @@ class QuestData(Worlds):
                   [{"type": "move_with", "mode": "follow", "path_id": "cedar:kit_home", "windows": [[360, 1200]]},
                    {"type": "riddle", "waypoint_ids": ["cedar:patch_riddle_1", "cedar:patch_riddle_2"]},
                    {"type": "deduction", "npc_ids": ["andi", "belle_pecan", "pip_pebble"], "answer": "andi"}]),
+            # M14 Field Sketches (C1): a sound at its place and hour, a sight in its weather, a witness.
+            quest("story_c2_s2", "story", "quill", "cedar",
+                  [{"type": "sketch", "subject_id": "drum_grunt", "zone_id": "cedar:deep", "windows": [[1020, 1200]]},
+                   {"type": "sketch", "subject_id": "heron", "lake_id": "cedar", "weather": ["clear", "fair"]},
+                   {"type": "sketch", "subject_id": "whiskered_guardian"}]),
+            quest("story_c4_s1", "story", "sora", "crater",
+                  [{"type": "sketch", "subject_id": "survey_marker", "waypoint_id": "crater:survey_marker",
+                    "weather": "fog"},
+                   {"type": "sketch", "subject_id": "sky_reflection", "area_id": "crater:safe_cove_3"}]),
         ]
         rows[4]["objective"][3]["zone_id"] = "cedar:rocks"
         cats = [{"id": "marigold", "greetings": {"stranger": "Hello!", "friend": ["Hi again!", "Swim?"],
@@ -336,6 +345,8 @@ class QuestData(Worlds):
             "move_with": {"mode": "lead", "path_id": "briar:marigold_swim"},
             "riddle": {"waypoint_ids": ["cedar:patch_riddle_1"]},
             "deduction": {"npc_ids": ["andi", "belle_pecan", "pip_pebble"], "answer": "belle_pecan"},
+            # M14: Bot sketches a subject (C1).
+            "sketch": {"subject_id": "heron"},
         }
         self.assertEqual(set(examples), set(STEP_FIELDS))
         for kind, fields in examples.items():

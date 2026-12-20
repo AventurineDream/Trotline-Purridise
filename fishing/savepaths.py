@@ -288,6 +288,9 @@ def default_v2(state=None) -> dict:
         # C3: Bot's hints given on each riddle or deduction task (task id -> n), for the Book's
         # "Solved without help". No reward depends on it.
         "hints_used": {},
+        # C1: Bot's Field Sketches, one per subject: {subject_id: {lake, game_day}}, plus the
+        # drawing's variant and, for a witness scene skipped, the gap Bot asks once to finish.
+        "sketches": {},
         "calendar": {"weather_windows": {}},
         "settings": {
             "mode": "cozy",

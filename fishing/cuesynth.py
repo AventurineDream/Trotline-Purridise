@@ -49,12 +49,13 @@ CUE_PEAK_DB = {
     "hum": -12.0, "hum_winch": -12.0, "horn": -10.0, "lake_day": -12.0, "cookout": -13.0,
     "legendary": -10.0, "whale_song": -10.0,
     "larch_wind": -12.0, "ice_tick": -14.0, "spring": -13.0, "raven": -13.0, "choir": -12.0,
+    "drum_grunt": -12.0,
     "engine_start": -11.0, "engine_stop": -12.0, "anchor_drop": -10.0, "anchor_up": -11.0,
     "sail_up": -12.0, "sail_down": -13.0, "line_pull": -13.0,
 }
 DEFAULT_PEAK_DB = -14.0
 CUE_VARIANTS = {"splash": 4, "loon": 3, "gull": 3, "frog": 4, "twinkle": 3, "ice_tick": 3,
-                "spring": 3, "raven": 3, "larch_wind": 2, "line_pull": 2}
+                "spring": 3, "raven": 3, "larch_wind": 2, "line_pull": 2, "drum_grunt": 2}
 STROKE_VARIANTS = 6
 
 
@@ -549,6 +550,25 @@ def _spring(rate, rng, variant):
     return Cue(pan(out, rate, (0.2, -0.25, 0.4)[variant % 3]), 1.0, -8.0)
 
 
+def _drum_grunt(rate, rng, variant):
+    """A freshwater drum under the boat (expansion C1): the muscles on its swim bladder knock
+    two dozen times a second, a low purr of thumps that swells and fades, dulled by the water
+    and the hull it comes up through."""
+    seconds = (0.62, 0.85)[variant % 2]
+    pulse = rng.uniform(22.0, 28.0)
+    n = _n(seconds + 0.25, rate)
+    out = np.zeros(n)
+    count = int(seconds * pulse)
+    fc = rng.uniform(150.0, 190.0)
+    for i in range(count):
+        level = np.sin(np.pi * (i + 0.5) / count) ** 0.7  # in and out, loudest in the middle
+        knock = thump(rng, rate, 0.09, fc * rng.uniform(0.96, 1.04), q=4.0)
+        _at(out, rate, i / pulse + rng.uniform(0.0, 0.002), knock, level * rng.uniform(0.8, 1.0))
+    hull = resonate(out, rate, ((fc * 0.5, 2.5, 0.5), (fc * 1.9, 5.0, 0.25)))
+    out = filtered(out + 0.4 * hull[:n], rate, lambda f: s.lowpass(f, 700.0, 2))
+    return Cue(pan(out, rate, (0.1, -0.15)[variant % 2]), 0.35, -14.0)
+
+
 def raven_croak(rate: int, rng, f0: float, length: float) -> np.ndarray:
     """A raven's hoarse "kraa": a rough, jittery voice through a hollow throat."""
     n = _n(length, rate)
@@ -877,6 +897,7 @@ RECIPES = {
     "hum": _hum, "hum_winch": lambda rate, rng, v: _hum(rate, rng, v, winch=True), "horn": _horn,
     "lake_day": _lake_day, "cookout": _cookout, "legendary": _legendary, "whale_song": _whale_song,
     "larch_wind": _larch_wind, "ice_tick": _ice_tick, "spring": _spring, "raven": _raven, "choir": _choir,
+    "drum_grunt": _drum_grunt,
     "engine_start": _engine_start, "engine_stop": _engine_stop, "anchor_drop": _anchor_drop,
     "anchor_up": _anchor_up, "sail_up": _sail_up, "sail_down": _sail_down, "line_pull": _line_pull,
 }

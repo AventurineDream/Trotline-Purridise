@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from .book import (BOOK_SPECIES_IDS, BOOK_TITLE_STATES, legendary_page, remember_rumor,
                    take_dream_clue)
-from .bookview import BOOK_TABS, ENTRY_IDS, move_selection, puzzle_quest, tracker_species, turn_page
+from .bookview import (BOOK_TABS, ENTRY_IDS, field_notes_lake, move_selection, puzzle_quest, tracker_species,
+                       turn_page)
 from .quests import scene_state
 from .story import due_scene
 
@@ -18,7 +19,8 @@ class BookMixin:
 
     def _remember_book_page(self):
         """Opening a page records its rumor; drawing the book never saves it."""
-        if self.ui.mode != "journal" or self.ui.journal_page != 1 or self.ui.book_ceremony:
+        if (self.ui.mode != "journal" or self.ui.journal_page != 1 or self.ui.book_ceremony
+                or field_notes_lake(self.ui) is not None):  # C1: a Field Notes page records nothing
             return
         sid = ENTRY_IDS[self.ui.book_entry_i % len(ENTRY_IDS)]
         if sid in BOOK_SPECIES_IDS:

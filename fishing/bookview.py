@@ -16,6 +16,10 @@ BOOK_TABS = ("Fishypedia", "Book", "Ripples & Keepsakes", "Story", "Watch", "Wee
 BOOK_TITLES = {"fishypedia": "Fishypedia", "book_of_five_waters": "The Book of Five Waters",
                "pescapedia": "Pescapedia"}
 ENTRY_IDS = BOOK_SPECIES_IDS + LEGENDARY_IDS
+# C1: the Book's last section, Field Notes: one page per lake, after the entries.
+FIELD_NOTE_LAKES = tuple(LAKES)
+BOOK_PAGE_COUNT = len(ENTRY_IDS) + len(FIELD_NOTE_LAKES)
+SKETCH_CELL = (242, 235, 214)
 PAPER = (232, 224, 200)
 INK = (36, 58, 53)
 FADED = (82, 102, 91)
@@ -79,11 +83,17 @@ def week_rects(layout):
     return tuple((x, y + 48 + i * row_h, int(w * .42), row_h - 4) for i in range(7))
 
 
+def field_notes_lake(ui):
+    """The lake whose Field Notes page the Book tab shows, or None on a species or legend page."""
+    index = ui.book_entry_i % BOOK_PAGE_COUNT
+    return FIELD_NOTE_LAKES[index - len(ENTRY_IDS)] if index >= len(ENTRY_IDS) else None
+
+
 def tracker_species(state, ui):
     """The current entry's actionable target, shared by drawing and input."""
-    if ui.journal_page != 1 or ui.book_ceremony:
+    if ui.journal_page != 1 or ui.book_ceremony or field_notes_lake(ui) is not None:
         return None
-    sid = ENTRY_IDS[ui.book_entry_i % len(ENTRY_IDS)]
+    sid = ENTRY_IDS[ui.book_entry_i % BOOK_PAGE_COUNT]
     return sid if tracker_unlocked(state.journal, sid) else None
 
 
@@ -138,7 +148,7 @@ def book_controls(layout, state=None, ui=None, content=None):
 def move_selection(state, ui, content, delta):
     from .ui import journal_quest_ids
     field, count = (("journal_i", len(BOOK_SPECIES_IDS)),
-                    ("book_entry_i", len(ENTRY_IDS)),
+                    ("book_entry_i", BOOK_PAGE_COUNT),
                     ("book_collection_i", len(collection_rows(state, content, ui.book_shelf))),
                     ("journal_quest_i", len(journal_quest_ids(state, content))),
                     ("book_watch_i", len(LEGENDARY_IDS)),
@@ -507,7 +517,10 @@ class BookView:
         self.footer(f"{seen}/{count} identified · Fish {self.ui.journal_i + 1}/{count} · Enter reads this page", OCHRE)
 
     def entry(self):
-        self.ui.book_entry_i %= len(ENTRY_IDS)
+        self.ui.book_entry_i %= BOOK_PAGE_COUNT
+        lake = field_notes_lake(self.ui)
+        if lake is not None:
+            return self.field_notes(lake)
         sid = ENTRY_IDS[self.ui.book_entry_i]
         if sid in LEGENDARY_IDS:
             return self.legendary(sid)
@@ -598,6 +611,46 @@ class BookView:
         self.draw_lines(left[index % len(left)], self.x, left_top, cw)
         self.draw_lines(right[index % len(right)], rx, right_top, cw)
         self.footer(f"Entry {self.ui.book_entry_i + 1}/{len(ENTRY_IDS)} · Page {index + 1}/{count}")
+
+    def field_notes(self, lake):
+        """C1: a lake's page of Bot's sketches, each drawing in its cell; a sound's caption under
+        it. A witness drawing left with a gap shows only what Bot drew; it fills in once finished."""
+        from .sketchart import GAP, art
+        from .sketches import SOUNDS, page
+        from .soundscape import caption
+        from .uistrings import ui_text
+        title = ui_text("ui.book.field_notes")
+        top = self.text(title, self.x, self.y, self.w, self.small if self.compact else self.head)
+        top = self.text(LAKES[lake]["name"], self.x, top, self.w, color=OCHRE) + 6
+        number = f"{title} {FIELD_NOTE_LAKES.index(lake) + 1}/{len(FIELD_NOTE_LAKES)}"
+        rows = page(self.state, lake)
+        if not rows:
+            self.paragraph(ui_text("ui.book.field_notes.empty"), self.x, top, self.w)
+            self.footer(number)
+            return
+        cols = 1 if self.w < 420 else (2 if self.compact or self.w < 760 else 3)
+        gap = 12
+        cw = (self.w - gap * (cols - 1)) // cols
+        caption_h = self.u.cell(self.small)[1] + 6
+        rows_needed = (len(rows) + cols - 1) // cols
+        fit = (self.bottom - top - gap * (rows_needed - 1)) // rows_needed
+        ch = min((cw - 12) // 2 + caption_h + 12, max(fit, caption_h + 52, 40))
+        ch = min(ch, max(40, self.bottom - top))
+        per = cols * max(1, (self.bottom - top + gap) // (ch + gap))
+        count = (len(rows) + per - 1) // per
+        index = self.ui.book_detail_page % count
+        self.ui.book_detail_page, self.ui.book_detail_pages = index, count
+        for i, (subject, row) in enumerate(rows[index * per:(index + 1) * per]):
+            cx, cy = self.x + (i % cols) * (cw + gap), top + (i // cols) * (ch + gap)
+            self.fill((cx, cy, cw, ch), SKETCH_CELL)
+            ah = max(10, ch - caption_h - 12)
+            aw = min(cw - 12, ah * 2)
+            ah = aw // 2
+            self.u._pencil(self.frame, art(subject, row.get("variant")), GAP if row.get("gap") else 1.0,
+                           cx + (cw - aw) // 2, cy + 6, aw, ah)
+            if subject in SOUNDS:
+                self.text(caption(subject), cx + 6, cy + ch - caption_h, cw - 12, color=FADED)
+        self.footer(number + (f" · Page {index + 1}/{count}" if count > 1 else ""))
 
     def legendary(self, sid):
         """Draw a saved first-hand legendary record beside its procedural photo."""

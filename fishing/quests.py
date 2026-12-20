@@ -672,6 +672,16 @@ class QuestManager:
             return False
         return riddles.picked(state, self.content, quest_id, step, event)
 
+    def _v2_sketch(self, state, step: dict, data: dict, event: dict) -> bool:
+        """C1: Bot drew the step's subject at a moment its narrowing holds. A witness scene's
+        subject counts from its page too, however it was drawn (with a gap, or before the task)."""
+        from .sketches import WITNESS, step_holds
+        if event.get("subject_id") != step["subject_id"]:
+            return False
+        if step["subject_id"] in WITNESS:
+            return True
+        return not event.get("from_book") and step_holds(step, event)
+
     def _v2_move_with(self, state, step: dict, data: dict, event: dict) -> bool:
         """C2: hailing the moving cat sets it off; the step is done when the run arrives."""
         from . import moving
@@ -1001,6 +1011,7 @@ _STEP_EVENTS = {
     "quest.place": ("place",),
     "fish.shown": ("show_fish",),
     "fish.released": ("release_fish",),
+    "sketch.complete": ("sketch",),
 }
 _VISIT_EVENT = {"zone_id": "zone.enter", "waypoint_id": "waypoint.enter"}
 

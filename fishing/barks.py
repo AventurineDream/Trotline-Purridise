@@ -28,6 +28,11 @@ BARKS = {
     "bark.race.start": "Bot: Ready? I am. I was built ready.",
     "bark.hint.offer": "Bot: Would you like a hint? I have small ones and bigger ones.",
     "bark.hint.found": "Bot: There is something here. I think this is the place.",
+    # C1 Field Sketches (M14).
+    "bark.sketch.ready": "Bot: I could draw that. If you like.",
+    "bark.sketch.done": "Bot: Drawn. It is in the back of the book now, with the other notes.",
+    "bark.sketch.sound": "Bot: Drawn. You cannot draw a sound, so I drew whoever was making it.",
+    "bark.sketch.finish": "Bot: Shall I finish the drawing? I left a gap where the good part goes.",
 }
 
 # C0 §2: generic fills a neighbor says when their task has no line of its own.
@@ -88,7 +93,11 @@ def say_line(state, line_id: str, speaker: str, value) -> bool:
 
 def task_done(state, task: dict) -> None:
     """A finished task with no done line of its own: its step type's bark, if it has one."""
-    bark = DONE_BARKS.get((task.get("objective") or {}).get("type"))
+    objective = task.get("objective") or {}
+    bark = DONE_BARKS.get(objective.get("type"))
+    if objective.get("type") == "sketch":  # C1: a sight, or a sound drawn as whoever made it
+        from .sketches import SOUNDS
+        bark = "bark.sketch.sound" if objective.get("subject_id") in SOUNDS else "bark.sketch.done"
     if bark is not None and not (task.get("lines") or {}).get("done"):
         say(state, bark, direct=True)
 

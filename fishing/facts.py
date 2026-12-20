@@ -91,8 +91,10 @@ def _haul_no_cold(state, ctx) -> bool:
 
 
 def _weather_fog_or_mist(state, ctx) -> bool:
+    """Fog or mist now, or when the sketch that finished the task was drawn (C1)."""
     from .calendar import weather_at
-    return weather_at(state) in ("fog", "mist")
+    weather = ctx.get("weather") if isinstance(ctx.get("weather"), str) else weather_at(state)
+    return weather in ("fog", "mist")
 
 
 def _beat(name):

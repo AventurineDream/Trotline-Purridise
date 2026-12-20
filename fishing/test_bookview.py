@@ -8,8 +8,8 @@ from unittest.mock import patch
 import numpy as np
 
 from .book import BOOK_SPECIES_IDS, LEGENDARY_IDS
-from .bookview import (BOOK_TABS, ENTRY_IDS, book_controls, book_layout,
-                       collection_rows)
+from .bookview import (BOOK_PAGE_COUNT, BOOK_TABS, ENTRY_IDS, FIELD_NOTE_LAKES, book_controls, book_layout,
+                       collection_rows, field_notes_lake)
 from .game import Session
 from .sessioninput import Keys
 from .narrative import QUEST_IDS, RIPPLE_BY_QUEST
@@ -53,10 +53,12 @@ class BookNavigationChecks(unittest.TestCase):
         self.assertEqual(self.session.ui.journal_page, 1)
         self.assertEqual(self.session.ui.book_entry_i, 143)
         visited = set()
-        for _ in ENTRY_IDS:
-            visited.add(ENTRY_IDS[self.session.ui.book_entry_i])
+        for _ in range(BOOK_PAGE_COUNT):
+            # C1: the Field Notes pages, one per lake, come after the entries.
+            lake = field_notes_lake(self.session.ui)
+            visited.add(lake if lake is not None else ENTRY_IDS[self.session.ui.book_entry_i])
             self.session.tick(Keys(pressed={"down"}), .01)
-        self.assertEqual(visited, set(ENTRY_IDS))
+        self.assertEqual(visited, set(ENTRY_IDS) | set(FIELD_NOTE_LAKES))
 
     def test_mouse_survives_action_remapping_and_opens_cards_and_tabs(self):
         """Route remapped pointer clicks only through freshly displayed Book geometry."""

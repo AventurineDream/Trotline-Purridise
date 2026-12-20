@@ -192,27 +192,5 @@ SKETCH = (
 
 def sketch_strokes(progress: float) -> list:
     """The strokes drawn so far, the last one partly: progress 0..1 over the whole drawing."""
-    lengths = [sum(math.dist(a, b) for a, b in zip(s, s[1:])) for s in SKETCH]
-    budget = min(1.0, max(0.0, progress)) * sum(lengths)
-    drawn = []
-    for stroke, length in zip(SKETCH, lengths):
-        if budget <= 0.0:
-            break
-        if budget >= length:
-            drawn.append(list(stroke))
-            budget -= length
-            continue
-        part = [stroke[0]]
-        for a, b in zip(stroke, stroke[1:]):
-            step = math.dist(a, b)
-            if budget >= step:
-                part.append(b)
-                budget -= step
-            else:
-                k = budget / step if step else 0.0
-                part.append((a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k))
-                budget = 0.0
-                break
-        drawn.append(part)
-        break
-    return drawn
+    from .sketchart import drawn
+    return drawn(SKETCH, progress)

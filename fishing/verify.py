@@ -628,8 +628,13 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                                            "help_pages", "fish_journal", "quest_journal", "book_tabs",
                                            "dialogue_givers", "dialogue_statuses", "fish_cards",
                                            "cat_models", "weather_states", "legendary_scenes",
-                                           "beats", "moving")}
-        from . import moving
+                                           "beats", "moving", "sketch_checks", "sketch_drawing", "sketch_art",
+                                           "field_notes")}
+        from . import moving, sketches
+        from .bookview import ENTRY_IDS, FIELD_NOTE_LAKES
+        from .content import SKETCH_LAKES
+        from .sketchart import VARIANTS as SKETCH_VARIANTS, art as sketch_art
+        sketch_checks = {lake: 0 for lake in LAKE_ORDER}
 
         # Every fish card, legendaries included, painted once outside the frame loop.
         # The haul mesh for each is built too, so the fish memory estimate has real meshes.
@@ -649,6 +654,20 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
         scene_ui.fish_card_renderer = getattr(renderer, "fish_card", None)
         draw_scene(renderer, scene_ui, scene_state, scene_panel(LEGENDARY_SCENE, "encounter", 2.2))
         coverage["legendary_scenes"].add(LEGENDARY_SCENE)
+        # C1: each subject's drawing on its page (and the foggy marker), and each lake's Field Notes
+        # page with every drawing that lake can hold, the Guardian's with its gap.
+        page = np.zeros((810, 1440, 3), np.uint8)
+        for subject, variant in [(subject, None) for subject in SKETCH_LAKES] + list(SKETCH_VARIANTS):
+            scene_ui._sketch(page, 1.0, sketch_art(subject, variant))
+            coverage["sketch_art"].add(f"{subject}/{variant}" if variant else subject)
+        notes_state = _staged(world, LEGENDARY_SCENE)
+        notes_state.v2["sketches"] = {subject: {"lake": lakes[0], "game_day": 1}
+                                      for subject, lakes in SKETCH_LAKES.items()}
+        notes_state.v2["sketches"]["whiskered_guardian"].update(gap=True, asked=False)
+        for k, lake in enumerate(FIELD_NOTE_LAKES):
+            scene_ui.draw(page, notes_state, UIState(mode="journal", has_save=True, journal_page=1,
+                                                     book_entry_i=len(ENTRY_IDS) + k))
+            coverage["field_notes"].add(lake)
 
         for i in range(frames):
             block = max(1, frames // len(LAKE_ORDER))
@@ -680,6 +699,12 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                 if moving.ribbon_points(state) and any(n.id == mover_id and n.moving for n in state.npcs):
                     coverage["moving"].add(path_id)
             state.anim = i/30
+            # C1: the sketch subject checker, as play runs it: every frame, checking at 2 Hz.
+            before = state.sketch["checks"] if isinstance(state.sketch, dict) and state.sketch["lake"] == world.id else 0
+            sketches.tick(state, world, npc_content, 1/30, playing=True)
+            if state.sketch["checks"] > before:
+                sketch_checks[world.id] += 1
+                coverage["sketch_checks"].add(world.id)
             if world.id=="cedar":
                 spots = [row for row in world.zones if row[0] in ("deep","lilies","inlet","cypress")]
                 spot = spots[(i//60)%len(spots)]
@@ -712,6 +737,16 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                 if beats.play(state, beat_id, {}):
                     coverage["beats"].add(beat_id)
             panel.mode = mode_cycle[(i//20)%len(mode_cycle)]
+            # C1: half of each lake's play frames have Bot's drawing under way on its page, the
+            # lake's first subject partly drawn, so the page's cost is in the frame times.
+            if panel.mode == "play" and i % 20 >= 10:
+                subject = next(s for s, lakes in SKETCH_LAKES.items() if world.id in lakes)
+                state.sketch["drawing"] = {"subject": subject, "lake": world.id, "variant": None,
+                                           "t": (i % 10 + 1) / 11 * sketches.DRAW_S, "ctx": {},
+                                           "finish": False, "start": 0.0, "done_at": None}
+                coverage["sketch_drawing"].add(world.id)
+            else:
+                state.sketch["drawing"] = None
             # Advance within each mode independently. Coupling selectors to
             # the outer frame block silently skipped half of the old menus.
             visit = mode_frames[panel.mode]
@@ -790,7 +825,10 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                              "dialogue_givers":len(QUEST_IDS), "dialogue_statuses":4,
                              "fish_cards":len(scope_fish_ids()), "cat_models":cat_models,
                              "weather_states":len(WEATHER_STATES), "legendary_scenes":1,
-                             "beats":len(beat_cycle), "moving":len(MOVING_RUNS)}
+                             "beats":len(beat_cycle), "moving":len(MOVING_RUNS),
+                             "sketch_checks":len(LAKE_ORDER), "sketch_drawing":len(LAKE_ORDER),
+                             "sketch_art":len(SKETCH_LAKES) + len(SKETCH_VARIANTS),
+                             "field_notes":len(FIELD_NOTE_LAKES)}
         coverage_complete = all(len(coverage[name])==count for name,count in expected_coverage.items())
         if frames>=1200 and not coverage_complete:
             counts = {name:len(values) for name,values in coverage.items()}
@@ -842,6 +880,8 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                      "budget_mb":round(audio["budget_bytes"]/1024**2,2),
                      "complete":audio["complete"]},
             "catchability":catchability,
+            "sketch_checks":{"per_lake":sketch_checks, "frames_per_lake":frames // len(LAKE_ORDER),
+                             "interval_s":sketches.CHECK_S},
             "coverage":{name:sorted(values) for name,values in coverage.items()},
             "coverage_expected":expected_coverage,
             "coverage_complete":coverage_complete,
@@ -859,7 +899,9 @@ def benchmark(frames=1200, dest="shots/benchmark.json", software=False):
                       f"legendary encounter haul scene ({LEGENDARY_SCENE})",
                       "per-subsystem memory against the 06 section 7 budgets",
                       "every sound captioned and heard, five lakes' ambience, audio within 150 MiB",
-                      "catchability witnesses for every species"],
+                      "catchability witnesses for every species",
+                      "the sketch subject checker at 2 Hz on every lake, Bot's drawing in play on every lake, "
+                      "every subject's drawing, five Field Notes pages"],
         }
         path = Path(dest)
         path.parent.mkdir(parents=True,exist_ok=True)

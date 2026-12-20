@@ -622,7 +622,28 @@ STEP_FIELDS = {
     # C3: hidden riddle spots, found in order within 30 m; and a deduction among three cats.
     "riddle": {"waypoint_ids"},
     "deduction": {"npc_ids", "answer"},
+    # C1: Bot sketches a subject that is there now; the step may narrow where, when and in what weather.
+    "sketch": {"subject_id", "lake_id", "zone_id", "area_id", "waypoint_id", "windows", "weather"},
 }
+# C1 Field Sketches: each subject and the lakes it can be met on (sketches.py holds the checks and
+# the drawings). A witness subject is a prompt inside its scene, so a step names it bare.
+SKETCH_LAKES = {
+    "heron": ("briar", "cedar", "flathead", "crater"),
+    "fireflies": ("briar", "cedar", "flathead", "crater"),
+    "loon": ("briar", "cedar", "flathead"),
+    "frog": ("briar", "cedar"),
+    "larch_wind": ("flathead",),
+    "reed_wall": ("briar",),
+    "survey_marker": ("crater",),
+    "sky_reflection": ("crater",),
+    "fog": ("crater",),
+    "whiskered_guardian": ("cedar",),
+    "star_whale": ("nebula",),
+    "drum_grunt": ("cedar",),
+}
+SKETCH_SUBJECTS = tuple(SKETCH_LAKES)
+SKETCH_WITNESS = ("whiskered_guardian", "star_whale")
+SCENE_SKETCHES = ("star_whale",)  # the subjects a scene choice can draw ("Draw it")
 # B5: the scripted moments an observe wait plays once in its last third (beats.py draws them).
 OBSERVE_BEATS = ("heron_flight_north", "crumb_drift", "firefly_lane", "spring_steam", "marker_glint",
                  "reflection_wobble")
@@ -1876,11 +1897,14 @@ class _ContentV2Validator:
                 for i, choice in enumerate(choices):
                     choice_where = f"{where}.choices[{i}]"
                     if (not isinstance(choice, dict)
-                            or not {"text", "next"} <= set(choice) <= {"text", "next", "knot", "together", "trip"}
-                            or len(set(choice) & {"knot", "together", "trip"}) > 1):
+                            or not {"text", "next"} <= set(choice) <= {"text", "next", "knot", "together", "trip",
+                                                                       "sketch"}
+                            or len(set(choice) & {"knot", "together", "trip", "sketch"}) > 1):
                         self.error(filename, choice_where, "expected text and next, and optionally one of "
-                                   "knot, together or trip")
+                                   "knot, together, trip or sketch")
                         continue
+                    if "sketch" in choice:  # C1: the choice is the witness scene's sketch prompt
+                        self.enum(filename, choice_where + ".sketch", choice["sketch"], SCENE_SKETCHES)
                     if "knot" in choice:
                         self.enum(filename, choice_where + ".knot", choice["knot"], SCENE_KNOTS)
                     if "together" in choice and choice["together"] is not True:
@@ -2461,6 +2485,28 @@ class _ContentV2Validator:
                 self.enum(filename, f"{where}.npc_ids[{i}]", npc, refs.roster)
             if "answer" in step and step["answer"] not in choices:
                 self.error(filename, where + ".answer", "is not one of npc_ids")
+        elif kind == "sketch":
+            needs("subject_id")
+            subject = step.get("subject_id")
+            if not self.enum(filename, where + ".subject_id", subject, SKETCH_LAKES):
+                return
+            narrowing = sorted(step.keys() & {"lake_id", "zone_id", "area_id", "waypoint_id", "windows", "weather"})
+            if subject in SKETCH_WITNESS:
+                for key in narrowing:
+                    self.error(filename, where + "." + key, "a witness sketch is a prompt inside its scene")
+                return
+            one_of("lake_id", "zone_id", "area_id", "waypoint_id", required=False)
+            for key in ("lake_id", "zone_id", "area_id", "waypoint_id"):
+                value = step.get(key)
+                lake = value.split(":", 1)[0] if isinstance(value, str) else None
+                if lake is not None and lake in refs.lakes and lake not in SKETCH_LAKES[subject]:
+                    self.error(filename, where + "." + key, f"there is no {subject} to sketch on {lake}")
+            if "weather" in step:
+                states = step["weather"] if isinstance(step["weather"], list) else [step["weather"]]
+                if not states or len(set(map(str, states))) != len(states):
+                    self.error(filename, where + ".weather", "expected a weather or a list of different ones")
+                for i, state in enumerate(states):
+                    self.enum(filename, f"{where}.weather[{i}]", state, WEATHER_STATES)
         elif kind == "place":
             # B4: one of the item at each mark, set from the satchel with the interact prompt.
             needs("item_id", "waypoint_ids")
