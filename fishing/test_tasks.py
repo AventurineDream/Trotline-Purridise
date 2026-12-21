@@ -516,11 +516,10 @@ class QuestAudit(unittest.TestCase):
                                "tasks": [{"id": "mq_briar_1.t1", "npc_id": "marigold",
                                           "objective": step} for step in steps.values()]}}
 
-    def test_the_shipped_content_passes_but_for_the_old_fog_lift(self):
-        # M10 retired the two Briar dawn waits; the Crater fog lift waits on Aven's pacing call.
-        self.assertEqual(questaudit.KNOWN_GAPS,
-                         {"story_c4_s2.t1: fog then clear on crater has no planner guarantee"})
-        self.assertEqual(sorted(questaudit.audit(self.content)), sorted(questaudit.KNOWN_GAPS))
+    def test_the_shipped_content_passes(self):
+        # M10 retired the two Briar dawn waits; Crater's 04:00 clear hour retired its fog lift.
+        self.assertEqual(questaudit.KNOWN_GAPS, frozenset())
+        self.assertEqual(questaudit.audit(self.content), [])
 
     def test_1_places_are_in_water(self):
         good = {"type": "visit_zones", "waypoint_ids": ["briar:reed_edge_1"]}
@@ -533,8 +532,9 @@ class QuestAudit(unittest.TestCase):
 
     def test_2_weather_has_a_planner_guarantee(self):
         # M10: Briar's dawn slot takes turns between mist and drizzle, and Crater stays clear to
-        # 21:00, so these now have a guarantee. Its fog still has no clear hour after it.
+        # 21:00, so these now have a guarantee. Crater's fog clears at 04:00 every day.
         for step in ({"type": "wait_weather", "weather": "fog", "lake_id": "crater"},
+                     {"type": "wait_weather", "weather": "fog", "then_weather": "clear", "lake_id": "crater"},
                      {"type": "wait_weather", "weather": "mist", "zone_id": "briar:lilies"},
                      {"type": "wait_weather", "weather": "drizzle", "lake_id": "briar"},
                      {"type": "anchor_idle", "waypoint_id": "crater:survey_marker", "minutes": 20,
@@ -542,7 +542,6 @@ class QuestAudit(unittest.TestCase):
                      {"type": "anchor_idle", "zone_id": "briar:lilies", "minutes": 20, "weather": ["fog", "mist"]}):
             self.assertEqual(questaudit.weather_problems(self.quests(a=step)), [], step)
         for step in ({"type": "wait_weather", "weather": "fog", "lake_id": "briar"},
-                     {"type": "wait_weather", "weather": "fog", "then_weather": "clear", "lake_id": "crater"},
                      {"type": "wait_weather", "weather": "mist", "then_weather": "clear", "zone_id": "briar:lilies"},
                      {"type": "anchor_idle", "waypoint_id": "crater:survey_marker", "minutes": 20,
                       "windows": [[1320, 0]], "weather": "clear"}):

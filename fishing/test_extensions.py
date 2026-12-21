@@ -771,16 +771,12 @@ class Observe(Worlds):
 
     def test_every_weather_a_task_waits_for_comes_round_within_three_days(self):
         from . import calendar
-        from .questaudit import KNOWN_GAPS, _steps, _tasks, _step_lake
+        from .questaudit import _steps, _tasks, _step_lake
         from .quests import _window_minutes
         content = load_content()
-        steps = [(task_id, _step_lake(step, row.get("lake_id")), step) for qid, row in content.quests.items()
+        steps = [(_step_lake(step, row.get("lake_id")), step) for qid, row in content.quests.items()
                  for task_id, task in _tasks(qid, row) for step in _steps(task.get("objective")) if "weather" in step]
-        self.assertEqual(len(steps), 8)  # the V1 weather waits; the expansion's own join in PR 5
-        # The audit's one known gap (the old Crater fog lift, waiting on Aven's pacing call) is left out.
-        steps = [(lake, step) for task_id, lake, step in steps
-                 if not any(line.startswith(task_id + ":") for line in KNOWN_GAPS)]
-        self.assertEqual(len(steps), 7)
+        self.assertEqual(len(steps), 8)  # the V1 weather waits, the Crater fog lift among them; the expansion's own join in PR 5
         # Its one new shape (A-QUEST-MAP mq_crater_5.t3): a clear night, 20:00–24:00, 20 minutes.
         steps.append(("crater", {"weather": "clear", "windows": [[1200, 0]], "minutes": 20}))
         horizon = 3 * 1440

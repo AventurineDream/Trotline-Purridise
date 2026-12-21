@@ -363,12 +363,9 @@ def gift_problems(content) -> list[str]:
 
 
 # Problems the shipped content may still have, printed and not failed. M10 retired Willow's mist
-# and Marigold's drizzle (Briar's dawn slot now takes turns). The Crater fog lift stays open: a
-# daily clear hour at 04:00 would guarantee it, but takes chapter 4 under its 02 §1 band (Aven's
-# call; mq_crater_5.t1 replaces this step in PR 5).
-KNOWN_GAPS = frozenset({
-    "story_c4_s2.t1: fog then clear on crater has no planner guarantee",
-})
+# and Marigold's drizzle (Briar's dawn slot now takes turns). Crater's daily clear hour at 04:00
+# (Aven's call, PR 5) retired the fog lift: its fog now always clears after 04:00.
+KNOWN_GAPS = frozenset()
 
 
 def audit(content=None) -> list[str]:

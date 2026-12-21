@@ -16,6 +16,7 @@ import weakref
 import numpy as np
 
 from .bottools import flow_at
+from .calderashots import CLEAR_NIGHT
 from .calendar import weather_at
 from .camera import Camera
 from .imageops import resize_rgb
@@ -194,7 +195,7 @@ def shots(dest, *, software=False, frames=60):
     renderer = Renderer(crater, 1280, 720, software=software)
     state = State.new(crater, seed=4)
     state.toasts.clear()
-    state.game_minutes, state.anim = 4*1440+960, 14
+    state.game_minutes, state.anim = CLEAR_NIGHT, 14
     state.x, state.z, state.yaw = -230, 40, 1.828
     source = resize_rgb(renderer.render(state), 1280, 720)
     renderer.close()
