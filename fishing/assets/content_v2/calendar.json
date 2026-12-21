@@ -351,6 +351,14 @@
     },
     {
       "lake": "crater",
+      "start_hour": 4,
+      "end_hour": 5,
+      "weathers": [
+        "clear"
+      ]
+    },
+    {
+      "lake": "crater",
       "start_hour": 16,
       "end_hour": 21,
       "weathers": [

@@ -9,6 +9,7 @@ import numpy as np
 from . import ambient, calendar
 from .boat import BOATS
 from .caldera import reflection_strength, survey_faces, thermal_faces
+from .calderashots import CLEAR_NIGHT
 from .content import ContentError, validate_content_v2
 from .data import CONTENT_V2_RAW, LAKE_SPECIES_IDS, ZONE_ORDER
 from .lakegen import LakeFields
@@ -113,7 +114,7 @@ class CalderaChecks(unittest.TestCase):
                 self.assertTrue(all(np.isfinite(face.pts).all() for face in faces))
 
     def test_fog_lifts_with_forecast_and_clear_night_hook_never_advances_story(self):
-        """Friday dawn fog lifts independently of the seed's unchanged clear-night reflection."""
+        """Friday dawn fog lifts independently of the seed's clear-night reflection."""
         state=State.new(self.world,seed=4)
         before,rng=deepcopy(state.to_json()),state.rng.s
         # At 06:30 the crossfade from Thursday's clear sky is fully fogged.
@@ -123,7 +124,7 @@ class CalderaChecks(unittest.TestCase):
         self.assertGreater(fog['mist'],clearing['mist'])
         self.assertGreater(clearing['mist'],clear['mist'])
         self.assertEqual(clear['mist'],0)
-        state.game_minutes=4*1440+960
+        state.game_minutes=CLEAR_NIGHT
         self.assertIsNone(calendar.lake_day(state.lake_id,state.game_minutes))
         self.assertEqual(calendar.weather_at(state,state.game_minutes),'clear')
         self.assertEqual(reflection_strength(state,lighting_at(state.game_minutes,state)),1)
@@ -159,7 +160,7 @@ class CalderaChecks(unittest.TestCase):
         renderer=SoftwareRenderer(self.world,160,90)
         frames=[]
         try:
-            for minute in (5*1440+20,5*1440+100,4*1440+360,4*1440+960):
+            for minute in (5*1440+20,5*1440+100,4*1440+360,CLEAR_NIGHT):
                 state.game_minutes=minute
                 frame=renderer.render(state)
                 self.assertEqual(frame.shape,(90,160,3))
@@ -201,7 +202,7 @@ class CalderaChecks(unittest.TestCase):
             state=State.new(self.world,seed=4)
             count=len(renderer._objects)
             depths=[]
-            for minute in (5*1440+20,5*1440+100,4*1440+360,4*1440+960):
+            for minute in (5*1440+20,5*1440+100,4*1440+360,CLEAR_NIGHT):
                 state.game_minutes=minute
                 frame=renderer.render(state)
                 self.assertGreater(float(frame.std()),5)

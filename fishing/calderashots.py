@@ -28,6 +28,10 @@ from .verify import MEMORY_LIMIT_BYTES, _finite_scene_check, rss_bytes
 from .weather import lighting_at
 from .world import World
 
+# Seed 4's clear Crater night (Wednesday 23:00): the still-reflection probe the shots and tests share.
+# It moved from Thursday when Crater's 04:00 clear hour shifted the lake's ordinary weather draws.
+CLEAR_NIGHT = 3*1440+1020
+
 
 def resident_bytes():
     return int(Path('/proc/self/statm').read_text().split()[1])*os.sysconf('SC_PAGE_SIZE')
@@ -43,7 +47,7 @@ def finite_night_check(renderer, world):
     try:
         renderer.draw_fb = target
         state = State.new(world,seed=4)
-        state.game_minutes = 4*1440+960
+        state.game_minutes = CLEAR_NIGHT
         state.x,state.z,state.yaw = -230,40,1.828
         if reflection_strength(state,lighting_at(state.game_minutes,state)) != 1:
             raise AssertionError("Native probe did not activate the clear-night mirror")
@@ -111,9 +115,9 @@ def shots(dest, *, software=False, frames=60):
             captures.append(dict(name=name,minute=minute,pose=list(pose),weather=weather_at(state),
                                  mist=light['mist'],still_reflection=reflection_strength(state,light)))
 
-        for name,offset in (('dawn-fog',20),('lifting-fog',60),('noon',360),('dusk',780),('clear-night',960)):
-            # Fog Lift moved with Friday; keep the seed's unchanged clear-night/noon probes.
-            capture(name,(friday if offset < 120 else 4*1440)+offset,overlook)
+        for name,minute in (('dawn-fog',friday+20),('lifting-fog',friday+60),('noon',4*1440+360),
+                            ('dusk',4*1440+780),('clear-night',CLEAR_NIGHT)):
+            capture(name,minute,overlook)
         if captures[-1]['weather']!='clear' or captures[-1]['still_reflection']!=1:
             raise AssertionError('The sky reflection capture must use a real clear night')
         capture('thermal-springs',friday+360,(270,-270,math.pi/2))
